@@ -95,6 +95,7 @@ const searchTranscript = (): Transcript => {
   transcript.wait(2000);
   const orrinsShown = {
     id: orrinsPlace,
+    title: "Near Edinburgh",
     kind: "unknown",
     latitude: orrins.latitude,
     longitude: orrins.longitude,
@@ -126,6 +127,7 @@ const searchTranscript = (): Transcript => {
             {
               kind: "stop",
               place: orrinsPlace,
+              title: "Near Edinburgh",
               place_kind: "unknown",
               latitude: orrins.latitude,
               longitude: orrins.longitude,
@@ -169,7 +171,7 @@ const searchTranscript = (): Transcript => {
 
   // He names Orrin's, then opens its page: Omar from Friday's journal, the line he wrote, and Kumo's line.
   transcript.wait(30_000);
-  const named = { ...orrinsShown, name: "Orrin's", kind: "restaurant" };
+  const named = { ...orrinsShown, title: "Orrin's", name: "Orrin's", named_by: "you", kind: "restaurant" };
   transcript.request("PATCH", `/v0/places/${orrinsPlace}`, { body: { name: "Orrin's", kind: "restaurant" } });
   transcript.wait(30);
   transcript.response(200, { place: named });

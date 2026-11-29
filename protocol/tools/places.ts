@@ -1,8 +1,9 @@
 import { createTranscript, type Transcript } from "./transcript.ts";
-import { dayBatch, evening, fiveASide, homeWeek, jitter, lisbonPhotos } from "./places-data.ts";
+import { commute, dayBatch, evening, fiveASide, homeWeek, jitter, lisbonPhotos, lunch } from "./places-data.ts";
 
-// Places (101–104): a day uploaded and threaded, an arrival Kumo handles quietly, naming a place Kumo can't name,
-// and the heat and trips of a year with photos from a trip seeding the spring.
+// Places (101–104, 110–111): a day uploaded and threaded, an arrival Kumo handles quietly, naming a place Kumo can't
+// name, the heat and trips of a year with photos from a trip seeding the spring, a place named from the phone's guess,
+// and a commute whose change of trains is part of the way.
 
 const edinburgh = { locality: "Edinburgh", country: "United Kingdom", country_code: "GB" } as const;
 const flatWhere = { street: "4 Marchmont Crescent", ...edinburgh } as const;
@@ -48,6 +49,7 @@ const aDay = (): Transcript => {
     places: [
       {
         id: flat,
+        title: "Home",
         kind: "home",
         latitude: 55.9415,
         longitude: -3.2058,
@@ -61,6 +63,7 @@ const aDay = (): Transcript => {
       },
       {
         id: office,
+        title: "Northwind",
         kind: "unknown",
         latitude: 55.9524,
         longitude: -3.1965,
@@ -77,8 +80,15 @@ const aDay = (): Transcript => {
   transcript.time("2026-11-24T20:01:10.000Z");
   transcript.request("GET", "/v0/location/days/2026-11-24");
   transcript.wait(20);
-  const home = { place: flat, place_kind: "home", latitude: 55.9415, longitude: -3.2058 };
-  const work = { place: office, apple_name: "Northwind", place_kind: "unknown", latitude: 55.9524, longitude: -3.1965 };
+  const home = { place: flat, title: "Home", place_kind: "home", latitude: 55.9415, longitude: -3.2058 };
+  const work = {
+    place: office,
+    title: "Northwind",
+    apple_name: "Northwind",
+    place_kind: "unknown",
+    latitude: 55.9524,
+    longitude: -3.1965,
+  };
   transcript.response(200, {
     day: "2026-11-24",
     items: [
@@ -199,6 +209,7 @@ const arriving = (): Transcript => {
       {
         kind: "stop",
         place: office,
+        title: "Northwind",
         apple_name: "Northwind",
         place_kind: "unknown",
         latitude: 55.9524,
@@ -219,6 +230,7 @@ const arriving = (): Transcript => {
       {
         kind: "stop",
         place: orrins,
+        title: "Orrin's",
         apple_name: "Orrin's",
         place_kind: "unknown",
         latitude: 55.94971,
@@ -259,6 +271,7 @@ const naming = (): Transcript => {
   });
   const unnamed = {
     id: pitch,
+    title: "Dalry Park",
     kind: "unknown",
     latitude: 55.9402,
     longitude: -3.2235,
@@ -319,6 +332,7 @@ const naming = (): Transcript => {
       apple_name: "Dalry Park",
       street: "Dalry Road",
       locality: "Edinburgh",
+      title: "Dalry Park",
     },
   };
   transcript.question(question);
@@ -342,7 +356,13 @@ const naming = (): Transcript => {
   transcript.request("GET", `/v0/places/${pitch}`);
   transcript.wait(20);
   transcript.response(200, {
-    place: { ...unnamed, name: "Five-a-side with Omar", kind: "outdoors" },
+    place: {
+      ...unnamed,
+      title: "Five-a-side with Omar",
+      name: "Five-a-side with Omar",
+      named_by: "you",
+      kind: "outdoors",
+    },
     visits: [{ arrived_at: "2026-11-24T19:05:00.000Z", departed_at: "2026-11-24T21:02:00.000Z", minutes: 117 }],
     companions: [],
   });
@@ -402,6 +422,7 @@ const heatAndTrips = (): Transcript => {
         latitude: 38.72589,
         longitude: -9.17514,
         kilometres: 1965,
+        bounds: { south: 38.7139, west: -9.39025, north: 38.79775, east: -9.13929 },
         from_photos: true,
       },
     ],
@@ -418,8 +439,8 @@ const heatAndTrips = (): Transcript => {
     cells: [
       {
         cell: "eyc",
-        latitude: 38.67188,
-        longitude: -9.14062,
+        latitude: 38.72438,
+        longitude: -9.17066,
         south: 37.96875,
         west: -9.84375,
         north: 39.375,
@@ -429,8 +450,8 @@ const heatAndTrips = (): Transcript => {
       },
       {
         cell: "gcv",
-        latitude: 55.54688,
-        longitude: -3.51562,
+        latitude: 55.94411,
+        longitude: -3.20357,
         south: 54.84375,
         west: -4.21875,
         north: 56.25,
@@ -452,8 +473,8 @@ const heatAndTrips = (): Transcript => {
     cells: [
       {
         cell: "gcvwpp",
-        latitude: 55.93964,
-        longitude: -3.20251,
+        latitude: 55.9415,
+        longitude: -3.2058,
         south: 55.93689,
         west: -3.20801,
         north: 55.94238,
@@ -463,8 +484,8 @@ const heatAndTrips = (): Transcript => {
       },
       {
         cell: "gcvwr3",
-        latitude: 55.95062,
-        longitude: -3.19153,
+        latitude: 55.9524,
+        longitude: -3.1965,
         south: 55.94788,
         west: -3.19702,
         north: 55.95337,
@@ -499,4 +520,211 @@ const heatAndTrips = (): Transcript => {
   return transcript;
 };
 
-export const placesScenarios: readonly (() => Transcript)[] = [aDay, arriving, naming, heatAndTrips];
+const guessing = (): Transcript => {
+  const transcript = createTranscript({
+    name: "110-a-place-from-the-phones-guess",
+    scenario: 110,
+    title: "A place from the phone's guess",
+    summary:
+      "On Wednesday you have a long lunch by the quay, at a spot Apple's map data gives only a town for. Your places " +
+      "never call it unnamed: it's A spot in Edinburgh. The phone looks up the nearest point of interest in the " +
+      "background and sends it as a guess, which the place keeps to confirm, never as its name. When the phone says " +
+      "you left, Kumo asks about the spot in Understanding you, and the phone's guess comes first among its options. " +
+      "You tap it, the place takes that name, with a kind from it, and the guess is gone.",
+    guarantees: ["G69"],
+  });
+  transcript.begin("2026-11-25T14:10:00.000Z");
+  transcript.connect();
+  transcript.time("2026-11-25T14:10:01.000Z");
+  const spot = transcript.placeId();
+  transcript.request("POST", "/v0/location/batches", { body: lunch });
+  transcript.wait(30);
+  transcript.response(200, {
+    batch: lunch.batch,
+    repeated: false,
+    samples: { taken: 0, already: 0 },
+    visits: { taken: 1, updated: 0, already: 0 },
+  });
+  const unnamed = {
+    id: spot,
+    title: "A spot in Edinburgh",
+    kind: "unknown",
+    latitude: 55.9771,
+    longitude: -3.1702,
+    radius: 0,
+    hours: 1.8,
+    visits: 1,
+    first_visit: "2026-11-25T12:20:00.000Z",
+    last_visit: "2026-11-25T12:20:00.000Z",
+    ...edinburgh,
+  };
+  transcript.time("2026-11-25T14:10:20.000Z");
+  transcript.request("GET", "/v0/places");
+  transcript.wait(20);
+  transcript.response(200, { places: [unnamed] });
+
+  // The phone's lookup, about one place a second in the background.
+  transcript.time("2026-11-25T14:10:30.000Z");
+  const guess = { name: "Kestrel Coffee Roasters", category: "Cafe", metres: 14 };
+  transcript.request("PUT", `/v0/places/${spot}/guess`, { body: guess });
+  transcript.wait(20);
+  transcript.response(200, { place: { ...unnamed, guess } });
+
+  transcript.time("2026-11-25T14:11:00.000Z");
+  const asked = {
+    understood: "You spent close to two hours by the quay on Wednesday, from 12:20.",
+    missing: "What was this place?",
+    why: "So your map and your days can say where you were.",
+    options: ["A friend's", "Somewhere for work"],
+  };
+  transcript.world("kumo_works", {
+    calls: [{ tool: "add_question", input: { place: spot, ...asked } }],
+    answer: "Asked what the spot by the quay is.",
+  });
+  const askedAt = "2026-11-25T14:13:01.000Z";
+  transcript.time(askedAt);
+  const track = transcript.track();
+  const question = {
+    id: transcript.questionId(),
+    track,
+    state: "open",
+    ...asked,
+    options: ["Kestrel Coffee Roasters", ...asked.options],
+    asked_at: askedAt,
+    changed_at: askedAt,
+    kind: "place",
+    place: {
+      place: spot,
+      latitude: 55.9771,
+      longitude: -3.1702,
+      arrived_at: "2026-11-25T12:20:00.000Z",
+      departed_at: "2026-11-25T14:05:00.000Z",
+      minutes: 105,
+      visits: 1,
+      hours: 1.8,
+      locality: "Edinburgh",
+      title: "A spot in Edinburgh",
+      guess: "Kestrel Coffee Roasters",
+    },
+  };
+  transcript.question(question);
+
+  transcript.time("2026-11-25T14:20:00.000Z");
+  const filed = "The spot by the quay is Kestrel Coffee Roasters.";
+  transcript.world("kumo_works", { calls: [], answer: filed });
+  const answer = { picked: ["Kestrel Coffee Roasters"] };
+  transcript.request("POST", `/v0/understanding/questions/${question.id}/answer`, { body: answer });
+  const answeredAt = "2026-11-25T14:20:00.000Z";
+  const answered = { ...question, state: "answered", changed_at: answeredAt, answer: { at: answeredAt, ...answer } };
+  transcript.question(answered);
+  transcript.question({ ...answered, filed });
+  transcript.wait(60);
+  transcript.response(202, { question: answered });
+
+  transcript.time("2026-11-25T14:21:00.000Z");
+  transcript.request("GET", `/v0/places/${spot}`);
+  transcript.wait(20);
+  transcript.response(200, {
+    place: {
+      ...unnamed,
+      title: "Kestrel Coffee Roasters",
+      name: "Kestrel Coffee Roasters",
+      named_by: "you",
+      kind: "cafe",
+    },
+    visits: [{ arrived_at: "2026-11-25T12:20:00.000Z", departed_at: "2026-11-25T14:05:00.000Z", minutes: 105 }],
+    companions: [],
+  });
+  return transcript;
+};
+
+const theWayBetween = (): Transcript => {
+  const transcript = createTranscript({
+    name: "111-the-way-between",
+    scenario: 111,
+    title: "The way between",
+    summary:
+      "On Thursday evening the phone uploads Wednesday: a night at home, a walk to Kestrel Road station, eight " +
+      "minutes there changing trains, a ride to the studio, and home again. The station stop was part of the way, " +
+      "so the day's thread has one move from home to the studio via Kestrel Road, with its minutes and metres and " +
+      "no mode, as the box can't be sure how you went; the way home, with no points, has none either.",
+    guarantees: ["G69"],
+  });
+  transcript.begin("2026-11-26T20:00:00.000Z");
+  transcript.connect();
+  transcript.time("2026-11-26T20:00:01.000Z");
+  const flat = transcript.placeId();
+  const station = transcript.placeId();
+  const studio = transcript.placeId();
+  transcript.request("POST", "/v0/location/batches", { body: commute });
+  transcript.wait(40);
+  transcript.response(200, {
+    batch: commute.batch,
+    repeated: false,
+    samples: { taken: 27, already: 0 },
+    visits: { taken: 4, updated: 0, already: 0 },
+  });
+
+  transcript.time("2026-11-26T20:00:10.000Z");
+  transcript.request("GET", "/v0/location/days/2026-11-25");
+  transcript.wait(20);
+  const home = { place: flat, title: "Home", place_kind: "home", latitude: 55.9415, longitude: -3.2058 };
+  transcript.response(200, {
+    day: "2026-11-25",
+    items: [
+      {
+        kind: "stop",
+        ...home,
+        arrived_at: "2026-11-24T19:00:00.000Z",
+        departed_at: "2026-11-25T08:00:00.000Z",
+        minutes: 480,
+      },
+      {
+        kind: "move",
+        started_at: "2026-11-25T08:00:00.000Z",
+        ended_at: "2026-11-25T08:33:00.000Z",
+        minutes: 33,
+        metres: 4439,
+        traced: true,
+        via: [{ place: station, title: "Kestrel Road", latitude: 55.9462, longitude: -3.2149, minutes: 8 }],
+      },
+      {
+        kind: "stop",
+        place: studio,
+        title: "Halcyon Studio",
+        apple_name: "Halcyon Studio",
+        place_kind: "unknown",
+        latitude: 55.9757,
+        longitude: -3.1898,
+        arrived_at: "2026-11-25T08:33:00.000Z",
+        departed_at: "2026-11-25T17:00:00.000Z",
+        minutes: 507,
+      },
+      {
+        kind: "move",
+        started_at: "2026-11-25T17:00:00.000Z",
+        ended_at: "2026-11-25T17:40:00.000Z",
+        minutes: 40,
+        metres: 3931,
+        traced: false,
+      },
+      {
+        kind: "stop",
+        ...home,
+        arrived_at: "2026-11-25T17:40:00.000Z",
+        departed_at: "2026-11-26T08:00:00.000Z",
+        minutes: 380,
+      },
+    ],
+  });
+  return transcript;
+};
+
+export const placesScenarios: readonly (() => Transcript)[] = [
+  aDay,
+  arriving,
+  naming,
+  heatAndTrips,
+  guessing,
+  theWayBetween,
+];

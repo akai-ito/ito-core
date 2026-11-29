@@ -8,6 +8,7 @@ import { fullFor, glowOf } from "#location/days.ts";
 import { cellBounds, geohash, metresBetween, simplify } from "#location/geo.ts";
 import { createLocation, kindOf, type Location } from "#location/location.ts";
 import { createPeoplePlaces } from "#location/people.ts";
+import { createPlaceTools, whereaboutsText } from "#location/tools.ts";
 import { mapsIn } from "#memory/maps.ts";
 import type { LocationSample, LocationVisit } from "#protocol/types.ts";
 import { ok } from "#result.ts";
@@ -333,6 +334,24 @@ describe("naming places", () => {
     });
     const home = location.home();
     expect(home && location.nameByKumo(home.id, "The flat").ok).toBe(false);
+  });
+
+  it("gives the dream the places it can't name, and a tool to name one it's sure of", async () => {
+    const { location, clock } = open();
+    twoDays(location);
+    const options = { location, now: () => clock.now(), timeZone: () => "Europe/London" };
+    const office = location.places().find(({ hours }) => hours === 17);
+    if (!office) throw new Error("no office");
+    location.guess(office.id, { name: "Northwind HQ" });
+
+    const digest = whereaboutsText(options, Date.parse("2026-11-23T00:00:00Z"));
+    const tool = createPlaceTools(options).find(({ name }) => name === "name_place");
+    const named = await tool?.call({ place: office.id, name: "Northwind" });
+
+    expect(digest).toContain(`- [${office.id}] A spot near home; the phone's nearest point of interest: Northwind HQ`);
+    expect(tool?.audience).toBe("dream");
+    expect(named).toEqual({ text: "Named it Northwind on their map." });
+    expect(location.find(office.id)).toMatchObject({ name: "Northwind", named_by: "kumo" });
   });
 
   it("lists a place known only from photos at an hour in all or photos on two days, and counts it anyway", () => {

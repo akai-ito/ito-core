@@ -27,6 +27,8 @@ Read the memory-style skill first: every page and journal entry you write follow
   paragraph of what happened.
 - **Merge** pages that repeat each other, as the skill says; in a dream `forget_page` doesn't ask,
   and Done can bring a page back.
+- **Covers:** a page you made that has no cover yet (listed below, when there are any) gets a real
+  photo that fits it, as your instructions say.
 
 ## 2. Reconcile tomorrow
 
