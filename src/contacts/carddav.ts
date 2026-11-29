@@ -1,10 +1,11 @@
 import { addressBookMultiGet, createAccount, propfind, syncCollection, type DAVResponse } from "tsdav";
 import { createCell } from "#cell.ts";
+import { toPhoto, type Photo } from "#contacts/vcard.ts";
 import { fail, ok, type Result } from "#result.ts";
 
 // iCloud Contacts over CardDAV, with the Apple ID and app-specific password of the iCloud connection: every
 // address book, read in full once and then by sync token, and written with ETags so a change made meanwhile on
-// a phone is never overwritten.
+// a phone is never overwritten. A photo a card only links to is read with the same account, from iCloud alone.
 
 export type AddressBook = { readonly url: string; readonly name: string; readonly readOnly: boolean };
 
@@ -40,6 +41,8 @@ export type ContactsSource = {
     etag?: string,
   ) => Promise<Result<StoredCard, string>>;
   readonly remove: (url: string, etag?: string) => Promise<Result<undefined, string>>;
+  // A photo a card links to, read with the account: only from iCloud itself, so the password goes nowhere else.
+  readonly photo: (url: string) => Promise<Result<Photo, string>>;
 };
 
 export type CardDavOptions = {
@@ -64,6 +67,7 @@ export const isRejected = (failure: string): boolean => failure === rejected;
 export const isConflict = (failure: string): boolean => failure === changedSince;
 
 const answerMs = 30_000;
+const largestPhoto = 10 * 1024 * 1024;
 const chunkSize = 50;
 const writePrivileges = new Set(["all", "write", "writeContent", "bind"]);
 const cardProperties = { "d:getetag": {}, "card:address-data": {} };
@@ -367,6 +371,23 @@ export const createContactsSource = (options: CardDavOptions): ContactsSource =>
 
     restore: (url, book, vcard, etag) =>
       withSession(() => write(url, book, vcard, etag === undefined ? { "if-none-match": "*" } : { "if-match": etag })),
+
+    photo: (url) =>
+      attempt(async () => {
+        const target = new URL(url);
+        const isICloud =
+          target.protocol === "https:" && (target.hostname === "icloud.com" || target.hostname.endsWith(".icloud.com"));
+        if (!isICloud && target.host !== new URL(serverUrl).host) return fail("Only photos iCloud keeps are read.");
+        const response = await send(target.href, { headers: { ...headers, accept: "image/*" } });
+        const length = Number(response.headers.get("content-length") ?? 0);
+        if (!response.ok || length > largestPhoto) {
+          await response.body?.cancel();
+          return fail(response.ok ? "That photo is too big to keep." : `iCloud answered ${String(response.status)}.`);
+        }
+        const bytes = Buffer.from(await response.arrayBuffer());
+        const photo = bytes.length > largestPhoto ? undefined : toPhoto(bytes);
+        return photo ? ok(photo) : fail("That photo isn't a picture Ito can read.");
+      }),
 
     remove: (url, etag) =>
       withSession(async () => {

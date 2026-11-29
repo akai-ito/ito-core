@@ -167,6 +167,32 @@ const contactsBook = async (source: ContactsSource): Promise<AddressBook> => {
 
 const tess = writeVCard(newVCard("Tess Harlow", {}, now, "TESS"));
 
+const photoBytes = Buffer.from(photo.slice(photo.indexOf(":") + 1), "base64");
+
+describe("a photo a card links to", () => {
+  it("is read with the account from iCloud alone, so the password goes nowhere else", async () => {
+    const asked = createCell<readonly string[]>([]);
+    const source = createContactsSource({
+      appleId: "divy@icloud.com",
+      appPassword: "abcd-efgh-ijkl-mnop",
+      fetch: (input) => {
+        asked.update((all) => [...all, input instanceof Request ? input.url : input.toString()]);
+        return Promise.resolve(new Response(photoBytes));
+      },
+    });
+    const insecure = ["http", "://p53-contacts.icloud.com/1234/leo"].join("");
+
+    const elsewhere = await source.photo("https://photos.example.com/leo.jpg");
+    const plain = await source.photo(insecure);
+    const icloud = await source.photo("https://p53-contacts.icloud.com/1234/leo");
+
+    expect(elsewhere).toEqual({ ok: false, failure: "Only photos iCloud keeps are read." });
+    expect(plain.ok).toBe(false);
+    expect(icloud).toMatchObject({ ok: true, value: { mediaType: "image/jpeg" } });
+    expect(asked.get()).toEqual(["https://p53-contacts.icloud.com/1234/leo"]);
+  });
+});
+
 describe("iCloud Contacts over CardDAV", () => {
   const fake = createCell<FakeCardDav | undefined>(undefined);
 
