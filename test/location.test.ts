@@ -278,8 +278,8 @@ describe("naming places", () => {
     location.upload({
       batch: "b-2",
       visits: [
-        visit({ latitude: 43.7167, longitude: 10.4017 }, "2026-11-25T10:00:00Z", "2026-11-25T11:00:00Z", {
-          placemark: { locality: "Pisa", country: "Italy", country_code: "IT" },
+        visit({ latitude: 41.1496, longitude: -8.611 }, "2026-11-25T10:00:00Z", "2026-11-25T11:00:00Z", {
+          placemark: { locality: "Porto", country: "Portugal", country_code: "PT" },
         }),
       ],
     });
@@ -288,15 +288,15 @@ describe("naming places", () => {
       photos: [10, 11, 12].flatMap((hour) =>
         ["2026-03-14", "2026-03-15"].map((day) => ({
           taken_at: `${day}T${String(hour)}:00:00.000Z`,
-          latitude: 28.5,
-          longitude: 34.51,
-          placemark: { locality: "Dahab", country: "Egypt", country_code: "EG" },
+          latitude: 38.7976,
+          longitude: -9.3904,
+          placemark: { locality: "Sintra", country: "Portugal", country_code: "PT" },
         })),
       ),
     });
     const titles = location.places().map(({ title }) => title);
-    expect(titles).toEqual(expect.arrayContaining(["Home", "Kestrel Coffee", "A spot near home", "A spot in Pisa"]));
-    expect(titles).toContain("Near Dahab");
+    expect(titles).toEqual(expect.arrayContaining(["Home", "Kestrel Coffee", "A spot near home", "A spot in Porto"]));
+    expect(titles).toContain("Near Sintra");
     expect(location.days.thread("2026-11-23").items[0]).toMatchObject({ kind: "stop", title: "Home" });
   });
 
@@ -400,7 +400,7 @@ const commute = (location: Location, stop: Partial<LocationVisit>, minutes: numb
 describe("moves", () => {
   it("folds a brief stop at a station into the way, with no mode it isn't sure of", () => {
     const { location } = open("2026-11-25T18:00:00.000Z");
-    commute(location, { placemark: { name: "Manor House", category: "PublicTransport" } }, 8);
+    commute(location, { placemark: { name: "Kestrel Road", category: "PublicTransport" } }, 8);
     const items = location.days.thread("2026-11-25").items;
     expect(items.map((item) => item.kind)).toEqual(["stop", "move", "stop"]);
     const move = items[1];
@@ -408,14 +408,14 @@ describe("moves", () => {
       kind: "move",
       minutes: 33,
       traced: true,
-      via: [{ title: "Manor House", minutes: 8 }],
+      via: [{ title: "Kestrel Road", minutes: 8 }],
     });
     expect(move?.kind === "move" && move.mode).toBeUndefined();
   });
 
   it("keeps a longer stop at a station a stop, and says walk only for a walk", () => {
     const { location } = open("2026-11-25T18:00:00.000Z");
-    commute(location, { placemark: { name: "Manor House", category: "PublicTransport" } }, 20);
+    commute(location, { placemark: { name: "Kestrel Road", category: "PublicTransport" } }, 20);
     const items = location.days.thread("2026-11-25").items;
     expect(items.map((item) => item.kind)).toEqual(["stop", "move", "stop", "move", "stop"]);
     expect(items[1]).toMatchObject({ kind: "move", mode: "walk" });

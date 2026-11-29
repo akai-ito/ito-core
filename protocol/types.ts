@@ -4725,7 +4725,7 @@ export interface components {
     };
     /**
      * @description What to call a place, never empty: its name, "Home", Apple's name for it or its street, or
-     *     else where it is, such as "A spot in Pisa", or "Near Dahab" for a place known only from
+     *     else where it is, such as "A spot in Lisbon", or "Near Sintra" for a place known only from
      *     photos, whose spot is rougher.
      */
     PlaceTitle: string;
@@ -4913,7 +4913,7 @@ export interface components {
       here?: true;
     };
     /**
-     * @description The way from one stop to the next, such as "36 min via Manor House · 8.2 km". `metres`
+     * @description The way from one stop to the next, such as "36 min via Kestrel Road · 8.2 km". `metres`
      *     follows the live points when there are any (`traced`), or else is the straight line.
      */
     ThreadMove: {
@@ -5678,7 +5678,7 @@ export interface components {
       street?: string;
       /** @description The town or city, such as "Edinburgh". */
       locality?: string;
-      /** @description What to call it while it has no name, such as Apple's name, its street or "A spot in Pisa". */
+      /** @description What to call it while it has no name, such as Apple's name, its street or "A spot in Lisbon". */
       title?: string;
       /** @description The nearest point of interest the phone found there, offered first among the question's options. */
       guess?: string;

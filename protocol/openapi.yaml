@@ -5981,7 +5981,7 @@ components:
     PlaceTitle:
       description: |
         What to call a place, never empty: its name, "Home", Apple's name for it or its street, or
-        else where it is, such as "A spot in Pisa", or "Near Dahab" for a place known only from
+        else where it is, such as "A spot in Lisbon", or "Near Sintra" for a place known only from
         photos, whose spot is rougher.
       type: string
       minLength: 1
@@ -6206,7 +6206,7 @@ components:
         here: { description: You're still there., const: true }
     ThreadMove:
       description: |
-        The way from one stop to the next, such as "36 min via Manor House · 8.2 km". `metres`
+        The way from one stop to the next, such as "36 min via Kestrel Road · 8.2 km". `metres`
         follows the live points when there are any (`traced`), or else is the straight line.
       type: object
       required: [kind, started_at, ended_at, minutes, metres, traced]
