@@ -60,7 +60,8 @@ export const runCapability = (capability: Capability, { input, output, onClose }
   const approveFrom =
     (where: { readonly turn?: string; readonly thread?: string; readonly run?: string }) =>
     async (approval: Approval): Promise<Result<boolean, string>> => {
-      const answered = await connection.request("approve", { ...approval, where });
+      const isSomewhere = Object.keys(where).length > 0;
+      const answered = await connection.request("approve", { ...approval, ...(isSomewhere && { where }) });
       return answered.ok ? ok(parametersOf(answered.value).approved === true) : fail(answered.failure.message);
     };
 
