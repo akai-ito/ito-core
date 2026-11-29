@@ -18,6 +18,7 @@ import { randomIdentifiers } from "#identifiers.ts";
 import { ok, type Result } from "#result.ts";
 import { openDatabase } from "#store/database.ts";
 import { createStore, type Settings } from "#store/store.ts";
+import { contextThread } from "#tools/context.ts";
 import { testCapability } from "./support/test-capabilities.ts";
 import { createVirtualClock, type VirtualClock } from "./support/virtual-clock.ts";
 
@@ -189,6 +190,25 @@ describe("capability host", () => {
         pictures: ["/home/you/.ito/workspace/uploads/shelves.png"],
       },
     ]);
+  });
+
+  it("asks the person where the call came from, such as a side thread's conversation (#213)", async () => {
+    const asked = createCell<readonly (string | undefined)[]>([]);
+    const { host } = await startHost(
+      createMemorySettings(switchedOn({ token: "secret-1" })),
+      undefined,
+      undefined,
+      () => {
+        asked.update((current) => [...current, contextThread()]);
+        return Promise.resolve(ok(true));
+      },
+    );
+
+    const inThread = await host.call("echo", "ask", {}, { turn: "t_side", thread: "th_side" });
+    const inChat = await host.call("echo", "ask", {}, { turn: "t_main" });
+
+    expect([inThread, inChat]).toMatchObject([{ ok: true }, { ok: true }]);
+    expect(asked.get()).toEqual(["th_side", undefined]);
   });
 
   it("lets the part of Ito that follows a capability hear it, answer it and control it, apart from the agent", async () => {

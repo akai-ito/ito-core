@@ -6,11 +6,11 @@ import { createCell } from "#cell.ts";
 // A small made-up website for the browser's tests, served from the test itself: a restaurant to book, a shop that
 // takes payment, a bank to sign in to, a form in steps, files to upload and download, and a page to touch. Beside them,
 // replicas of the pages that were finicky to take over from a phone: a sign-in whose password step arrives after a
-// navigation among frames that never finish loading, a check in a cross-origin frame like a CAPTCHA, a cookie banner
-// over everything, a page that goes on below the fold, buttons to tap fast, and a page that freezes. Things to tap
-// sit at fixed places, so a test knows where they are. A cross-origin frame comes from `localhost` while the page is on
-// `127.0.0.1`: two sites, so Chromium runs it in a process of its own. Every name in it is fictional, and no test ever
-// reaches a real website.
+// navigation among frames that never finish loading, a password step that asks for a passkey as it loads, a check in
+// a cross-origin frame like a CAPTCHA, a cookie banner over everything, a page that goes on below the fold, buttons to
+// tap fast, and a page that freezes. Things to tap sit at fixed places, so a test knows where they are. A cross-origin
+// frame comes from `localhost` while the page is on `127.0.0.1`: two sites, so Chromium runs it in a process of its
+// own. Every name in it is fictional, and no test ever reaches a real website.
 
 export type Booking = { readonly name: string; readonly guests: string; readonly day: string; readonly time: string };
 
@@ -163,6 +163,31 @@ ${[0, 1, 2, 3, 4].map((index) => `<iframe title="Advert ${String(index)}" src="$
     "Fixture Market",
   );
 
+// A shop's password step that asks for a passkey as it loads, as a big shop's does: a modal request, which Chrome
+// answers with its own tab-modal dialog when nothing stops it. Beside the password, a harmless control (the country)
+// that turns the pad red, so a test sees a tap land. Passkeys need a domain, so it's served on `localhost`.
+const passkeyPassword = (email: string): string =>
+  page(
+    "Password",
+    `<style>${fixed} #pad{position:absolute;left:0;top:0;width:100%;height:80px;background:rgb(0,0,255)} #pad.on{background:rgb(255,0,0)}</style>
+<div id="pad"></div>
+<form method="post" action="/passkey/password">
+  <input type="hidden" name="email" value="${email.replaceAll(/[<>&"]/gu, "")}">
+  <input class="at" id="password" name="password" type="password" aria-label="Password" autocomplete="current-password" style="left:20px;top:100px;width:300px;height:40px">
+  <button class="at" type="submit" style="left:20px;top:160px;width:300px;height:44px">Sign in</button>
+</form>
+<button class="at" id="country" type="button" style="left:20px;top:230px;width:300px;height:44px">Country: United Kingdom</button>
+<p class="at" id="passkey" style="left:20px;top:300px">Passkey: asking</p>
+<script>
+document.getElementById("country").addEventListener("click", () => document.getElementById("pad").classList.add("on"));
+navigator.credentials
+  .get({ publicKey: { challenge: new Uint8Array(32), rpId: location.hostname, allowCredentials: [], userVerification: "preferred", timeout: 120000 } })
+  .then(() => { document.getElementById("passkey").textContent = "Passkey: used"; })
+  .catch((error) => { document.getElementById("passkey").textContent = "Passkey: " + error.name; });
+</script>`,
+    "Fixture Market",
+  );
+
 const advert = page("Advert", `<p style="margin:0;background:#eee">An advert</p>`, "Fixture Adverts");
 
 // A check in a frame from another site, as a CAPTCHA is: a box to tick, a field to answer in, and a button that keeps
@@ -308,6 +333,32 @@ export const startSite = async (): Promise<Site> => {
         const form = await readBody(request);
         await new Promise((resolve) => setTimeout(resolve, 300));
         redirect(response, `/signin/password?email=${encodeURIComponent(form.get("email") ?? "")}`);
+        return;
+      }
+      case "GET /passkey": {
+        send(response, 200, marketSignIn.replace('action="/signin/email"', 'action="/passkey/email"'));
+        return;
+      }
+      case "POST /passkey/email": {
+        const form = await readBody(request);
+        redirect(response, `/passkey/password?email=${encodeURIComponent(form.get("email") ?? "")}`);
+        return;
+      }
+      case "GET /passkey/password": {
+        send(response, 200, passkeyPassword(url.searchParams.get("email") ?? ""));
+        return;
+      }
+      case "POST /passkey/password": {
+        const form = await readBody(request);
+        const email = form.get("email") ?? "";
+        const isRight = form.get("password") === "correct horse";
+        send(
+          response,
+          isRight ? 200 : 401,
+          isRight
+            ? page("Your account", `<h1>Signed in to Fixture Market as ${email.replaceAll(/[<>&"]/gu, "")}</h1>`)
+            : passkeyPassword(email),
+        );
         return;
       }
       case "GET /signin/password": {
