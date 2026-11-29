@@ -51,6 +51,11 @@ actually happened rather than what was planned.
   such as a walk up a hill or a first day in a new city, show it as a map where it belongs in the
   story: `![My walk up to the castle](route:2026-11-22)`. A trip gets one map, on the day it ends:
   `![Four days in Lisbon](trip:2026-03-14)`, with the trip's first day. Most days need no map.
+- **Places you can't name yet** (listed under where they went): name each one the day makes plain
+  with `name_place`, in their words, from what they wrote, their calendar and their mail, such as
+  dinner at Orrin's at 19:30 while they were there 19:25–22:10. When it's only likely, ask with
+  `add_question`, giving `place` and your guesses as options (the phone's nearest point of
+  interest among them); leave the places they only passed through.
 - **Earlier days:** something they mentioned that happened on another day goes into that day's
   entry: read it, and write it whole again with the new part in its place.
 - Read the day's page first if it has one, and keep everything still true in it, every photo

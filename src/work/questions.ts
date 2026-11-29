@@ -468,7 +468,8 @@ export const createQuestions = (options: QuestionsOptions): Questions => {
         "and your own reading apart, and never offer a feeling as a fact. Keep to the few that matter: a track " +
         `holds at most ${String(openPerTrack)} open questions, and asking what you already asked gives you that one. ` +
         "For a place on their map you can't name, give place: they see it as you on the map at that spot, with " +
-        "when and how long, your options as guesses at its name, and their answer names it.",
+        "when and how long, your options as guesses at its name (the phone's nearest point of interest comes first " +
+        "when there is one), and their answer names it.",
       inputSchema: {
         type: "object",
         properties: {
@@ -522,7 +523,16 @@ export const createQuestions = (options: QuestionsOptions): Questions => {
         const offered = [
           ...new Set(stringsOf(input, "options").map((option) => option.replaceAll(/\s+/gu, " ").trim())),
         ];
-        const choices = offered.filter((option) => option !== "");
+        // The phone's nearest point of interest comes first for a place, unless Kumo already offers it.
+        const guess = place?.value.guess;
+        const choices = [
+          ...(guess !== undefined && offered.every((option) => option.toLowerCase() !== guess.toLowerCase())
+            ? [guess]
+            : []),
+          ...offered,
+        ]
+          .filter((option) => option !== "")
+          .slice(0, mostOptions);
         const tooLong = (
           [
             ["understood", understood],

@@ -18,6 +18,7 @@ import type {
   Place,
   PlaceAsk,
   PlaceChange,
+  PlaceGuess,
   PlaceKind,
   PlacePage,
   Placemark,
@@ -50,6 +51,10 @@ export type Location = {
   // A place and every visit; Life adds who he went with and Kumo's line.
   readonly place: (id: string) => PlaceVisits | undefined;
   readonly change: (id: string, change: PlaceChange) => Result<Place, string>;
+  // The phone's nearest point of interest for a place, kept as a guess to confirm.
+  readonly guess: (id: string, guess: PlaceGuess) => Result<Place, string>;
+  // Kumo named a place, sure from what they wrote, their calendar or their mail.
+  readonly nameByKumo: (id: string, name: string) => Result<Place, string>;
   readonly days: Days;
   // Today worked out again, so an open stay counts until now.
   readonly freshen: () => void;
@@ -69,6 +74,7 @@ export type Location = {
   // Whether Kumo could ask about it: not named, not home, not set aside, and seen live.
   readonly isUnknown: (place: KeptPlace) => boolean;
   readonly displayName: (place: KeptPlace) => string;
+  readonly titleOf: (place: KeptPlace) => string;
   readonly onMoments: (listener: (moments: readonly Moment[]) => void) => void;
 };
 
@@ -104,6 +110,11 @@ const nightsLooked = 60;
 const fewestNights = 2;
 const nightMinutes = 3 * 60;
 const nameLength = 80;
+// A place known only from photos is listed once it has this long in all, or photos on this many days.
+const listedPhotoHours = 1;
+const listedPhotoDays = 2;
+// Within this of home, a place with nothing else to go by is near home.
+const nearHomeMetres = 1500;
 
 const kindWords: readonly (readonly [PlaceKind, RegExp])[] = [
   ["home", /\bhome\b|\bmy (?:flat|house|place)\b/iu],
@@ -159,8 +170,30 @@ const whenOf = (visit: Visit): number => visit.arrivedAt ?? visit.departedAt ?? 
 
 const dayIn = (at: number, zone: string): string => toDay(at, zone);
 
-// What the API shows of a kept place.
-const shown = (place: KeptPlace): Place => without(place, "named_by", "kind_by", "not_a_place");
+// What to call a place, never empty: its name, home, Apple's name or its street, or else where it is: a spot in its
+// town, or near it for a place known only from photos, whose spot is rougher.
+export const titleOf = (place: KeptPlace, home?: KeptPlace): string => {
+  if (place.name !== undefined) return place.name;
+  if (place.kind === "home") return "Home";
+  if (place.apple_name !== undefined) return place.apple_name;
+  if (place.street !== undefined && place.from_photos !== true) return place.street;
+  const where = place.locality ?? place.area;
+  if (where !== undefined) return place.from_photos === true ? `Near ${where}` : `A spot in ${where}`;
+  if (place.country !== undefined) return `Somewhere in ${place.country}`;
+  if (home === undefined) return "A spot on the map";
+  const metres = metresBetween(place, home);
+  return metres < nearHomeMetres ? "A spot near home" : `A spot ${String(Math.round(metres / 1000))} km from home`;
+};
+
+// What the API shows of a kept place: its title, and the phone's guess only while it has no name.
+const shownWith = (place: KeptPlace, home: KeptPlace | undefined): Place => {
+  const kept = without(place, "kind_by", "not_a_place", "guess");
+  return {
+    ...kept,
+    title: titleOf(place, home),
+    ...(place.name === undefined && place.guess !== undefined && { guess: place.guess }),
+  };
+};
 
 const toPlaceVisit = (visit: Visit, now: number): PlaceVisit => ({
   ...(visit.arrivedAt !== undefined && { arrived_at: toTimestamp(visit.arrivedAt) }),
@@ -175,13 +208,13 @@ const isUnknown = (candidate: KeptPlace): boolean =>
   candidate.not_a_place !== true &&
   candidate.from_photos !== true;
 
-const displayName = (candidate: KeptPlace): string =>
-  candidate.name ??
-  (candidate.kind === "home"
-    ? "home"
-    : candidate.apple_name === undefined
-      ? "a place you can't name yet"
-      : `a place you can't name yet (Apple calls it ${candidate.apple_name})`);
+const displayName = (candidate: KeptPlace): string => {
+  if (candidate.name !== undefined) return candidate.name;
+  if (candidate.kind === "home") return "home";
+  if (candidate.apple_name !== undefined) return `a place you can't name yet (Apple calls it ${candidate.apple_name})`;
+  const title = titleOf(candidate);
+  return title === "A spot on the map" ? "a place you can't name yet" : `a place you can't name yet (${title})`;
+};
 
 export const createLocation = ({
   database,
@@ -201,7 +234,11 @@ export const createLocation = ({
     return homes.find(({ kind_by: by }) => by === "you") ?? homes[0];
   };
 
-  const days = createDays({ records, now: () => clock.now(), timeZone, placeOf: find, home });
+  const title = (place: KeptPlace): string => titleOf(place, home());
+
+  const shown = (place: KeptPlace): Place => shownWith(place, home());
+
+  const days = createDays({ records, now: () => clock.now(), timeZone, placeOf: find, home, titleOf: title });
 
   const zoneFor = (given: string | undefined): string =>
     given !== undefined && isTimeZone(given) ? given : timeZone();
@@ -227,7 +264,17 @@ export const createLocation = ({
     const times = visits.map((visit) => whenOf(visit));
     const live = visits.filter(({ seeded }) => !seeded);
     const radius = Math.round(Math.max(...visits.map((visit) => metresBetween(centre, visit))));
-    const kept = without(place, "apple_name", "street", "locality", "country", "country_code", "here", "from_photos");
+    const kept = without(
+      place,
+      "apple_name",
+      "street",
+      "locality",
+      "area",
+      "country",
+      "country_code",
+      "here",
+      "from_photos",
+    );
     records.savePlace({
       ...kept,
       latitude: rounded(centre.latitude),
@@ -240,6 +287,7 @@ export const createLocation = ({
       ...(named?.name !== undefined && { apple_name: named.name }),
       ...(street?.street !== undefined && { street: street.street }),
       ...(where?.locality !== undefined && { locality: where.locality }),
+      ...(where?.area !== undefined && { area: where.area }),
       ...(where?.country !== undefined && { country: where.country }),
       ...(where?.country_code !== undefined && { country_code: where.country_code }),
       ...(live.some(({ departedAt }) => departedAt === undefined) && { here: true as const }),
@@ -590,15 +638,24 @@ export const createLocation = ({
 
   const visible = (): readonly KeptPlace[] => records.places().filter(({ not_a_place: set }) => set !== true);
 
+  // What a list of places shows: a place known only from photos only once it has an hour in all, or photos on two
+  // days; it counts everywhere else all the same.
+  const isListed = (place: KeptPlace): boolean =>
+    place.from_photos !== true ||
+    place.hours >= listedPhotoHours ||
+    new Set(records.visitsOf(place.id).map(({ day }) => day)).size >= listedPhotoDays;
+
+  const listed = (): readonly KeptPlace[] => visible().filter((place) => isListed(place));
+
   const places = (from?: string, to?: string): readonly Place[] => {
     if (from === undefined && to === undefined) {
-      return visible()
+      return listed()
         .map((place) => shown(place))
         .toSorted((left, right) => right.hours - left.hours || left.first_visit.localeCompare(right.first_visit));
     }
     const now = clock.now();
     const visits = records.visitsInDays(from ?? "0000-01-01", to ?? "9999-12-31");
-    return visible()
+    return listed()
       .flatMap((place): readonly Place[] => {
         const mine = visits.filter((visit) => visit.place === place.id);
         if (mine.length === 0) return [];
@@ -641,7 +698,7 @@ export const createLocation = ({
     }
     const kind = given.kind ?? (name === undefined ? found.kind : found.kind === "unknown" ? kindOf(name) : found.kind);
     const changed: KeptPlace = {
-      ...found,
+      ...(name === undefined ? found : without(found, "guess")),
       ...(name !== undefined && { name, named_by: "you" as const }),
       kind,
       ...(given.kind !== undefined && { kind_by: "you" as const }),
@@ -689,6 +746,8 @@ export const createLocation = ({
       ...(found.apple_name !== undefined && { apple_name: found.apple_name }),
       ...(found.street !== undefined && { street: found.street }),
       ...(found.locality !== undefined && { locality: found.locality }),
+      title: title(found),
+      ...(found.guess !== undefined && { guess: found.guess.name }),
     });
   };
 
@@ -699,12 +758,54 @@ export const createLocation = ({
     const category = records.visitsOf(id).findLast(({ placemark }) => placemark?.category !== undefined)
       ?.placemark?.category;
     records.savePlace({
-      ...found,
+      ...without(found, "guess"),
       name: clean,
       named_by: "you",
       ...(found.kind_by === undefined && { kind: kindOf(clean, category) }),
     });
     info("They named a place", { place: id });
+  };
+
+  const guess = (id: string, given: PlaceGuess): Result<Place, string> => {
+    const found = find(id);
+    if (!found || found.not_a_place === true) return fail("not_found");
+    if (found.name !== undefined) return ok(shown(found));
+    const name = given.name.replaceAll(/\s+/gu, " ").trim();
+    if (name === "") return fail("Give the guess a name.");
+    const category = given.category?.trim();
+    const kept: KeptPlace = {
+      ...found,
+      guess: {
+        name,
+        ...(category !== undefined && category !== "" && { category }),
+        ...(given.metres !== undefined && { metres: Math.round(given.metres) }),
+      },
+    };
+    records.savePlace(kept);
+    return ok(shown(kept));
+  };
+
+  const nameByKumo = (id: string, name: string): Result<Place, string> => {
+    const found = find(id);
+    if (!found) return fail(`There's no place ${id}.`);
+    if (found.not_a_place === true) return fail("They said that isn't a place.");
+    if (found.kind === "home") return fail("That's their home.");
+    if (found.named_by === "you") return fail(`They named it ${found.name ?? ""} themselves: leave it.`);
+    const clean = name.replaceAll(/\s+/gu, " ").trim().slice(0, nameLength);
+    if (clean === "") return fail("Give the place a name.");
+    const category =
+      found.guess?.category ??
+      records.visitsOf(id).findLast(({ placemark }) => placemark?.category !== undefined)?.placemark?.category;
+    const named: KeptPlace = {
+      ...without(found, "guess"),
+      name: clean,
+      named_by: "kumo",
+      ...(found.kind_by === undefined && { kind: kindOf(clean, category) }),
+    };
+    records.savePlace(named);
+    closeQuestion(id, `Kumo named it ${clean}.`, "settled");
+    info("Kumo named a place", { place: id });
+    return ok(shown(named));
   };
 
   const held = (): LocationHeld => {
@@ -726,6 +827,8 @@ export const createLocation = ({
   for (const place of records.places()) {
     if (place.from_photos && (place.apple_name !== undefined || place.street !== undefined)) refresh(place.id);
   }
+  // Days kept before the heat knew where in each cell the time went: work them out again once.
+  if (records.lacksSpots()) rebuildAll();
 
   return {
     upload,
@@ -735,6 +838,8 @@ export const createLocation = ({
     places,
     place,
     change,
+    guess,
+    nameByKumo,
     days,
     freshen,
     find,
@@ -756,6 +861,7 @@ export const createLocation = ({
     named,
     isUnknown,
     displayName,
+    titleOf: title,
     onMoments: (listener) => {
       listeners.update((current) => [...current, listener]);
     },

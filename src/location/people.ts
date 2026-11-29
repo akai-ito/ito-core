@@ -3,7 +3,8 @@ import type { Location } from "#location/location.ts";
 import { toDay } from "#memory/pages.ts";
 import { mentionOf, type Evidence } from "#people/evidence.ts";
 import type { PersonReference } from "#people/people.ts";
-import type { Place, SharedPlace } from "#protocol/types.ts";
+import type { KeptPlace } from "#location/records.ts";
+import type { SharedPlace } from "#protocol/types.ts";
 
 // People's view of places: a place named after someone, such as Leo's or Five-a-side with Omar, is a place they
 // share, and each visit there is evidence of time together. Location only knows where he was, never where anyone
@@ -21,7 +22,7 @@ export const createPeoplePlaces = (
   clock: Clock,
   timeZone: () => string,
 ): PeoplePlaces => {
-  const theirs = (names: readonly string[]): readonly Place[] => {
+  const theirs = (names: readonly string[]): readonly KeptPlace[] => {
     const mentions = mentionOf(names);
     return location.all().filter(({ name }) => name !== undefined && mentions(name));
   };

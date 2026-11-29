@@ -8,11 +8,15 @@ import type { DayThread, ThreadMove, ThreadStop } from "#protocol/types.ts";
 import { textOf } from "#tools/input.ts";
 import type { Tool, ToolResult } from "#tools/mcp.ts";
 
-// Kumo's tools for where they've been, all read-only: where they were on a day or at a moment, time at places over a
-// range, a day's route, and the places list. The words follow how they'd say it: names first, Apple's after.
+// Kumo's tools for where they've been, read-only but one: where they were on a day or at a moment, time at places over
+// a range, a day's route, and the places list; and, in a dream, naming a place it's sure of. The words follow how
+// they'd say it: names first, Apple's after.
 
 export type PlaceToolsOptions = {
-  readonly location: Pick<Location, "days" | "places" | "all" | "find" | "displayName" | "isUnknown" | "freshen">;
+  readonly location: Pick<
+    Location,
+    "days" | "places" | "all" | "find" | "displayName" | "isUnknown" | "freshen" | "nameByKumo" | "titleOf"
+  >;
   readonly now: () => number;
   readonly timeZone: () => string;
 };
@@ -35,7 +39,7 @@ const lengthOf = (minutes: number): string => {
 const distanceOf = (metres: number): string =>
   metres < 1000 ? `${String(Math.round(metres / 10) * 10)} m` : `${(metres / 1000).toFixed(1)} km`;
 
-const modeWords: Readonly<Record<ThreadMove["mode"], string>> = {
+const modeWords: Readonly<Record<NonNullable<ThreadMove["mode"]>, string>> = {
   walk: "on foot",
   cycle: "by bike or similar",
   ride: "by car, bus or train",
@@ -51,8 +55,9 @@ export const threadLines = (
   thread.items.map((item) => {
     if (item.kind === "move") {
       return (
-        `  ↓ ${lengthOf(item.minutes)} ${modeWords[item.mode]}, ${distanceOf(item.metres)}` +
-        (item.traced ? "" : " as the crow flies")
+        `  ↓ ${lengthOf(item.minutes)}${item.mode === undefined ? "" : ` ${modeWords[item.mode]}`}` +
+        `${item.via === undefined ? "" : ` via ${item.via.map(({ title }) => title).join(", ")}`}, ` +
+        `${distanceOf(item.metres)}${item.traced ? "" : " as the crow flies"}`
       );
     }
     const from = item.arrived_at === undefined ? "?" : clockOf(Date.parse(item.arrived_at), timeZone);
@@ -101,7 +106,7 @@ export const createPlaceTools = ({ location, now, timeZone }: PlaceToolsOptions)
     const when = `${day} ${clockOf(at, timeZone())}`;
     if (covering === undefined) return `Nothing on where they were at ${when}.`;
     if (covering.kind === "move") {
-      return `At ${when} they were on the move, ${modeWords[covering.mode]}, between two places.`;
+      return `At ${when} they were on the move${covering.mode === undefined ? "" : `, ${modeWords[covering.mode]}`}, between two places.`;
     }
     const from = covering.arrived_at === undefined ? "?" : clockOf(Date.parse(covering.arrived_at), timeZone());
     const to = covering.departed_at === undefined ? "now" : clockOf(Date.parse(covering.departed_at), timeZone());
@@ -224,6 +229,31 @@ export const createPlaceTools = ({ location, now, timeZone }: PlaceToolsOptions)
       },
     },
     {
+      name: "name_place",
+      title: "Name a place",
+      description:
+        "Name a place on their map you couldn't name, once what they wrote, their calendar or their mail on a day " +
+        "they were there makes it plain, such as dinner at Orrin's at 19:30 while they were at that place " +
+        "19:25–22:10. Give the place's id and the name as they'd say it. Only when you're sure: when it's only " +
+        "likely, ask with add_question instead, your guesses as options. Never for a place they named.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          place: { type: "string", description: "The place's id, such as one where_they_went marks." },
+          name: { type: "string", description: "Its name as they'd say it, such as “Orrin's”." },
+        },
+        required: ["place", "name"],
+        additionalProperties: false,
+      },
+      audience: "dream",
+      call: (input) => {
+        const named = location.nameByKumo(textOf(input, "place").trim(), textOf(input, "name"));
+        return Promise.resolve(
+          named.ok ? { text: `Named it ${named.value.title} on their map.` } : failed(named.failure),
+        );
+      },
+    },
+    {
       name: "list_places",
       title: "List their places",
       description:
@@ -276,8 +306,34 @@ export const whereaboutsText = ({ location, now, timeZone }: PlaceToolsOptions, 
     return thread.items.length === 0 ? [] : [`## ${day}`, ...threadLines(thread, zone, nameOf)];
   });
   const trips = location.days.trips(first, last);
+  // The places in those days with no name yet, for the dream to name from what they wrote, the calendar and mail.
+  const unnamed = [
+    ...new Set(
+      days.flatMap((day) =>
+        location.days
+          .thread(day)
+          .items.filter((item) => item.kind === "stop")
+          .map((item) => item.place),
+      ),
+    ),
+  ].flatMap((id) => {
+    const place = location.find(id);
+    return place === undefined || place.name !== undefined || place.kind === "home" ? [] : [place];
+  });
   const lines = [
     ...blocks,
+    ...(unnamed.length === 0
+      ? []
+      : [
+          "## Places you can't name yet",
+          ...unnamed.map(
+            (place) =>
+              `- [${place.id}] ${location.titleOf(place)}` +
+              (place.guess === undefined ? "" : `; the phone's nearest point of interest: ${place.guess.name}`) +
+              `; ${String(place.visits)} ${place.visits === 1 ? "visit" : "visits"}, ${String(place.hours)} h in all` +
+              (place.from_photos === true ? ", from photos" : ""),
+          ),
+        ]),
     ...(trips.length === 0
       ? []
       : [

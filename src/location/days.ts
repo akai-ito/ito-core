@@ -11,14 +11,24 @@ import {
   simplify,
   type Point,
 } from "#location/geo.ts";
-import { without, type KeptPlace, type Records, type Sample, type Visit } from "#location/records.ts";
-import type { DayThread, Heat, Placemark, ThreadMove, ThreadStop, Trail, Trip } from "#protocol/types.ts";
+import { without, type CellTime, type KeptPlace, type Records, type Sample, type Visit } from "#location/records.ts";
+import type {
+  DayThread,
+  Heat,
+  Placemark,
+  ThreadMove,
+  ThreadStop,
+  ThreadVia,
+  Trail,
+  Trip,
+  TripBounds,
+} from "#protocol/types.ts";
 
 // Days: what each day was, worked out from the rows and kept so any range is a cheap sum. A day's heat is the time
-// spent in each fine geohash cell: at its visits, and on the move between them along the live points. A day mostly
-// 50 km or more from home is a day away, which counts as 14 hours shared among its cells, so a trip glows by its
-// length rather than by how much the phone recorded. A day known only from photos counts an hour for each spot
-// photos were taken at, or 14 hours away.
+// spent in each fine geohash cell: at its visits, and on the move between them along the live points, with where in
+// the cell the time went, so a glow sits on the spot. A day mostly 50 km or more from home is a day away, which counts
+// as 14 hours shared among its cells, so a trip glows by its length rather than by how much the phone recorded. A day
+// known only from photos counts an hour for each spot photos were taken at, or 14 hours away.
 
 export type DayBody = {
   readonly zone: string;
@@ -36,6 +46,8 @@ export type DaysOptions = {
   readonly timeZone: () => string;
   readonly placeOf: (id: string) => KeptPlace | undefined;
   readonly home: () => KeptPlace | undefined;
+  // What to call a place, never empty.
+  readonly titleOf: (place: KeptPlace) => string;
 };
 
 type Segment = {
@@ -60,6 +72,23 @@ const heatAccuracy = 200;
 export const jitterMs = 15 * minuteMs;
 const trailTolerance = 15;
 const shortestTrip = 2;
+// A stop briefer than this, at a station or between two stretches at a vehicle's pace, is part of the way.
+const briefStopMs = 15 * minuteMs;
+const vehicleSpeed = 3;
+// Walking, for sure: no stretch of a minute or more faster than this, nor a point the phone timed faster, nor more
+// than this on average, and no gap in the points longer than ten minutes.
+const walkingStretch = 2.8;
+const walkingPoint = 3.5;
+const walkingAverage = 2;
+const stretchMs = minuteMs;
+const longestGapMs = 10 * minuteMs;
+// Flying, for sure: hundreds of kilometres at a speed no train or car keeps up.
+const flightMetres = 300_000;
+const flightSpeed = 70;
+// A trip's bounds leave out at most this share of its time at each edge, and are at least this many degrees across.
+const tripTrim = 0.03;
+const tripSpan = 0.02;
+const tripPrecision = 6;
 
 const weekFull = 10;
 const monthFull = 40;
@@ -83,22 +112,103 @@ export const glowOf = (hours: number, full: number): number =>
 export const daysBetween = (from: string, to: string): number =>
   Math.round((Date.parse(`${to}T00:00:00.000Z`) - Date.parse(`${from}T00:00:00.000Z`)) / (24 * hourMs)) + 1;
 
-type Mode = ThreadMove["mode"];
+type Mode = NonNullable<ThreadMove["mode"]>;
 
-// A guess at how they went, from the speed.
-const modeOf = (metres: number, ms: number): Mode => {
-  const speed = ms <= 0 ? 0 : metres / (ms / 1000);
-  if (speed < 2.2) return "walk";
-  if (speed < 6.5) return "cycle";
-  return speed < 60 && metres < 1_000_000 ? "ride" : "flight";
+type Timed = Point & { readonly at: number; readonly speed?: number };
+
+const speedOf = (metres: number, ms: number): number => (ms <= 0 ? 0 : metres / (ms / 1000));
+
+// Whether the points from one stop to the next, the stops included, are a walk throughout.
+const isWalking = (points: readonly Timed[]): boolean => {
+  const first = points[0];
+  const last = points.at(-1);
+  if (first === undefined || last === undefined || points.length < 4) return false;
+  const hasGap = points.slice(1).some((point, index) => point.at - (points[index]?.at ?? point.at) > longestGapMs);
+  const isQuick = points.some(({ speed }) => speed !== undefined && speed >= 0 && speed > walkingPoint);
+  // A minute or more at a time, so a point's jitter never reads as a sprint.
+  const stretches = points.reduce<readonly Timed[]>((kept, point) => {
+    const previous = kept.at(-1);
+    return previous === undefined || point === last || point.at - previous.at >= stretchMs ? [...kept, point] : kept;
+  }, []);
+  const isFast = stretches.slice(1).some((point, index) => {
+    const previous = stretches[index] ?? point;
+    return speedOf(metresBetween(previous, point), point.at - previous.at) > walkingStretch;
+  });
+  return !hasGap && !isQuick && !isFast && speedOf(pathMetres(points), last.at - first.at) <= walkingAverage;
 };
+
+// How they went, only when it's sure: a walk, or a flight. Nothing otherwise.
+const modeOf = (metres: number, ms: number, walked: boolean): Mode | undefined => {
+  if (metres >= flightMetres && speedOf(metres, ms) >= flightSpeed) return "flight";
+  return walked ? "walk" : undefined;
+};
+
+const stationWords =
+  /\b(?:station|stop|platform|underground|tube|metro|subway|rail|railway|bus|tram|terminal|interchange)\b/iu;
+
+// A station or stop, by its kind, Apple's category for it or its name.
+const isStation = (place: KeptPlace, placemark: Placemark | undefined): boolean =>
+  place.kind === "travel" ||
+  placemark?.category === "PublicTransport" ||
+  stationWords.test(place.name ?? place.apple_name ?? placemark?.name ?? "");
 
 const addTo = <Key>(map: ReadonlyMap<Key, number>, key: Key, value: number): ReadonlyMap<Key, number> =>
   new Map(map).set(key, (map.get(key) ?? 0) + value);
 
+const addTime = (map: ReadonlyMap<string, CellTime>, point: Point, seconds: number): ReadonlyMap<string, CellTime> => {
+  const key = geohash(point);
+  const before = map.get(key) ?? { seconds: 0, latitude: 0, longitude: 0 };
+  return new Map(map).set(key, {
+    seconds: before.seconds + seconds,
+    latitude: before.latitude + point.latitude * seconds,
+    longitude: before.longitude + point.longitude * seconds,
+  });
+};
+
+// The value below which `share` of the weight lies, of values with weights.
+const quantileOf = (values: readonly { readonly value: number; readonly weight: number }[], share: number): number => {
+  const sorted = values.toSorted((left, right) => left.value - right.value);
+  const total = sorted.reduce((sum, { weight }) => sum + weight, 0);
+  const found = sorted.reduce<{ readonly sum: number; readonly value?: number }>(
+    (state, { value, weight }) => {
+      if (state.value !== undefined) return state;
+      const sum = state.sum + weight;
+      return sum >= share * total ? { sum, value } : { sum };
+    },
+    { sum: 0 },
+  );
+  return found.value ?? sorted.at(-1)?.value ?? 0;
+};
+
+const boundsAround = ({ latitude, longitude }: Point): TripBounds => ({
+  south: rounded(Math.max(-90, latitude - tripSpan / 2)),
+  west: rounded(Math.max(-180, longitude - tripSpan / 2)),
+  north: rounded(Math.min(90, latitude + tripSpan / 2)),
+  east: rounded(Math.min(180, longitude + tripSpan / 2)),
+});
+
+// The box around spots weighted by time, trimmed at each edge, at least `tripSpan` degrees across.
+export const boundsOf = (spots: readonly (Point & { readonly weight: number })[]): TripBounds | undefined => {
+  if (spots.length === 0) return undefined;
+  const latitudes = spots.map(({ latitude, weight }) => ({ value: latitude, weight }));
+  const longitudes = spots.map(({ longitude, weight }) => ({ value: longitude, weight }));
+  const south = quantileOf(latitudes, tripTrim);
+  const north = quantileOf(latitudes, 1 - tripTrim);
+  const west = quantileOf(longitudes, tripTrim);
+  const east = quantileOf(longitudes, 1 - tripTrim);
+  const padLatitude = Math.max(0, tripSpan - (north - south)) / 2;
+  const padLongitude = Math.max(0, tripSpan - (east - west)) / 2;
+  return {
+    south: rounded(Math.max(-90, south - padLatitude)),
+    west: rounded(Math.max(-180, west - padLongitude)),
+    north: rounded(Math.min(90, north + padLatitude)),
+    east: rounded(Math.min(180, east + padLongitude)),
+  };
+};
+
 export type Days = ReturnType<typeof createDays>;
 
-export const createDays = ({ records, now, timeZone, placeOf, home }: DaysOptions) => {
+export const createDays = ({ records, now, timeZone, placeOf, home, titleOf }: DaysOptions) => {
   const windowOf = (day: string): Window => {
     const zone = records.zoneOf(day) ?? timeZone();
     return { zone, start: atLocal(day, 0, zone), end: atLocal(nextDay(day), 0, zone) };
@@ -161,8 +271,8 @@ export const createDays = ({ records, now, timeZone, placeOf, home }: DaysOption
             .reduce((sum, { from, to }) => sum + (to - from) / 1000, 0);
     const away = seconds > 0 && farSeconds / seconds >= 0.5;
     const scale = away ? dayAwayMs / 1000 / seconds : 1;
-    const cells = segments.reduce<ReadonlyMap<string, number>>(
-      (sum, { from, to, point }) => addTo(sum, geohash(point), ((to - from) / 1000) * scale),
+    const cells = segments.reduce<ReadonlyMap<string, CellTime>>(
+      (sum, { from, to, point }) => addTime(sum, point, ((to - from) / 1000) * scale),
       new Map(),
     );
     const weighed = segments.filter(
@@ -198,14 +308,19 @@ export const createDays = ({ records, now, timeZone, placeOf, home }: DaysOption
 
   const heat = (from: string, to: string, precision: number, given?: number): Heat => {
     const full = given ?? fullFor(daysBetween(from, to));
-    const cells = records.heat(from, to, precision).map(({ cell, seconds }) => {
+    const cells = records.heat(from, to, precision).map(({ cell, seconds, latitude, longitude }) => {
       const bounds = cellBounds(cell);
       const centre = centreOf(bounds);
+      // Where the time went, kept inside the cell against rounding.
+      const spot = {
+        latitude: Math.min(bounds.north, Math.max(bounds.south, latitude ?? centre.latitude)),
+        longitude: Math.min(bounds.east, Math.max(bounds.west, longitude ?? centre.longitude)),
+      };
       const hours = seconds / 3600;
       return {
         cell,
-        latitude: rounded(centre.latitude),
-        longitude: rounded(centre.longitude),
+        latitude: rounded(spot.latitude),
+        longitude: rounded(spot.longitude),
         south: rounded(bounds.south),
         west: rounded(bounds.west),
         north: rounded(bounds.north),
@@ -255,31 +370,106 @@ export const createDays = ({ records, now, timeZone, placeOf, home }: DaysOption
     return { stays: joined, seeded };
   };
 
+  const stopOf = (stay: Stay, window: Window, seeded: boolean): ThreadStop => {
+    const from = Math.max(window.start, stay.from ?? window.start);
+    const to = Math.min(window.end, stay.to ?? now());
+    return {
+      kind: "stop",
+      place: stay.place.id,
+      title: titleOf(stay.place),
+      ...(stay.place.name !== undefined && { name: stay.place.name }),
+      ...(stay.place.apple_name !== undefined && { apple_name: stay.place.apple_name }),
+      place_kind: stay.place.kind,
+      latitude: stay.place.latitude,
+      longitude: stay.place.longitude,
+      ...(stay.from !== undefined && { arrived_at: toTimestamp(stay.from) }),
+      ...(stay.to !== undefined && { departed_at: toTimestamp(stay.to) }),
+      minutes: Math.max(0, Math.round((to - from) / minuteMs)),
+      ...(stay.to === undefined && !seeded && { here: true as const }),
+    };
+  };
+
+  type Leg = {
+    readonly metres: number;
+    readonly ms: number;
+    readonly traced: boolean;
+    readonly points: readonly Timed[];
+  };
+
+  // The way from one stay to the next: along the live points when there are any, or else the straight line.
+  const legOf = (from: Stay | undefined, to: Stay | undefined): Leg | undefined => {
+    if (from?.to === undefined || to?.from === undefined) return undefined;
+    const samples = records.samplesBetween(from.to, to.from).filter(({ accuracy }) => accuracy <= traceAccuracy);
+    const traced = samples.length >= 2;
+    const ends = { start: { ...from.place, at: from.to }, end: { ...to.place, at: to.from } };
+    const points = [
+      { latitude: ends.start.latitude, longitude: ends.start.longitude, at: ends.start.at },
+      ...samples.map(({ at, latitude, longitude, speed }) => ({
+        at,
+        latitude,
+        longitude,
+        ...(speed !== undefined && { speed }),
+      })),
+      { latitude: ends.end.latitude, longitude: ends.end.longitude, at: ends.end.at },
+    ];
+    return {
+      metres: traced ? pathMetres(points) : metresBetween(from.place, to.place),
+      ms: to.from - from.to,
+      traced,
+      points,
+    };
+  };
+
+  // A brief stay that was part of the way: between two others, under 15 minutes, and at a station or between two
+  // stretches at a vehicle's pace. Never home.
+  const isOnTheWay = (stay: Stay, before: Leg | undefined, after: Leg | undefined): boolean =>
+    before !== undefined &&
+    after !== undefined &&
+    stay.from !== undefined &&
+    stay.to !== undefined &&
+    stay.to - stay.from < briefStopMs &&
+    stay.place.kind !== "home" &&
+    (isStation(stay.place, stay.visit.placemark) ||
+      (speedOf(before.metres, before.ms) >= vehicleSpeed && speedOf(after.metres, after.ms) >= vehicleSpeed));
+
+  const viaOf = (stay: Stay, window: Window): ThreadVia => ({
+    place: stay.place.id,
+    title: titleOf(stay.place),
+    latitude: stay.place.latitude,
+    longitude: stay.place.longitude,
+    minutes: stopOf(stay, window, false).minutes,
+  });
+
   const thread = (day: string): DayThread => {
     const window = windowOf(day);
     const { stays, seeded } = staysOn(day, window);
-    const items = stays.flatMap((stay, index): readonly (ThreadStop | ThreadMove)[] => {
-      const from = Math.max(window.start, stay.from ?? window.start);
-      const to = Math.min(window.end, stay.to ?? now());
-      const stop: ThreadStop = {
-        kind: "stop",
-        place: stay.place.id,
-        ...(stay.place.name !== undefined && { name: stay.place.name }),
-        ...(stay.place.apple_name !== undefined && { apple_name: stay.place.apple_name }),
-        place_kind: stay.place.kind,
-        latitude: stay.place.latitude,
-        longitude: stay.place.longitude,
-        ...(stay.from !== undefined && { arrived_at: toTimestamp(stay.from) }),
-        ...(stay.to !== undefined && { departed_at: toTimestamp(stay.to) }),
-        minutes: Math.max(0, Math.round((to - from) / minuteMs)),
-        ...(stay.to === undefined && !seeded && { here: true as const }),
-      };
-      const next = stays[index + 1];
-      if (seeded || next === undefined || stay.to === undefined || next.from === undefined) return [stop];
-      const points = records.samplesBetween(stay.to, next.from).filter(({ accuracy }) => accuracy <= traceAccuracy);
-      const traced = points.length >= 2;
-      const metres = traced ? pathMetres([stay.place, ...points, next.place]) : metresBetween(stay.place, next.place);
+    if (seeded) {
+      const stops = stays.map((stay) => stopOf(stay, window, true));
+      return { day, items: stops, ...(stops.length > 0 && { from_photos: true as const }) };
+    }
+    const legs = stays.map((stay, index) => legOf(stay, stays[index + 1]));
+    const kept = stays
+      .map((stay, index) => ({ stay, index }))
+      .filter(
+        ({ stay, index }) =>
+          index === 0 || index === stays.length - 1 || !isOnTheWay(stay, legs[index - 1], legs[index]),
+      )
+      .map(({ index }) => index);
+    const items = kept.flatMap((index, position): readonly (ThreadStop | ThreadMove)[] => {
+      const stay = stays[index];
+      if (stay === undefined) return [];
+      const stop = stopOf(stay, window, false);
+      const onward = kept[position + 1];
+      const next = onward === undefined ? undefined : stays[onward];
+      const chain = legs.slice(index, onward).filter((leg): leg is Leg => leg !== undefined);
+      if (onward === undefined || next?.from === undefined || stay.to === undefined || chain.length !== onward - index)
+        return [stop];
+      const via = stays.slice(index + 1, onward);
+      const metres = chain.reduce((sum, leg) => sum + leg.metres, 0);
       const ms = next.from - stay.to;
+      const traced = chain.every((leg) => leg.traced);
+      const only = chain.length === 1 ? chain[0] : undefined;
+      const mode = modeOf(metres, ms, only !== undefined && only.traced && isWalking(only.points));
       const move: ThreadMove = {
         kind: "move",
         started_at: toTimestamp(stay.to),
@@ -287,11 +477,12 @@ export const createDays = ({ records, now, timeZone, placeOf, home }: DaysOption
         minutes: Math.max(0, Math.round(ms / minuteMs)),
         metres: Math.round(metres),
         traced,
-        mode: modeOf(metres, ms),
+        ...(mode !== undefined && { mode }),
+        ...(via.length > 0 && { via: via.map((passed) => viaOf(passed, window)) }),
       };
       return [stop, move];
     });
-    return { day, items, ...(seeded && items.length > 0 && { from_photos: true as const }) };
+    return { day, items };
   };
 
   const trail = (day: string): Trail => {
@@ -360,6 +551,15 @@ export const createDays = ({ records, now, timeZone, placeOf, home }: DaysOption
         const centre =
           meanOf(run.flatMap(({ centre: point, seconds }) => (point ? { ...point, weight: seconds } : []))) ??
           homePlace;
+        // Where they went, from the heat: the time 50 km or more from home, so never the way there and back.
+        const spots = records
+          .heat(first, last, tripPrecision)
+          .map(({ cell, seconds, latitude, longitude }) => ({
+            ...(latitude === null || longitude === null ? centreOf(cellBounds(cell)) : { latitude, longitude }),
+            weight: seconds,
+          }))
+          .filter((spot) => metresBetween(spot, homePlace) >= awayMetres);
+        const bounds = boundsOf(spots) ?? boundsAround(centre);
         return {
           id: first,
           from: first,
@@ -375,6 +575,7 @@ export const createDays = ({ records, now, timeZone, placeOf, home }: DaysOption
           latitude: rounded(centre.latitude),
           longitude: rounded(centre.longitude),
           kilometres: Math.round(metresBetween(homePlace, centre) / 1000),
+          bounds,
           ...(run.every(({ seeded }) => seeded) && { from_photos: true as const }),
         };
       })

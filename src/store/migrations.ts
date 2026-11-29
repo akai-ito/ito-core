@@ -503,4 +503,8 @@ export const migrations: readonly string[] = [
     body TEXT NOT NULL,
     at TEXT NOT NULL
   );`,
+  // 0.21: each heat cell's time-weighted spot, so a glow sits where the time went rather than at the cell's centre.
+  // Days kept before it are worked out again as places start.
+  `ALTER TABLE location_heat ADD COLUMN latitude_seconds REAL;
+  ALTER TABLE location_heat ADD COLUMN longitude_seconds REAL;`,
 ];

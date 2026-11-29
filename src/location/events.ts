@@ -141,6 +141,12 @@ export const createComingsAndGoings = ({
       `- ${place.id}:`,
       where === "" ? `${String(place.latitude)}, ${String(place.longitude)}.` : `${where}.`,
       ...(place.apple_name === undefined ? [] : [`Apple calls it ${place.apple_name}.`]),
+      ...(place.guess === undefined
+        ? []
+        : [
+            `The phone's nearest point of interest is ${place.guess.name}` +
+              `${place.guess.metres === undefined ? "" : ` (${String(place.guess.metres)} m away)`}.`,
+          ]),
       `This time ${clockOf(from, zone)}–${clockOf(to, zone)};`,
       `${String(place.visits)} ${place.visits === 1 ? "visit" : "visits"}, ${String(place.hours)} h in all.`,
       ...(calendar.length === 0 ? [] : [`Their calendar then: ${calendar.join(", ")}.`]),
@@ -163,8 +169,8 @@ export const createComingsAndGoings = ({
             "You can't name these places yet:",
             ...unknown.map((place) => unknownLine(place, moments)),
             "If one is somewhere they'll likely come back to, ask what it is with add_question, giving place and your",
-            "best guesses at its name as options: Apple's name, a calendar event there, a booking in their mail (look",
-            "if one could help). One question per place; let places they only passed through be.",
+            "best guesses at its name as options: the phone's guess, Apple's name, a calendar event there, a booking",
+            "in their mail (look if one could help). One question per place; let places they only passed through be.",
           ]),
       "",
       "Most comings and goings need nothing, and they know where they are: don't tell them. Keep a note for tonight",
