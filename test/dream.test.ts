@@ -12,7 +12,7 @@ import { hashToken, tokenSetting } from "#http/auth.ts";
 import { wordEmbedder } from "#memory/embedder.ts";
 import type { Block } from "#day/blocks.ts";
 import type { CalendarItem, DoneEntry, DreamState, DreamResult, Thread } from "#protocol/types.ts";
-import { createDreams } from "#dream/dream.ts";
+import { coversText, createDreams } from "#dream/dream.ts";
 import { handledMail } from "#mail/mail.ts";
 import type { Mail } from "#mail/message.ts";
 import { createDayNotes } from "#dream/notes.ts";
@@ -404,6 +404,23 @@ const tool = (name: string, act: (input: unknown) => void): Tool => ({
 });
 
 const uidOf = (input: unknown): string => String((input as Readonly<Record<string, unknown>>).uid);
+
+describe("pages a dream gives covers", () => {
+  it("lists a few pages made without a cover, and nothing when every page has one", () => {
+    const pages = Array.from({ length: 7 }, (_, index) => ({
+      id: `guide-${String(index)}`,
+      title: `Guide ${String(index)}`,
+      summary: index === 0 ? "" : "3 rooms",
+    }));
+
+    const text = coversText(pages).join("\n");
+
+    expect(text).toContain("<made_without_covers>");
+    expect(text).toContain("- guide-0: Guide 0\n- guide-1: Guide 1 (3 rooms)");
+    expect(text).not.toContain("guide-5");
+    expect(coversText([])).toEqual([]);
+  });
+});
 
 describe("a dream's changes to Kumo's calendar", () => {
   it("are each one entry in Done that puts the block back as it was", async () => {

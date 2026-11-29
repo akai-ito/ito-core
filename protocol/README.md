@@ -188,7 +188,9 @@ sequenceDiagram
   minutes, it goes back to Kumo by itself. When a field takes the focus, `focus` says its kind
   (`password`, `code`, `email`, `number`…), its box in the viewport and its length, so a native field
   laid over it can use iOS's keyboard and its filling of passwords and codes. What you type goes to
-  the page and nowhere else.
+  the page and nowhere else. Chrome's own windows never show on the phone, so none may stand in the
+  way: a site's request for a passkey, which would open Chrome's tab-modal passkey dialog and drop
+  every tap, just waits unseen until the site gives up, and the page stays yours.
 - **Hand back.** Kumo's view of the page is gone, so it reads the page again before acting, woken
   in the task's thread when it was waiting on you.
 - **Money is your hand.** Kumo stops on the final page and asks you to take over with need

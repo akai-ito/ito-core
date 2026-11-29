@@ -8,6 +8,7 @@ import { fullFor, glowOf } from "#location/days.ts";
 import { cellBounds, geohash, metresBetween, simplify } from "#location/geo.ts";
 import { createLocation, kindOf, type Location } from "#location/location.ts";
 import { createPeoplePlaces } from "#location/people.ts";
+import { createPlaceTools, whereaboutsText } from "#location/tools.ts";
 import { mapsIn } from "#memory/maps.ts";
 import type { LocationSample, LocationVisit } from "#protocol/types.ts";
 import { ok } from "#result.ts";
@@ -270,7 +271,191 @@ describe("places", () => {
   });
 });
 
+describe("naming places", () => {
+  it("gives every place a title from what's known of it, never “unnamed”", () => {
+    const { location } = open();
+    twoDays(location);
+    location.upload({
+      batch: "b-2",
+      visits: [
+        visit({ latitude: 41.1496, longitude: -8.611 }, "2026-11-25T10:00:00Z", "2026-11-25T11:00:00Z", {
+          placemark: { locality: "Porto", country: "Portugal", country_code: "PT" },
+        }),
+      ],
+    });
+    location.seed({
+      batch: "photos-1",
+      photos: [10, 11, 12].flatMap((hour) =>
+        ["2026-03-14", "2026-03-15"].map((day) => ({
+          taken_at: `${day}T${String(hour)}:00:00.000Z`,
+          latitude: 38.7976,
+          longitude: -9.3904,
+          placemark: { locality: "Sintra", country: "Portugal", country_code: "PT" },
+        })),
+      ),
+    });
+    const titles = location.places().map(({ title }) => title);
+    expect(titles).toEqual(expect.arrayContaining(["Home", "Kestrel Coffee", "A spot near home", "A spot in Porto"]));
+    expect(titles).toContain("Near Sintra");
+    expect(location.days.thread("2026-11-23").items[0]).toMatchObject({ kind: "stop", title: "Home" });
+  });
+
+  it("keeps the phone's guess until the place is named, and offers it when asking", () => {
+    const { location } = open();
+    twoDays(location);
+    const office = location.places().find(({ hours }) => hours === 17);
+    if (!office) throw new Error("no office");
+    const guessed = location.guess(office.id, { name: "Halcyon  Studio", category: "Restaurant", metres: 18 });
+    expect(guessed.ok && guessed.value.guess).toEqual({ name: "Halcyon Studio", category: "Restaurant", metres: 18 });
+    expect(location.askAbout(office.id)).toMatchObject({ ok: true, value: { guess: "Halcyon Studio" } });
+    expect(location.places().find(({ id }) => id === office.id)?.title).toBe("A spot near home");
+    location.named(office.id, "Northwind office");
+    const named = location.places().find(({ id }) => id === office.id);
+    expect(named).toMatchObject({ title: "Northwind office", named_by: "you" });
+    expect(named?.guess).toBeUndefined();
+    const again = location.guess(office.id, { name: "Somewhere else" });
+    expect(again.ok && again.value.guess).toBeUndefined();
+    expect(location.guess("p_nowhere", { name: "Nowhere" })).toEqual({ ok: false, failure: "not_found" });
+  });
+
+  it("lets Kumo name a place it's sure of, never one they named", () => {
+    const { location, closed } = open();
+    twoDays(location);
+    const office = location.places().find(({ hours }) => hours === 17);
+    const cafePlace = location.places().find(({ apple_name: name }) => name === "Kestrel Coffee");
+    if (!office || !cafePlace) throw new Error("no places");
+    const named = location.nameByKumo(office.id, "Northwind  office");
+    expect(named).toMatchObject({ ok: true, value: { name: "Northwind office", named_by: "kumo", kind: "work" } });
+    expect(closed()).toContain(`${office.id}:settled`);
+    location.named(cafePlace.id, "Leo's");
+    expect(location.nameByKumo(cafePlace.id, "Kestrel Coffee")).toEqual({
+      ok: false,
+      failure: "They named it Leo's themselves: leave it.",
+    });
+    const home = location.home();
+    expect(home && location.nameByKumo(home.id, "The flat").ok).toBe(false);
+  });
+
+  it("gives the dream the places it can't name, and a tool to name one it's sure of", async () => {
+    const { location, clock } = open();
+    twoDays(location);
+    const options = { location, now: () => clock.now(), timeZone: () => "Europe/London" };
+    const office = location.places().find(({ hours }) => hours === 17);
+    if (!office) throw new Error("no office");
+    location.guess(office.id, { name: "Northwind HQ" });
+
+    const digest = whereaboutsText(options, Date.parse("2026-11-23T00:00:00Z"));
+    const tool = createPlaceTools(options).find(({ name }) => name === "name_place");
+    const named = await tool?.call({ place: office.id, name: "Northwind" });
+
+    expect(digest).toContain(`- [${office.id}] A spot near home; the phone's nearest point of interest: Northwind HQ`);
+    expect(tool?.audience).toBe("dream");
+    expect(named).toEqual({ text: "Named it Northwind on their map." });
+    expect(location.find(office.id)).toMatchObject({ name: "Northwind", named_by: "kumo" });
+  });
+
+  it("lists a place known only from photos at an hour in all or photos on two days, and counts it anyway", () => {
+    const { location } = open();
+    twoDays(location);
+    const spot = { latitude: 55.99, longitude: -3.4 };
+    const seedAt = (batch: string, day: string) =>
+      location.seed({
+        batch,
+        photos: [0, 5, 10].map((minute) => ({
+          taken_at: `${day}T12:${String(minute).padStart(2, "0")}:00.000Z`,
+          ...spot,
+        })),
+      });
+    seedAt("photos-1", "2026-10-03");
+    expect(location.places().some(({ from_photos: photos }) => photos === true)).toBe(false);
+    expect(location.days.heat("2026-10-03", "2026-10-03", 7).cells).toHaveLength(1);
+    seedAt("photos-2", "2026-10-10");
+    expect(location.places().filter(({ from_photos: photos }) => photos === true)).toHaveLength(1);
+  });
+});
+
+// A morning: a walk to the station, a change of trains, and a ride on to the office.
+const commute = (location: Location, stop: Partial<LocationVisit>, minutes: number): void => {
+  const station = { latitude: 55.9466, longitude: -3.2012 };
+  const far = { latitude: 55.99, longitude: -3.1 };
+  const left = Date.parse("2026-11-25T08:00:00Z");
+  const reached = left + 10 * 60_000;
+  const onward = reached + minutes * 60_000;
+  const arrived = onward + 15 * 60_000;
+  const iso = (ms: number): string => new Date(ms).toISOString();
+  location.upload({
+    batch: `commute-${String(minutes)}`,
+    visits: [
+      visit(flat, "2026-11-24T22:00:00Z", iso(left)),
+      visit(station, iso(reached), iso(onward), stop),
+      visit(far, iso(arrived), "2026-11-25T17:00:00Z"),
+    ],
+    samples: [
+      ...walk(flat, station, iso(left), 10).map((sample) => ({ ...sample, speed: 1 })),
+      ...walk(station, far, iso(onward), 15).map((sample) => ({ ...sample, speed: 8 })),
+    ],
+  });
+};
+
+describe("moves", () => {
+  it("folds a brief stop at a station into the way, with no mode it isn't sure of", () => {
+    const { location } = open("2026-11-25T18:00:00.000Z");
+    commute(location, { placemark: { name: "Kestrel Road", category: "PublicTransport" } }, 8);
+    const items = location.days.thread("2026-11-25").items;
+    expect(items.map((item) => item.kind)).toEqual(["stop", "move", "stop"]);
+    const move = items[1];
+    expect(move).toMatchObject({
+      kind: "move",
+      minutes: 33,
+      traced: true,
+      via: [{ title: "Kestrel Road", minutes: 8 }],
+    });
+    expect(move?.kind === "move" && move.mode).toBeUndefined();
+  });
+
+  it("keeps a longer stop at a station a stop, and says walk only for a walk", () => {
+    const { location } = open("2026-11-25T18:00:00.000Z");
+    commute(location, { placemark: { name: "Kestrel Road", category: "PublicTransport" } }, 20);
+    const items = location.days.thread("2026-11-25").items;
+    expect(items.map((item) => item.kind)).toEqual(["stop", "move", "stop", "move", "stop"]);
+    expect(items[1]).toMatchObject({ kind: "move", mode: "walk" });
+    expect(items[3]?.kind === "move" && items[3].mode).toBeUndefined();
+  });
+});
+
 describe("heat and trips", () => {
+  it("puts each cell's glow where the time went, not at its centre", () => {
+    const { location } = open();
+    twoDays(location);
+    const heat = location.days.heat("2026-11-23", "2026-11-23", 5);
+    const homeCell = heat.cells.find(({ cell }) => cell === geohash(flat, 5));
+    expect(homeCell && metresBetween(homeCell, flat)).toBeLessThan(400);
+    const bounds = cellBounds(geohash(flat, 5));
+    const centre = { latitude: (bounds.south + bounds.north) / 2, longitude: (bounds.west + bounds.east) / 2 };
+    expect(metresBetween(centre, flat)).toBeGreaterThan(400);
+  });
+
+  it("bounds a trip by where they went, without the way from home", () => {
+    const { location } = open();
+    twoDays(location);
+    location.upload({
+      batch: "away",
+      visits: [
+        visit(flat, "2026-11-24T18:00:00Z", "2026-11-25T06:00:00Z"),
+        visit(lisbon, "2026-11-25T11:00:00Z", "2026-11-27T09:00:00Z", {
+          placemark: { locality: "Lisbon", country: "Portugal", country_code: "PT" },
+        }),
+        visit({ latitude: 38.7967, longitude: -9.3906 }, "2026-11-27T11:00:00Z", "2026-11-27T16:00:00Z"),
+        visit(flat, "2026-11-28T08:00:00Z"),
+      ],
+    });
+    const trip = location.days.trips().at(0);
+    expect(trip?.bounds.north).toBeLessThan(39);
+    expect(trip?.bounds.south).toBeGreaterThan(38.5);
+    expect(trip?.bounds.west).toBeLessThan(-9.38);
+    expect(trip?.bounds.east).toBeGreaterThan(-9.14);
+  });
+
   it("sums hours per cell over any range, home included", () => {
     const { location } = open();
     twoDays(location);

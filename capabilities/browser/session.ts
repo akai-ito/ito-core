@@ -11,6 +11,14 @@ import { inTime, quietly } from "./quietly.ts";
 // unchanged: an iPhone's until his phone says the room it has for the page, then that. On a Linux server it's headful
 // on a virtual display, as sites trust a headful browser more (see display.ts); the live view comes from Chrome's own
 // screencast either way, never from the display.
+//
+// Chrome's own windows never show on his phone, so none may stand between him and the page. Its passkey dialog, which
+// a sign-in's password step opens by asking for a passkey (as a big shop's does), is tab-modal: Chrome drops every
+// tap and key meant for the page while it's up, his from the takeover and Kumo's alike, and nothing on the phone shows
+// why. So every tab answers passkey requests with the DevTools protocol's WebAuthn environment and its own UI off:
+// with no authenticator in it, a request just waits, unseen, until the site gives up, and the page stays his. Nothing
+// real is lost, as a server's Chromium has no passkeys, no platform authenticator and no Bluetooth for a phone's, and
+// nothing is made: a site asking to save a passkey waits the same way, so no passkey that would vanish is ever saved.
 
 export const phone = { ...devices["iPhone 15 Pro"], deviceScaleFactor: 2 };
 
@@ -140,8 +148,30 @@ export const createSession = ({
     await inTime(page.setViewportSize(size), fitMs);
   };
 
+  // One DevTools session for each tab, opened once.
+  const sessionOf = (page: Page): Promise<CDPSession> => {
+    const known = cdps.get().get(page);
+    if (known) return known;
+    const session = page.context().newCDPSession(page);
+    cdps.update((sessions) => new Map([...sessions, [page, session]]));
+    return session;
+  };
+
+  // Passkey requests wait unseen rather than open Chrome's tab-modal dialog (see the top).
+  const quietPasskeys = async (page: Page): Promise<void> => {
+    const enabled = await quietly(
+      (async () => {
+        const session = await sessionOf(page);
+        await session.send("WebAuthn.enable", { enableUI: false });
+        return true;
+      })(),
+    );
+    if (enabled !== true && !page.isClosed()) info("Chromium's passkey dialog couldn't be kept off a tab.");
+  };
+
   const watch = (page: Page): void => {
     pages.update((open) => (open.includes(page) ? open : [...open, page]));
+    void quietPasskeys(page);
     void sized(page);
     navigations.update((known) => new Map([...known, [page, { main: 0, frames: 0 }]]));
     page.on("framenavigated", (frame) => {
@@ -319,11 +349,7 @@ export const createSession = ({
     cdp: (page) => {
       const known = cdps.get().get(page);
       if (known) return known;
-      const open = context.get();
-      if (!open) return Promise.reject(new Error("Chromium isn't open."));
-      const session = open.newCDPSession(page);
-      cdps.update((sessions) => new Map([...sessions, [page, session]]));
-      return session;
+      return context.get() ? sessionOf(page) : Promise.reject(new Error("Chromium isn't open."));
     },
     isOpen: () => context.get() !== undefined,
     mode: () => mode.get(),

@@ -16,6 +16,7 @@ import { startCapabilityProcess, type CapabilityProcess } from "#capabilities/pr
 import { recentCrashes, toRestartDecision } from "#capabilities/restarts.ts";
 import { fail, ok, type Result } from "#result.ts";
 import type { Settings } from "#store/store.ts";
+import { inToolContext, type ToolContext } from "#tools/context.ts";
 import type { Info } from "#turns/turns.ts";
 
 export type CheckResult = { readonly problem?: string; readonly summary?: string };
@@ -171,6 +172,17 @@ const toCheckResult = (checked: Result<string | undefined, string>): CheckResult
   return problem === undefined ? {} : { problem };
 };
 
+// Where an approval's call came from, as the capability says: its side thread and piece of background work.
+const placeOf = (given: unknown): ToolContext | undefined => {
+  const where = given && typeof given === "object" ? (given as { readonly where?: unknown }).where : undefined;
+  if (!where || typeof where !== "object") return undefined;
+  const { thread, run } = where as Readonly<Record<string, unknown>>;
+  return {
+    ...(typeof thread === "string" && thread !== "" && { thread }),
+    ...(typeof run === "string" && run !== "" && { run }),
+  };
+};
+
 const notFound = (id: string): Result<never, HostFailure> =>
   fail({ code: "not_found", detail: `No capability called ${id} is installed.` });
 
@@ -189,6 +201,9 @@ export const createHost = ({
   const queues = createCell<ReadonlyMap<string, Promise<unknown>>>(new Map());
   const listeners = createCell<ReadonlySet<() => void>>(new Set());
   const companions = createCell<ReadonlyMap<string, Companion>>(new Map());
+  // The calls each capability is answering, with where each came from, so an approval it asks for mid-call is shown
+  // there: a side thread's conversation, or a piece of background work.
+  const calling = createCell<ReadonlyMap<string, readonly ToolContext[]>>(new Map());
   const isClosed = createCell(false);
 
   const runnerOf = (id: string): Runner => runners.get().get(id) ?? idle;
@@ -247,7 +262,10 @@ export const createHost = ({
       },
       onApprove: (given) => {
         const approval = toApproval(given);
-        return approval ? approve(approval) : Promise.resolve(fail("That isn't an approval Ito can show."));
+        if (!approval) return Promise.resolve(fail("That isn't an approval Ito can show."));
+        // An approval says where its call came from; one from an older capability asks where its latest call did.
+        const place = placeOf(given) ?? calling.get().get(id)?.at(-1) ?? {};
+        return inToolContext(place, () => approve(approval));
       },
       onPublish: (topic, data) => {
         if (isRunner) companions.get().get(id)?.onPublish?.(topic, data);
@@ -442,7 +460,18 @@ export const createHost = ({
         ...(thread !== undefined && { thread }),
         ...(run !== undefined && { run }),
       };
-      return process.call(operation, input, where, signal);
+      const place: ToolContext = {
+        ...(thread !== undefined && { thread }),
+        ...(run !== undefined && { run }),
+      };
+      calling.update((current) => new Map([...current, [id, [...(current.get(id) ?? []), place]]]));
+      try {
+        return await process.call(operation, input, where, signal);
+      } finally {
+        calling.update(
+          (current) => new Map([...current, [id, (current.get(id) ?? []).filter((kept) => kept !== place)]]),
+        );
+      }
     },
     control: async (id, name, input) => {
       const capability = view(id);

@@ -3,7 +3,7 @@ import { toCommandError } from "#conversation/failures.ts";
 import { toRouteSchemas } from "#http/validation.ts";
 import type { Location } from "#location/location.ts";
 import type { Schemas } from "#protocol/schemas.ts";
-import type { ForgetLocation, LocationBatch, PhotoSeeds, PlaceChange, PlacePage } from "#protocol/types.ts";
+import type { ForgetLocation, LocationBatch, PhotoSeeds, PlaceChange, PlaceGuess, PlacePage } from "#protocol/types.ts";
 import type { Result } from "#result.ts";
 
 export type LocationRoutesOptions = {
@@ -133,6 +133,19 @@ export const registerLocation = (
       return changed.failure === "not_found"
         ? reply.code(404).send({ error: toCommandError("not_found", `No place ${place}.`, "That place has gone.") })
         : reply.code(400).send(invalid(changed.failure));
+    },
+  );
+
+  app.put<{ Params: { readonly place: string }; Body: PlaceGuess }>(
+    "/v0/places/:place/guess",
+    { schema: schemaFor("guessPlace") },
+    async (request, reply) => {
+      const { place } = request.params;
+      const guessed = location.guess(place, request.body);
+      if (guessed.ok) return { place: guessed.value };
+      return guessed.failure === "not_found"
+        ? reply.code(404).send({ error: toCommandError("not_found", `No place ${place}.`, "That place has gone.") })
+        : reply.code(400).send(invalid(guessed.failure));
     },
   );
 };

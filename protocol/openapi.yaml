@@ -2403,7 +2403,9 @@ paths:
       description: |
         The places your visits gathered into, ranked by true hours, most first. Give a range for
         the hours and visits within it, leaving out places you weren't at; without one, all time.
-        Places you said aren't places are left out.
+        Places you said aren't places are left out, and so is a place known only from photos until
+        it has 1 h or more in all or photos on 2 or more days; it still counts in the heat, the
+        days and the trips.
       parameters:
         - {
             name: from,
@@ -2465,6 +2467,37 @@ paths:
       responses:
         "200":
           description: Changed.
+          headers:
+            Ito-Protocol: { $ref: "#/components/headers/ItoProtocol" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlaceResult" }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "401": { $ref: "#/components/responses/TokenRejected" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /v0/places/{place}/guess:
+    put:
+      tags: [Places]
+      operationId: guessPlace
+      summary: Give the phone's guess at a place's name
+      description: |
+        The nearest point of interest the phone found for a place, with MapKit, kept as the place's
+        `guess` for you to confirm and offered first when Kumo asks about it. Look one up for each
+        place that matters and has neither a name nor a guess: not home, with 1 h or more there in
+        all or 2 or more visits; about one a second, in the background. A guess for a place that
+        has a name since is dropped, and the place comes back as it is. Sending it again replaces
+        the guess.
+      parameters:
+        - $ref: "#/components/parameters/Place"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlaceGuess" }
+            example: { name: "Fig & Ash", category: Restaurant, metres: 18 }
+      responses:
+        "200":
+          description: Kept, or dropped for a place that has a name.
           headers:
             Ito-Protocol: { $ref: "#/components/headers/ItoProtocol" }
           content:
@@ -5914,12 +5947,19 @@ components:
     Place:
       description: |
         A spot your visits gathered at, within about 75 m. `name` is yours or Kumo's, once it has
-        one; `apple_name` is Apple's, as the phone gave it.
+        one; `apple_name` is Apple's, as the phone gave it; `title` is what to show for it either
+        way.
       type: object
-      required: [id, kind, latitude, longitude, radius, hours, visits, first_visit, last_visit]
+      required: [id, title, kind, latitude, longitude, radius, hours, visits, first_visit, last_visit]
       properties:
         id: { $ref: "events.schema.json#/$defs/PlaceId" }
+        title: { $ref: "#/components/schemas/PlaceTitle" }
         name: { type: string, minLength: 1, maxLength: 80 }
+        named_by:
+          description: |
+            Who named it: you, or Kumo, from what you wrote, your calendar or your mail on a day you
+            were there. A name Kumo gave is yours to change.
+          enum: [you, kumo]
         apple_name: { type: string, minLength: 1 }
         kind: { $ref: "#/components/schemas/PlaceKind" }
         latitude: { type: number, minimum: -90, maximum: 90 }
@@ -5933,9 +5973,34 @@ components:
         here: { description: You're there now., const: true }
         street: { type: string, minLength: 1 }
         locality: { type: string, minLength: 1 }
+        area: { description: "The region, such as Scotland.", type: string, minLength: 1 }
         country: { type: string, minLength: 1 }
         country_code: { type: string, pattern: "^[A-Z]{2}$" }
         from_photos: { description: Known only from where photos were taken., const: true }
+        guess: { $ref: "#/components/schemas/PlaceGuess" }
+    PlaceTitle:
+      description: |
+        What to call a place, never empty: its name, "Home", Apple's name for it or its street, or
+        else where it is, such as "A spot in Lisbon", or "Near Sintra" for a place known only from
+        photos, whose spot is rougher.
+      type: string
+      minLength: 1
+    PlaceGuess:
+      description: |
+        The nearest point of interest the phone found for a place you haven't named, with Apple's
+        map data: a guess to confirm, never its name. Naming the place (`changePlace`, or answering
+        its question) settles it.
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        category:
+          description: Its MapKit point-of-interest category without the `MKPOICategory` prefix, such as `Restaurant`.
+          type: string
+          minLength: 1
+          maxLength: 64
+        metres: { description: "How far it is from the place's centre.", type: integer, minimum: 0, maximum: 5000 }
     PlaceVisit:
       type: object
       required: [minutes]
@@ -6020,7 +6085,7 @@ components:
     Trip:
       description: A stretch away from home, for the year's globe and its trip cards.
       type: object
-      required: [id, from, to, days, countries, cities, latitude, longitude, kilometres]
+      required: [id, from, to, days, countries, cities, latitude, longitude, kilometres, bounds]
       properties:
         id:
           {
@@ -6046,7 +6111,20 @@ components:
         latitude: { description: Where most of the time went., type: number, minimum: -90, maximum: 90 }
         longitude: { type: number, minimum: -180, maximum: 180 }
         kilometres: { description: How far that is from home., type: integer, minimum: 0 }
+        bounds: { $ref: "#/components/schemas/TripBounds" }
         from_photos: { description: Known only from where photos were taken., const: true }
+    TripBounds:
+      description: |
+        Where you went, to fit the trip's map to: the box around the time spent 50 km or more from
+        home, so never the way there and back, leaving out the odd spot passed on the way (at most
+        3% of the time at each edge). At least about 2 km across.
+      type: object
+      required: [south, west, north, east]
+      properties:
+        south: { type: number, minimum: -90, maximum: 90 }
+        west: { type: number, minimum: -180, maximum: 180 }
+        north: { type: number, minimum: -90, maximum: 90 }
+        east: { type: number, minimum: -180, maximum: 180 }
     Trips:
       type: object
       required: [trips]
@@ -6070,7 +6148,11 @@ components:
       required: [cell, latitude, longitude, south, west, north, east, hours, glow]
       properties:
         cell: { description: The geohash., type: string, minLength: 2, maxLength: 7 }
-        latitude: { description: Its centre., type: number }
+        latitude:
+          description: |
+            Where the time in it went: the mean of its spots, weighted by the time at each, so a
+            glow sits on home rather than the cell's centre. Always inside the cell.
+          type: number
         longitude: { type: number }
         south: { type: number }
         west: { type: number }
@@ -6108,10 +6190,11 @@ components:
     ThreadStop:
       description: A stay at a place. `arrived_at` may be the day before, and `departed_at` the day after.
       type: object
-      required: [kind, place, place_kind, latitude, longitude, minutes]
+      required: [kind, place, title, place_kind, latitude, longitude, minutes]
       properties:
         kind: { const: stop }
         place: { $ref: "events.schema.json#/$defs/PlaceId" }
+        title: { $ref: "#/components/schemas/PlaceTitle" }
         name: { type: string, minLength: 1 }
         apple_name: { type: string, minLength: 1 }
         place_kind: { $ref: "#/components/schemas/PlaceKind" }
@@ -6123,10 +6206,10 @@ components:
         here: { description: You're still there., const: true }
     ThreadMove:
       description: |
-        The way from one stop to the next. `metres` follows the live points when there are any
-        (`traced`), or else is the straight line. `mode` is a guess from the speed.
+        The way from one stop to the next, such as "36 min via Kestrel Road · 8.2 km". `metres`
+        follows the live points when there are any (`traced`), or else is the straight line.
       type: object
-      required: [kind, started_at, ended_at, minutes, metres, traced, mode]
+      required: [kind, started_at, ended_at, minutes, metres, traced]
       properties:
         kind: { const: move }
         started_at: { $ref: "events.schema.json#/$defs/Timestamp" }
@@ -6134,7 +6217,28 @@ components:
         minutes: { type: integer, minimum: 0 }
         metres: { type: integer, minimum: 0 }
         traced: { type: boolean }
-        mode: { enum: [walk, cycle, ride, flight] }
+        mode:
+          description: |
+            How you went, only when it's sure: `walk` for a way traced at walking pace throughout,
+            `flight` for hundreds of kilometres at a plane's speed. Absent otherwise: show the time
+            and the distance alone. `cycle` and `ride` are no longer given.
+          enum: [walk, cycle, ride, flight]
+        via:
+          description: |
+            Brief stops that were part of the way rather than stops of their own, in order: under
+            15 minutes at a station or stop, or between two stretches at a vehicle's pace, such as
+            a change of trains.
+          type: array
+          items: { $ref: "#/components/schemas/ThreadVia" }
+    ThreadVia:
+      type: object
+      required: [place, title, latitude, longitude, minutes]
+      properties:
+        place: { $ref: "events.schema.json#/$defs/PlaceId" }
+        title: { $ref: "#/components/schemas/PlaceTitle" }
+        latitude: { type: number }
+        longitude: { type: number }
+        minutes: { description: Minutes there., type: integer, minimum: 0 }
     MemoryMap:
       description: |
         A map a page shows in its story, as a Markdown image whose source is `route:<day>` (that

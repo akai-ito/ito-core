@@ -80,6 +80,8 @@ export type DreamSources = {
   readonly attachmentPath: (id: string) => string;
   // Where their phone says they went since a time, day by day, as a prompt reads it, when places are on.
   readonly whereabouts?: (since: number) => string;
+  // The pages Kumo made that have no cover yet, for the dream to give each a real photo.
+  readonly uncovered?: () => readonly { readonly id: string; readonly title: string; readonly summary: string }[];
 };
 
 export type DreamChanges = {
@@ -272,6 +274,26 @@ const shortened = (text: string, most: number): string =>
 const quoted = (text: string): string => shortened(text, 60);
 
 const withoutGuessMark = (title: string): string => title.replace(/ · guess$/u, "");
+
+// Pages made without a cover get one a few at a night.
+const coversPerNight = 5;
+
+export const coversText = (
+  pages: readonly { readonly id: string; readonly title: string; readonly summary: string }[],
+): readonly string[] =>
+  pages.length === 0
+    ? []
+    : [
+        "",
+        "<made_without_covers>",
+        "Pages you made that have no cover yet. Give each a real photo that fits it, found on the web and kept with",
+        "keep_image with its source_url and credit, then change_made_page with the cover and the note “Gave it a",
+        "cover.”; leave one only when nothing real fits:",
+        ...pages
+          .slice(0, coversPerNight)
+          .map(({ id, title, summary }) => `- ${id}: ${title}${summary === "" ? "" : ` (${summary})`}`),
+        "</made_without_covers>",
+      ];
 
 // The page a memory tool changes: a journal day by its day, any other by its address.
 const addressOf = (name: string, input: unknown): string =>
@@ -481,6 +503,7 @@ export const createDreams = ({
         zone,
       ),
       ...(sources.whereabouts === undefined ? [] : ["", sources.whereabouts(since)]),
+      ...coversText(sources.uncovered?.() ?? []),
       "",
       sources.trackEvidence(from) ||
         "<track_evidence>\nNo corrections or confirmations since your last dream.\n</track_evidence>",

@@ -871,6 +871,11 @@ export const createServer = (options: ServerOptions): Server => {
       trackEvidence: (since) => tracks.evidenceText(since),
       attachmentPath: (id) => attachments.pathOf(id),
       whereabouts: (since) => whereaboutsText(placeTools, since),
+      uncovered: () =>
+        store
+          .listMade()
+          .filter(({ cover }) => cover === undefined)
+          .map(({ id, title, summary }) => ({ id, title, summary })),
     },
     changes: {
       versionOf: (address) => memory.versionOf(address),

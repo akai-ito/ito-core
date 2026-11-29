@@ -82,6 +82,34 @@ const toolCall = async (tools: readonly Tool[], name: string, input: unknown) =>
   return { text: result.text, isError: result.isError === true };
 };
 
+const jpeg = Buffer.from("/9j/4AAQSkZJRgABAQAAAQABAAD".repeat(6), "base64");
+
+// Leo's card from his phone, whose photo iCloud keeps apart and links to, with its crop.
+const linkedLeo = (link: string): string =>
+  [
+    "BEGIN:VCARD",
+    "VERSION:3.0",
+    "N:Marsh;Leo;;;",
+    "FN:Leo Marsh",
+    "TEL;type=CELL;type=VOICE:+44 7700 900456",
+    `PHOTO;X-ABCROP-RECTANGLE=ABClipRect_1&0&0&96&96&abc;VALUE=uri:${link}`,
+    "UID:LEO-4",
+    "END:VCARD",
+    "",
+  ].join("\r\n");
+
+const mergeLeo = async (box: Box): Promise<void> => {
+  await box.call("contacts_merge", { uid: ["LEO-1", "LEO-4"], reason: "Both are Leo" });
+  const card = box.desk.cards().find(({ title }) => title === "Merge 2 cards for Leo Marsh?");
+  box.desk.answer(card?.id ?? "", { option: "Merge" });
+  await box.desk.settled();
+};
+
+const leoIn = async (contacts: Contacts, uid: string) => {
+  const cards = await contacts.cards();
+  return cards.people.find(({ facts }) => facts.uid === uid);
+};
+
 describe("their iCloud Contacts, kept by Kumo", () => {
   const fake = createCell<FakeCardDav | undefined>(undefined);
   const homes = createCell<readonly string[]>([]);
@@ -385,6 +413,51 @@ describe("their iCloud Contacts, kept by Kumo", () => {
     expect(unmerged.ok).toBe(true);
     expect(server().stored(kept)).toBe(leoWithEmail);
     expect(server().stored(other)).toBe(leoFromOldPhone);
+  });
+
+  describe("photos a card only links to (#215)", () => {
+    it("reads it with the account and serves it as it would one on the card", async () => {
+      server().seed("Contacts", "leo-4.vcf", linkedLeo(server().linkPhoto("leo", jpeg)));
+      const box = open();
+      const leo = await leoIn(box.contacts, "LEO-4");
+
+      expect(leo?.photo?.bytes).toEqual(jpeg);
+      expect(box.contacts.photo(leo?.photo?.name ?? "")).toEqual({ bytes: jpeg, mediaType: "image/jpeg" });
+    });
+
+    it("never loses it in a merge, though iCloud takes it with the card that linked to it, and keeps it in the undo", async () => {
+      const kept = server().seed("Contacts", "leo-1.vcf", leoWithEmail);
+      const other = server().seed("Contacts", "leo-4.vcf", linkedLeo(server().linkPhoto("leo", jpeg)));
+      const box = open();
+      await mergeLeo(box);
+      const merged = (server().stored(kept) ?? "").replaceAll("\r\n ", "");
+
+      expect(server().files("Contacts")).toEqual(["leo-1.vcf"]);
+      expect(merged).toMatch(/PHOTO;ENCODING=b;TYPE=JPEG;X-ABCROP-RECTANGLE=ABClipRect_1&0&0&96&96&abc:/u);
+      expect(merged).toContain(jpeg.toString("base64"));
+      const leo = await leoIn(box.contacts, "LEO-1");
+      expect(leo?.photo?.bytes).toEqual(jpeg);
+
+      const unmerged = await box.desk.undo(box.done()[0]?.id ?? "");
+
+      expect(unmerged.ok).toBe(true);
+      expect(server().stored(kept)).toBe(leoWithEmail);
+      expect((server().stored(other) ?? "").replaceAll("\r\n ", "")).toContain(jpeg.toString("base64"));
+    });
+
+    it("merges nothing while a photo a card links to can't be read", async () => {
+      const kept = server().seed("Contacts", "leo-1.vcf", leoWithEmail);
+      server().seed("Contacts", "leo-4.vcf", linkedLeo(`${server().serverUrl}/photos/gone`));
+      const box = open();
+      await mergeLeo(box);
+
+      expect(
+        server()
+          .files("Contacts")
+          .toSorted((left, right) => left.localeCompare(right)),
+      ).toEqual(["leo-1.vcf", "leo-4.vcf"]);
+      expect(server().stored(kept)).toBe(leoWithEmail);
+    });
   });
 
   it("keeps an undo for what merged when a card changed on their phone meanwhile, and says what didn't", async () => {

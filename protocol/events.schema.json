@@ -3248,7 +3248,17 @@
           "type": "string",
           "minLength": 1
         },
-        "locality": { "description": "The town or city, such as \"Edinburgh\".", "type": "string", "minLength": 1 }
+        "locality": { "description": "The town or city, such as \"Edinburgh\".", "type": "string", "minLength": 1 },
+        "title": {
+          "description": "What to call it while it has no name, such as Apple's name, its street or \"A spot in Lisbon\".",
+          "type": "string",
+          "minLength": 1
+        },
+        "guess": {
+          "description": "The nearest point of interest the phone found there, offered first among the question's options.",
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "QuestionAnswer": {

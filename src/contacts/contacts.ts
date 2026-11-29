@@ -11,9 +11,11 @@ import {
   mergeCards,
   newVCard,
   parseVCard,
+  photoLinkOf,
   photoOf,
   sameMail,
   samePhone,
+  withPhotoInline,
   writeVCard,
   type Change,
   type DayOfYear,
@@ -44,9 +46,13 @@ export type Person = {
   readonly book: AddressBook;
   readonly etag?: string;
   readonly facts: Facts;
-  // The card's photo, named by what's in it, so a name always means the same bytes.
-  readonly photo?: Photo & { readonly name: string };
+  // The card's photo, named by what's in it, so a name always means the same bytes: inline on the card, or read from
+  // where the card links to it, `photoLink`, once it could be.
+  readonly photo?: NamedPhoto;
+  readonly photoLink?: string;
 };
+
+type NamedPhoto = Photo & { readonly name: string };
 
 // Their contacts as last read: whether iCloud is connected and they could be read, and the people on the cards.
 export type ContactCards = { readonly isReadable: boolean; readonly people: readonly Person[] };
@@ -125,6 +131,11 @@ export const datesCheckedSetting = "contacts_dates_checked";
 // How many days ahead a birthday or another date is worth a line.
 export const datesAheadDays = 4;
 const freshMs = 60 * 1000;
+// Linked photos are read a few at a time, at most so many on one read of Contacts, and one that couldn't be read is
+// tried again only after a while.
+const photosAtOnce = 4;
+const photosPerRead = 100;
+const photoRetryMs = 6 * 60 * 60 * 1000;
 const mostResults = 25;
 const recentUseMs = 2 * 365 * dayMs;
 
@@ -314,6 +325,9 @@ export const createContacts = ({
   const failure = createCell<string | undefined>(undefined);
   const timer = createCell<Cancel | undefined>(undefined);
   const isClosed = createCell(false);
+  // Photos read from where cards link to them, by link, and when a link last couldn't be read.
+  const linkedPhotos = createCell<ReadonlyMap<string, NamedPhoto>>(new Map());
+  const failedLinks = createCell<ReadonlyMap<string, number>>(new Map());
   const syncing = createCell<Promise<void>>(Promise.resolve());
 
   const sourceOf = (): ContactsSource | undefined => {
@@ -326,8 +340,15 @@ export const createContacts = ({
     cached.set({ key, source: made });
     known.set(new Map());
     token.set(undefined);
+    linkedPhotos.set(new Map());
+    failedLinks.set(new Map());
     return made;
   };
+
+  const named = (photo: Photo): NamedPhoto => ({
+    ...photo,
+    name: createHash("sha256").update(photo.bytes).digest("hex").slice(0, 24),
+  });
 
   const refreshedListeners = createCell<readonly (() => void)[]>([]);
 
@@ -336,14 +357,58 @@ export const createContacts = ({
     const parsed = parseVCard(card.vcard);
     if (!parsed.ok) return undefined;
     const facts = factsOf(parsed.value, fileOf(card.url));
-    const photo = facts.isGroup ? undefined : photoOf(parsed.value);
+    const inline = facts.isGroup ? undefined : photoOf(parsed.value);
+    const link = inline !== undefined || facts.isGroup ? undefined : photoLinkOf(parsed.value);
+    const photo =
+      inline === undefined ? (link === undefined ? undefined : linkedPhotos.get().get(link)) : named(inline);
     return {
       url: card.url,
       book: card.book,
       ...(card.etag !== undefined && { etag: card.etag }),
       facts,
-      ...(photo && { photo: { ...photo, name: createHash("sha256").update(photo.bytes).digest("hex").slice(0, 24) } }),
+      ...(photo && { photo }),
+      ...(link !== undefined && { photoLink: link }),
     };
+  };
+
+  // Reads the photos cards only link to, a few at a time, and puts each on its cards: the first read of Contacts
+  // reads up to a hundred, and each later one the next.
+  const readPhotos = async (source: ContactsSource): Promise<void> => {
+    const now = clock.now();
+    const wanted = [
+      ...new Set(
+        known
+          .get()
+          .values()
+          .flatMap(({ photo, photoLink }) =>
+            photo === undefined &&
+            photoLink !== undefined &&
+            now - (failedLinks.get().get(photoLink) ?? 0) > photoRetryMs
+              ? [photoLink]
+              : [],
+          ),
+      ),
+    ].slice(0, photosPerRead);
+    const batches = Array.from({ length: Math.ceil(wanted.length / photosAtOnce) }, (_, index) =>
+      wanted.slice(index * photosAtOnce, (index + 1) * photosAtOnce),
+    );
+    for (const batch of batches) {
+      const read = await Promise.all(batch.map(async (link) => ({ link, photo: await source.photo(link) })));
+      for (const { link, photo } of read) {
+        if (photo.ok) linkedPhotos.update((current) => new Map([...current, [link, named(photo.value)]]));
+        else failedLinks.update((current) => new Map([...current, [link, now]]));
+      }
+    }
+    if (wanted.length === 0) return;
+    known.update(
+      (current) =>
+        new Map(
+          [...current].map(([url, person]) => {
+            const photo = person.photoLink === undefined ? undefined : linkedPhotos.get().get(person.photoLink);
+            return [url, photo !== undefined && person.photo === undefined ? { ...person, photo } : person] as const;
+          }),
+        ),
+    );
   };
 
   const pull = async (): Promise<void> => {
@@ -371,6 +436,7 @@ export const createContacts = ({
     known.set(new Map([...withoutChanged, ...changed.map((person) => [person.url, person] as const)]));
     token.set(changes.value.token);
     pulledAt.set(clock.now());
+    await readPhotos(source);
     for (const listener of refreshedListeners.get()) listener();
   };
 
@@ -634,8 +700,38 @@ export const createContacts = ({
     store.setSetting(asksSetting, JSON.stringify(asks().filter((ask) => ask.card !== card)));
   };
 
-  // Merges the cards into the first, from each card as it is now, then removes the others. Whatever was done is
-  // recorded with an undo, even when a card couldn't be removed, such as one changed on their phone meanwhile.
+  // A card as it is, with the photo it only links to written inline, so the picture can't go with the card, as a
+  // linked one goes when its card is removed. Why not, when the photo can't be read.
+  const withOwnPhoto = async (
+    source: ContactsSource,
+    card: StoredCard,
+  ): Promise<Result<{ readonly card: StoredCard; readonly vcard?: VCard }, string>> => {
+    const parsed = parseVCard(card.vcard);
+    if (!parsed.ok) return ok({ card });
+    const link = photoLinkOf(parsed.value);
+    if (link === undefined) return ok({ card, vcard: parsed.value });
+    const cachedPhoto = linkedPhotos.get().get(link);
+    const photo = cachedPhoto === undefined ? await source.photo(link) : ok(cachedPhoto);
+    if (!photo.ok) {
+      return fail(
+        `${factsOf(parsed.value, "").name}'s photo couldn't be read from iCloud (${photo.failure}), so nothing ` +
+          "was merged, to keep it.",
+      );
+    }
+    const vcard = withPhotoInline(parsed.value, photo.value);
+    return ok({ card: { ...card, vcard: writeVCard(vcard) }, vcard });
+  };
+
+  const hasPhoto = (vcard: string): boolean => {
+    const parsed = parseVCard(vcard);
+    return parsed.ok && (photoOf(parsed.value) !== undefined || photoLinkOf(parsed.value) !== undefined);
+  };
+
+  // Merges the cards into the first, from each card as it is now, then removes the others. No photo is ever lost: a
+  // photo a card about to go only links to is read first and written inline, on the merged card when it takes it and
+  // in the undo, or nothing merges; and the others go only once the merged card is back with a photo, if any had one.
+  // Whatever was done is recorded with an undo, even when a card couldn't be removed, such as one changed on their
+  // phone meanwhile.
   const mergeNow = async (
     source: ContactsSource,
     group: readonly Person[],
@@ -646,15 +742,21 @@ export const createContacts = ({
     const reads = await Promise.all(others.map((other) => source.read(other.url, other.book)));
     const [unread] = reads.flatMap((read) => (read.ok ? [] : read.failure));
     if (unread !== undefined) return fail(unread);
-    const otherCards = reads.flatMap((read) => (read.ok ? read.value : []));
-    const parsed = otherCards.flatMap((card) => {
-      const vcard = parseVCard(card.vcard);
-      return vcard.ok ? [vcard.value] : [];
-    });
+    const owned = await Promise.all(reads.flatMap((read) => (read.ok ? [withOwnPhoto(source, read.value)] : [])));
+    const [unowned] = owned.flatMap((item) => (item.ok ? [] : item.failure));
+    if (unowned !== undefined) return fail(unowned);
+    const ready = owned.flatMap((item) => (item.ok ? [item.value] : []));
+    const otherCards = ready.map(({ card }) => card);
+    const parsed = ready.flatMap(({ vcard }) => vcard ?? []);
     const changed = await rewrite(source, kept, (card, now) => mergeCards(card, parsed, now));
     if (!changed.ok) return changed;
+    const hadPhoto = [changed.value.before, ...otherCards].some((card) => hasPhoto(card.vcard));
+    const isPhotoKept = !hadPhoto || hasPhoto((changed.value.after ?? changed.value.before).vcard);
     const removals = await Promise.all(
-      otherCards.map(async (card) => ({ card, removed: await source.remove(card.url, card.etag) })),
+      (isPhotoKept ? otherCards : []).map(async (card) => ({
+        card,
+        removed: await source.remove(card.url, card.etag),
+      })),
     );
     const gone = removals.flatMap(({ card, removed }) => (removed.ok ? [card] : []));
     const [unremoved] = removals.flatMap(({ removed }) => (removed.ok ? [] : removed.failure));
@@ -690,6 +792,7 @@ export const createContacts = ({
       });
     }
     await refresh();
+    if (!isPhotoKept) return fail(`${name}'s card came back from iCloud without its photo, so the other cards stay.`);
     return unremoved === undefined ? ok(text) : fail(unremoved);
   };
 

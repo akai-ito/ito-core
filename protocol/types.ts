@@ -1656,7 +1656,9 @@ export interface paths {
      * Your places
      * @description The places your visits gathered into, ranked by true hours, most first. Give a range for
      *     the hours and visits within it, leaving out places you weren't at; without one, all time.
-     *     Places you said aren't places are left out.
+     *     Places you said aren't places are left out, and so is a place known only from photos until
+     *     it has 1 h or more in all or photos on 2 or more days; it still counts in the heat, the
+     *     days and the trips.
      */
     get: operations["listPlaces"];
     put?: never;
@@ -1688,6 +1690,31 @@ export interface paths {
      *     unnamed and unasked. Its open question, if any, is settled with what you said.
      */
     patch: operations["changePlace"];
+    trace?: never;
+  };
+  "/v0/places/{place}/guess": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Give the phone's guess at a place's name
+     * @description The nearest point of interest the phone found for a place, with MapKit, kept as the place's
+     *     `guess` for you to confirm and offered first when Kumo asks about it. Look one up for each
+     *     place that matters and has neither a name nor a guess: not home, with 1 h or more there in
+     *     all or 2 or more visits; about one a second, in the background. A guess for a place that
+     *     has a name since is dropped, and the place comes back as it is. Sending it again replaces
+     *     the guess.
+     */
+    put: operations["guessPlace"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/v0/capabilities": {
@@ -4651,11 +4678,19 @@ export interface components {
       | "unknown";
     /**
      * @description A spot your visits gathered at, within about 75 m. `name` is yours or Kumo's, once it has
-     *     one; `apple_name` is Apple's, as the phone gave it.
+     *     one; `apple_name` is Apple's, as the phone gave it; `title` is what to show for it either
+     *     way.
      */
     Place: {
       id: components["schemas"]["PlaceId"];
+      title: components["schemas"]["PlaceTitle"];
       name?: string;
+      /**
+       * @description Who named it: you, or Kumo, from what you wrote, your calendar or your mail on a day you
+       *     were there. A name Kumo gave is yours to change.
+       * @enum {unknown}
+       */
+      named_by?: "you" | "kumo";
       apple_name?: string;
       kind: components["schemas"]["PlaceKind"];
       latitude: number;
@@ -4677,6 +4712,8 @@ export interface components {
       here?: true;
       street?: string;
       locality?: string;
+      /** @description The region, such as Scotland. */
+      area?: string;
       country?: string;
       country_code?: string;
       /**
@@ -4684,6 +4721,25 @@ export interface components {
        * @constant
        */
       from_photos?: true;
+      guess?: components["schemas"]["PlaceGuess"];
+    };
+    /**
+     * @description What to call a place, never empty: its name, "Home", Apple's name for it or its street, or
+     *     else where it is, such as "A spot in Lisbon", or "Near Sintra" for a place known only from
+     *     photos, whose spot is rougher.
+     */
+    PlaceTitle: string;
+    /**
+     * @description The nearest point of interest the phone found for a place you haven't named, with Apple's
+     *     map data: a guess to confirm, never its name. Naming the place (`changePlace`, or answering
+     *     its question) settles it.
+     */
+    PlaceGuess: {
+      name: string;
+      /** @description Its MapKit point-of-interest category without the `MKPOICategory` prefix, such as `Restaurant`. */
+      category?: string;
+      /** @description How far it is from the place's centre. */
+      metres?: number;
     };
     PlaceVisit: {
       arrived_at?: components["schemas"]["Timestamp"];
@@ -4770,11 +4826,23 @@ export interface components {
       longitude: number;
       /** @description How far that is from home. */
       kilometres: number;
+      bounds: components["schemas"]["TripBounds"];
       /**
        * @description Known only from where photos were taken.
        * @constant
        */
       from_photos?: true;
+    };
+    /**
+     * @description Where you went, to fit the trip's map to: the box around the time spent 50 km or more from
+     *     home, so never the way there and back, leaving out the odd spot passed on the way (at most
+     *     3% of the time at each edge). At least about 2 km across.
+     */
+    TripBounds: {
+      south: number;
+      west: number;
+      north: number;
+      east: number;
     };
     Trips: {
       trips: components["schemas"]["Trip"][];
@@ -4790,7 +4858,10 @@ export interface components {
     HeatCell: {
       /** @description The geohash. */
       cell: string;
-      /** @description Its centre. */
+      /**
+       * @description Where the time in it went: the mean of its spots, weighted by the time at each, so a
+       *     glow sits on home rather than the cell's centre. Always inside the cell.
+       */
       latitude: number;
       longitude: number;
       south: number;
@@ -4825,6 +4896,7 @@ export interface components {
       /** @constant */
       kind: "stop";
       place: components["schemas"]["PlaceId"];
+      title: components["schemas"]["PlaceTitle"];
       name?: string;
       apple_name?: string;
       place_kind: components["schemas"]["PlaceKind"];
@@ -4841,8 +4913,8 @@ export interface components {
       here?: true;
     };
     /**
-     * @description The way from one stop to the next. `metres` follows the live points when there are any
-     *     (`traced`), or else is the straight line. `mode` is a guess from the speed.
+     * @description The way from one stop to the next, such as "36 min via Kestrel Road · 8.2 km". `metres`
+     *     follows the live points when there are any (`traced`), or else is the straight line.
      */
     ThreadMove: {
       /** @constant */
@@ -4852,8 +4924,27 @@ export interface components {
       minutes: number;
       metres: number;
       traced: boolean;
-      /** @enum {unknown} */
-      mode: "walk" | "cycle" | "ride" | "flight";
+      /**
+       * @description How you went, only when it's sure: `walk` for a way traced at walking pace throughout,
+       *     `flight` for hundreds of kilometres at a plane's speed. Absent otherwise: show the time
+       *     and the distance alone. `cycle` and `ride` are no longer given.
+       * @enum {unknown}
+       */
+      mode?: "walk" | "cycle" | "ride" | "flight";
+      /**
+       * @description Brief stops that were part of the way rather than stops of their own, in order: under
+       *     15 minutes at a station or stop, or between two stretches at a vehicle's pace, such as
+       *     a change of trains.
+       */
+      via?: components["schemas"]["ThreadVia"][];
+    };
+    ThreadVia: {
+      place: components["schemas"]["PlaceId"];
+      title: components["schemas"]["PlaceTitle"];
+      latitude: number;
+      longitude: number;
+      /** @description Minutes there. */
+      minutes: number;
     };
     /**
      * @description A map a page shows in its story, as a Markdown image whose source is `route:<day>` (that
@@ -5587,6 +5678,10 @@ export interface components {
       street?: string;
       /** @description The town or city, such as "Edinburgh". */
       locality?: string;
+      /** @description What to call it while it has no name, such as Apple's name, its street or "A spot in Lisbon". */
+      title?: string;
+      /** @description The nearest point of interest the phone found there, offered first among the question's options. */
+      guess?: string;
     };
     /** @description Something Kumo would like you to explain, in Understanding you, on one of its learning tracks: what it already understands, the missing piece and why it would help. It's optional and quiet: it has no due date, is never overdue, never waits on the Desk and never notifies you. Answer it with a tap on one or more of its `options`, in your own words, written or spoken, or say none fit or you're not sure; "Not now" leaves it open. An answer is enough: Kumo files what it learned in the background and asks nothing more about it. */
     Question: {
@@ -6571,6 +6666,8 @@ export type ForgetLocation = components["schemas"]["ForgetLocation"];
 export type ForgetResult = components["schemas"]["ForgetResult"];
 export type PlaceKind = components["schemas"]["PlaceKind"];
 export type Place = components["schemas"]["Place"];
+export type PlaceTitle = components["schemas"]["PlaceTitle"];
+export type PlaceGuess = components["schemas"]["PlaceGuess"];
 export type PlaceVisit = components["schemas"]["PlaceVisit"];
 export type Places = components["schemas"]["Places"];
 export type PlacePage = components["schemas"]["PlacePage"];
@@ -6579,6 +6676,7 @@ export type PlaceMoment = components["schemas"]["PlaceMoment"];
 export type PlaceChange = components["schemas"]["PlaceChange"];
 export type PlaceResult = components["schemas"]["PlaceResult"];
 export type Trip = components["schemas"]["Trip"];
+export type TripBounds = components["schemas"]["TripBounds"];
 export type Trips = components["schemas"]["Trips"];
 export type Heat = components["schemas"]["Heat"];
 export type HeatCell = components["schemas"]["HeatCell"];
@@ -6586,6 +6684,7 @@ export type Trail = components["schemas"]["Trail"];
 export type DayThread = components["schemas"]["DayThread"];
 export type ThreadStop = components["schemas"]["ThreadStop"];
 export type ThreadMove = components["schemas"]["ThreadMove"];
+export type ThreadVia = components["schemas"]["ThreadVia"];
 export type MemoryMap = components["schemas"]["MemoryMap"];
 export type ErrorResult = components["schemas"]["ErrorResult"];
 export type Timestamp = components["schemas"]["Timestamp"];
@@ -9352,6 +9451,44 @@ export interface operations {
     };
     responses: {
       /** @description Changed. */
+      200: {
+        headers: {
+          "Ito-Protocol": components["headers"]["ItoProtocol"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PlaceResult"];
+        };
+      };
+      400: components["responses"]["InvalidRequest"];
+      401: components["responses"]["TokenRejected"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  guessPlace: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The place's id, from its `Place`. */
+        place: components["parameters"]["Place"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "name": "Fig & Ash",
+         *       "category": "Restaurant",
+         *       "metres": 18
+         *     }
+         */
+        "application/json": components["schemas"]["PlaceGuess"];
+      };
+    };
+    responses: {
+      /** @description Kept, or dropped for a place that has a name. */
       200: {
         headers: {
           "Ito-Protocol": components["headers"]["ItoProtocol"];

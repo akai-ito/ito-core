@@ -56,10 +56,14 @@ export const runCapability = (capability: Capability, { input, output, onClose }
     request,
   });
 
-  const approve = async (approval: Approval): Promise<Result<boolean, string>> => {
-    const answered = await connection.request("approve", approval);
-    return answered.ok ? ok(parametersOf(answered.value).approved === true) : fail(answered.failure.message);
-  };
+  // Asking the person, from a call: Ito shows it where the call came from, such as a side thread's conversation.
+  const approveFrom =
+    (where: { readonly turn?: string; readonly thread?: string; readonly run?: string }) =>
+    async (approval: Approval): Promise<Result<boolean, string>> => {
+      const isSomewhere = Object.keys(where).length > 0;
+      const answered = await connection.request("approve", { ...approval, ...(isSomewhere && { where }) });
+      return answered.ok ? ok(parametersOf(answered.value).approved === true) : fail(answered.failure.message);
+    };
 
   const start = async (parameters: Parameters): Promise<Result<unknown, RpcFailure>> => {
     const given: Started = {
@@ -101,7 +105,11 @@ export const runCapability = (capability: Capability, { input, output, onClose }
         ...(thread !== undefined && { thread }),
         ...(run !== undefined && { run }),
         signal: controller.signal,
-        approve,
+        approve: approveFrom({
+          ...(turn !== undefined && { turn }),
+          ...(thread !== undefined && { thread }),
+          ...(run !== undefined && { run }),
+        }),
       });
       if (controller.signal.aborted) return refused("Cancelled.");
       return result.ok ? ok(result.value) : refused(result.failure);

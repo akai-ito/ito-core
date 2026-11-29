@@ -55,7 +55,7 @@ export type Facts = {
   readonly members?: readonly string[];
 };
 
-// A card's photo, from its PHOTO: inline bytes only, as iCloud writes them.
+// A card's photo: its bytes, from its PHOTO inline or read from where it links to.
 export type Photo = { readonly bytes: Buffer; readonly mediaType: string };
 
 // What a change can do to a contact's facts. Absent means leave it; a removal names what goes.
@@ -357,8 +357,58 @@ const sniffed = (bytes: Buffer): string | undefined => {
   return undefined;
 };
 
+// Bytes as a photo, when they're a picture.
+export const toPhoto = (bytes: Buffer): Photo | undefined => {
+  const mediaType = sniffed(bytes);
+  return mediaType === undefined || bytes.length === 0 ? undefined : { bytes, mediaType };
+};
+
+// Where a card's photo is when the card only links to it, as iCloud writes a photo set on a phone:
+// PHOTO;VALUE=uri:https://p53-contacts.icloud.com/…. Reading it needs the account (see carddav.ts).
+export const photoLinkOf = (card: VCard): string | undefined => {
+  const value = card.lines.find((candidate) => candidate.name === "PHOTO")?.value.trim() ?? "";
+  return /^https?:\/\/\S+$/iu.test(value) ? value : undefined;
+};
+
+const photoTypes: Readonly<Record<string, string>> = {
+  "image/jpeg": "JPEG",
+  "image/png": "PNG",
+  "image/gif": "GIF",
+  "image/webp": "WEBP",
+  "image/heic": "HEIC",
+};
+
+// The card with its photo written inline from its bytes, its crop and other words about it kept, so the picture is
+// the card's own and can't go with another card, as a linked one can.
+export const withPhotoInline = (card: VCard, photo: Photo): VCard => {
+  const base64 = photo.bytes.toString("base64");
+  const isFour = card.version.startsWith("4");
+  const about = new Set(["VALUE", "ENCODING", "TYPE", "MEDIATYPE"]);
+  return {
+    ...card,
+    lines: card.lines.map((line) =>
+      line.name === "PHOTO"
+        ? {
+            ...(line.group !== undefined && { group: line.group }),
+            name: "PHOTO",
+            params: [
+              ...(isFour
+                ? []
+                : [
+                    { name: "ENCODING", values: ["b"] },
+                    { name: "TYPE", values: [photoTypes[photo.mediaType] ?? "JPEG"] },
+                  ]),
+              ...line.params.filter(({ name }) => !about.has(name)),
+            ],
+            value: isFour ? `data:${photo.mediaType};base64,${base64}` : base64,
+          }
+        : line,
+    ),
+  };
+};
+
 // The photo on a card: vCard 3.0 writes PHOTO;ENCODING=b;TYPE=JPEG:<base64>, 4.0 a data: URI. A photo only linked by
-// a URL isn't read: fetching it would need the account again, for a picture.
+// a URL is read apart, with the account (see photoLinkOf).
 export const photoOf = (card: VCard): Photo | undefined => {
   const line = card.lines.find((candidate) => candidate.name === "PHOTO");
   if (!line) return undefined;
@@ -366,10 +416,7 @@ export const photoOf = (card: VCard): Photo | undefined => {
   const data = /^data:(?<type>[^;,]*)(?:;[^,]*)?;base64,(?<base>.*)$/isu.exec(value)?.groups;
   const encoding = line.params.find((parameter) => parameter.name === "ENCODING")?.values[0]?.toLowerCase();
   const isInline = data !== undefined || encoding === "b" || encoding === "base64";
-  if (!isInline) return undefined;
-  const bytes = Buffer.from((data?.base ?? value).replaceAll(/\s+/gu, ""), "base64");
-  const mediaType = sniffed(bytes);
-  return mediaType === undefined || bytes.length === 0 ? undefined : { bytes, mediaType };
+  return isInline ? toPhoto(Buffer.from((data?.base ?? value).replaceAll(/\s+/gu, ""), "base64")) : undefined;
 };
 
 // Writing: one line, folded at 75 octets without splitting a character.

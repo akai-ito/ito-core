@@ -35,7 +35,7 @@ where the protocol has to make it possible, marked *App*.
 | G25 | **The server hears your turns.** Each turn you finish becomes one spoken message, posted by the server with its recording, and shown live as you speak. If you carry on before Ari begins to answer, your words join that message. Muting ends a turn you're in the middle of, as said so far. Nothing you say while muted is heard. | 38, 45, 48, 51, 56, 61 |
 | G26 | **Ari's voice gives way to yours.** Ari speaks only what comes before a line holding `---`, a sentence at a time with its caption, and stops when you talk over it: your own voice, for more than half a second. Its echo never counts, and while it speaks nothing else becomes a turn. On a call, asks are said aloud with their choices. Silence while it works is covered by the phone's tone; Ari says what it's doing only after a long quiet, once. | 38, 45, 50, 51 |
 | G27 | **A call survives a blip, and ends with a reason.** A dropped stream can reconnect within 20 seconds and carry on; past that, or when the voice fails, the call ends with a plain reason and everything said is kept. | 46, 47, 49 |
-| G28 | **An app asks before it acts.** When an app's action, or a capability's such as filing a report, needs your approval, it waits inside the running turn, which carries on once you answer. An approval that would send your pictures out shows them. Your next message answers it: Allow, or a plain yes, lets it run; anything else doesn't, and your words reach the agent. Stop cancels it. | 17, 53, 54, 55 |
+| G28 | **An app asks before it acts.** When an app's action, or a capability's such as filing a report, needs your approval, it waits inside the running turn where it was asked, the main chat or a side thread's conversation, which carries on once you answer. An approval that would send your pictures out shows them. Your next message answers it: Allow, or a plain yes, lets it run; anything else doesn't, and your words reach the agent. Stop cancels it. | 17, 53, 54, 55 |
 | G29 | **Threads keep subjects apart.** A side thread is a conversation of its own beside the main chat, with its own turns: a message in one never steers or waits behind another, and turns in different threads run at once. Kumo starts one by moving the message that began it, which keeps its id and position; you start one by replying to a message in the main chat (it stays there, with the thread under it) or from Threads. Every message says which thread it's in, every turn and ask too, and every notification about one names it. A thread shows in the main chat as one line, moving to the end only when Kumo comes back to it with something new, which waits as its news until you've seen it. Done is quiet and replying reopens it. Earlier messages stay in the main chat as they were. | 58, 88, 89 |
 | G31 | **Pictures come from your server.** A picture in a reply is one Ari found on the web and kept on your server as an attachment, with where it came from and who to credit; the app never contacts the site, and the picture stays. | 60, 90, 91 |
 | G32 | **Things in motion change a part at a time.** Ari starts a thing whole, once, then changes it by item id, citing the version it read: a stale or misshapen change is refused, nothing empties it, and every change keeps Ari's note and where in the conversation it happened. Your ticks, and your choices for a trip's places, are your own and every app hears them. Ari keeps the thing up with them at once, as an ordinary change with its note and no chat message, and hears of them with your next message. Ari can't start or change a trip without a cover, a photo for every place and every stop at its place, or any thing with a title over 28 characters. A role is in the career pipeline once, in one stage. Finishing a thing says how it ended, apart from ending it, so a goal missed or let go never shows as achieved, and a copy, a test or small admin never shows at all. Forgetting a thing asks you first. | 62, 63, 64 |
@@ -68,7 +68,7 @@ where the protocol has to make it possible, marked *App*.
 | G66 | **Full access is yours to give, and shows while it lasts.** Kumo runs in Codex's sandbox, writing only in its workspace, until you turn on full access with a command of its own that says it's meant; nothing else turns it on. From the next turn or piece of work that starts, in the chat, in the background and in the night's dream alike, Kumo runs without the sandbox and is told so; turning it off puts the sandbox back from the next one. A turn already running keeps what it started with. Every app hears each change and the snapshot carries it while it's on, so the chat can show it, and Kumo's work notes each change. | 100 |
 | G67 | **Where you've been is yours, taken once and kept until you forget it.** The phone uploads its points and visits in batches under ids it chose, and seeds the past from where photos were taken; a batch sent again answers as it did, a point or photo the box already has is skipped, and a visit sent again with its departure closes the one the box has. Photo locations are kept as seeded, never as live data. Everything stays on your box, forever, until you forget a day, a range or all of it, which takes what came from it too: the places it made, their questions, the heat and the trips. | 101, 104 |
 | G68 | **Comings and goings are events, judged quietly.** Arriving at a place and leaving it wake Kumo as a mail does, once the moment settles, with what came close together seen at once and at most every 15 minutes. Jitter makes no flurry: leaving a place and coming back within 15 minutes is no event, nor is a stop under 10 minutes, a point, a significant change, a photo seed or a visit that arrives an hour late. Kumo mostly stays silent, keeping notes for the dream, and messages you only when something matters now. | 102 |
-| G69 | **Your map, honestly lit, and named with you.** Visits within about 75 m gather into places, ranked by true hours; home is where you sleep, and stretches mostly 50 km or more from it are trips, with their countries and cities. Each day's hours are kept by geohash cell, home included, so any range is a cheap sum; a day away counts as 14 hours, and a cell glows on a saturating curve, full at 10 hours for a week, 40 for a month and 500 for a year. A day's thread gives each stop and the moves between with minutes and metres. A place Kumo can't name becomes a quiet place question with where, when and how long, and Kumo's guesses; your answer names it. | 101, 103, 104 |
+| G69 | **Your map, honestly lit, and named with you.** Visits within about 75 m gather into places, ranked by true hours; home is where you sleep, and stretches mostly 50 km or more from it are trips, with their countries and cities. Each day's hours are kept by geohash cell, home included, so any range is a cheap sum; a day away counts as 14 hours, and a cell glows on a saturating curve, full at 10 hours for a week, 40 for a month and 500 for a year. Each cell's glow sits at the time-weighted spot of the time in it, and each trip has the bounds of where you went, never the way there and back. A day's thread gives each stop and the moves between with minutes and metres; a brief stop at a station or between two stretches at a vehicle's pace is part of the move, and a move has a mode only when it's sure, walking or flying. Every place has a title, never "unnamed": its name, home, Apple's name or street, or where it is, such as "A spot in Lisbon". The phone's nearest point of interest is kept as a guess to confirm, never a name. A place Kumo can't name becomes a quiet place question with where, when and how long, and Kumo's guesses, the phone's first; your answer names it. The dream names a place only when what you wrote, your calendar or your mail makes it plain, never one you named, and asks when it's only likely. A place known only from photos is listed once it has an hour or photos on two days, and counts in the heat, the days and the trips all along. | 101, 103, 104, 110, 111 |
 | G70 | **Your people, linked only when it's sure or you say so.** A People page is linked to a card in your iCloud Contacts on its own only on sure evidence: an email or a phone number in common with one card, or a full name only one card has. When two cards could fit, or there's only a first name to go on, Kumo asks in Understanding you which card it is, with at most three candidates described only by what Contacts knows, never your mail; your answer links the page, or Kumo stops suggesting those cards. Linking changes the page, never Contacts. People lists everyone by circle in the order you keep, and their last seen, time together and what's coming up come from evidence: events with them, journal days and day notes that mention them, the chat, their card's birthday and Kumo's wake-ups, never from tracking them. | 105, 106 |
 | G71 | **Kumo's lines in Life are kept, and never made up.** The answer to a search, a range's line and its weeks' lines, a place's line, and the short Portrait, How to help you and tastes are written once on the quick model from what was found or what memory holds, kept with a hash of everything they were written from, and given again as they were until that changes, with no new call to the model. A line Kumo hasn't written, can't write now or doesn't finish within a few seconds is absent, never stood in for; what was found still comes, and the next ask finds a line that finished late. | 107, 108, 109 |
 | G72 | **Going on is one list, beside time.** Things in motion and the pages on the projects and goals shelves are one list of threads in three groups, Matters, Projects and Goals, and a page that names a thing in motion (`motion:<id>`), or has its title, is one thread with it, never two. A thread's marks are its real changes, and it says Kumo is working on it only while a turn or background work that touched it with a tool is still running. | 109 |
@@ -744,8 +744,8 @@ the dream.
 - The phone uploads what it collected with `POST /v0/location/batches`: live points and visits, under
   a batch id it chose. The answer is lost, and the same batch sent again answers as it did, with
   `repeated`; nothing is taken twice. (G67)
-- `GET /v0/places` ranks the places by true hours. Home is the place slept at both nights; the
-  office has Apple's name and no name of yours yet. (G69)
+- `GET /v0/places` ranks the places by true hours, each with its `title`. Home is the place slept at
+  both nights; the office has Apple's name and no name of yours yet, so that's its title. (G69)
 - `GET /v0/location/days/{day}` threads the day: the night at home from the day before, the walk to
   work with its minutes and metres along the points, work, the walk back, and home, `here`. (G69)
 - `GET /v0/location/days/{day}/trail` is the same day as a simplified line for the map. (G69)
@@ -762,22 +762,44 @@ the dream.
 ### 103 · [Naming a place](transcripts/103-naming-a-place.jsonl)
 
 - Leaving a spot Kumo can't name wakes it, and it asks about it with `add_question` and the place: a
-  `question.changed` with `kind: place` and `place`, the spot, the stay and the time there in all,
-  on its Your places track, with its guesses as options. No Desk card, no notification. (G69, G63)
+  `question.changed` with `kind: place` and `place`, the spot, its title, the stay and the time
+  there in all, on its Your places track, with its guesses as options. No Desk card, no
+  notification. (G69, G63)
 - `GET /v0/understanding` has it with the track. *App:* Kumo on the map, at the spot, asking. (G69)
 - You tap a guess: the question is answered, Kumo files it, and `GET /v0/places/{place}` shows the
-  place with your name and a kind from it, with every visit. (G69)
+  place with your name, `named_by: you` and a kind from it, with every visit. (G69)
 
 ### 104 · [Heat and trips](transcripts/104-heat-and-trips.jsonl)
 
 - Two nights at home and a day at the office upload, then `POST /v0/location/photos` seeds four days
   in Lisbon from photo locations; sent again under another batch, none is taken twice. (G67)
-- `GET /v0/location/trips` has the trip, with its country and cities, how far from home, and
-  `from_photos`; its id is its first day, for a journal map. (G69)
+- `GET /v0/location/trips` has the trip, with its country and cities, how far from home, the
+  `bounds` of Lisbon and Sintra to fit its map to, without the way from home, and `from_photos`; its
+  id is its first day, for a journal map. (G69)
 - `GET /v0/location/heat` sums the year in coarse cells, each day away counted as 14 hours, so
   Lisbon glows by the trip's length, full at 500 hours; the week, in fine cells, has home full at
-  10. (G69)
+  10. Each cell's `latitude` and `longitude` are where its time went, such as the flat itself,
+  rather than the cell's centre. (G69)
 - `POST /v0/location/forget` takes March: the photos, the places they made and the trip. (G67)
+
+### 110 · [A place from the phone's guess](transcripts/110-a-place-from-the-phones-guess.jsonl)
+
+- A long lunch uploads at a spot Apple gives only a town for: `GET /v0/places` titles it "A spot in
+  Edinburgh", never unnamed. (G69)
+- `PUT /v0/places/{place}/guess` keeps the nearest point of interest the phone found as the place's
+  `guess`, never its name. (G69)
+- Leaving it wakes Kumo, which asks about it; the question's `place` has the title and the guess,
+  and the guess comes first among the options. (G69, G63)
+- You tap the guess: `GET /v0/places/{place}` has it as the name, `named_by: you`, a kind from it
+  and no guess. (G69)
+
+### 111 · [The way between](transcripts/111-the-way-between.jsonl)
+
+- A day uploads with a walk to a station, eight minutes there changing trains and a ride on. Seen a
+  day late, it wakes no one. (G67, G68)
+- `GET /v0/location/days/{day}` has one move from home to the studio `via` Kestrel Road, with its
+  minutes and its metres along the points, and no `mode`, as the box can't be sure how you went; the
+  way home, with no points between, has the straight line and no mode either. (G69)
 
 ### 105 · [Linking your people](transcripts/105-linking-your-people.jsonl)
 

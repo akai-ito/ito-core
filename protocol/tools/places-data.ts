@@ -1,5 +1,5 @@
-// Made-up comings and goings for the places transcripts (101–104): a flat in Edinburgh, an office, an evening's
-// five-a-side and a spring trip to Lisbon. Every name and spot here is invented for the samples; the streets are only
+// Made-up comings and goings for the places transcripts (101–104, 110–111): a flat in Edinburgh, an office, an
+// evening's five-a-side, a spring trip to Lisbon, a lunch somewhere new and a commute with a change of trains. Every name and spot here is invented for the samples; the streets are only
 // there so the numbers look like a real city.
 
 type Spot = { readonly latitude: number; readonly longitude: number };
@@ -10,11 +10,14 @@ export const orrins: Spot = { latitude: 55.9497, longitude: -3.1873 };
 export const pitch: Spot = { latitude: 55.9402, longitude: -3.2235 };
 export const hotel: Spot = { latitude: 38.7139, longitude: -9.1394 };
 export const sintra: Spot = { latitude: 38.7976, longitude: -9.3904 };
+export const quay: Spot = { latitude: 55.9771, longitude: -3.1702 };
+export const station: Spot = { latitude: 55.9462, longitude: -3.2149 };
+export const studio: Spot = { latitude: 55.9757, longitude: -3.1898 };
 
 const toIso = (ms: number): string => new Date(ms).toISOString();
 
-// Live points every minute along a gentle bend between two spots.
-export const walk = (from: Spot, to: Spot, start: string, minutes: number) => {
+// Live points every minute along a gentle bend between two spots, at the pace the phone says.
+export const walk = (from: Spot, to: Spot, start: string, minutes: number, speed = 1.3) => {
   const startMs = Date.parse(start);
   return Array.from({ length: minutes + 1 }, (_, index) => {
     const share = index / minutes;
@@ -24,7 +27,7 @@ export const walk = (from: Spot, to: Spot, start: string, minutes: number) => {
       latitude: Math.round((from.latitude + (to.latitude - from.latitude) * share + bend) * 1e6) / 1e6,
       longitude: Math.round((from.longitude + (to.longitude - from.longitude) * share) * 1e6) / 1e6,
       accuracy: 6,
-      speed: 1.3,
+      speed,
     };
   });
 };
@@ -198,5 +201,62 @@ export const lisbonPhotos = {
     { taken_at: "2026-03-16T20:15:00.000Z", latitude: 38.7141, longitude: -9.1393 },
     { taken_at: "2026-03-17T10:00:00.000Z", latitude: 38.7138, longitude: -9.1395 },
     { taken_at: "2026-03-17T14:30:00.000Z", latitude: 38.7137, longitude: -9.1392 },
+  ],
+};
+
+const edinburgh = { locality: "Edinburgh", country: "United Kingdom", country_code: "GB" };
+
+// 110: a long lunch on Wednesday at a spot by the quay Apple has no name for, only its town.
+export const lunch = {
+  batch: "6f1c2a90-0401",
+  time_zone: "Europe/London",
+  visits: [
+    {
+      arrived_at: "2026-11-25T12:20:00.000Z",
+      departed_at: "2026-11-25T14:05:00.000Z",
+      ...quay,
+      accuracy: 20,
+      placemark: edinburgh,
+    },
+  ],
+};
+
+// 111: two nights at the flat, and between them a walk to the station, a change of trains and a ride to the studio.
+export const commute = {
+  batch: "6f1c2a90-0402",
+  time_zone: "Europe/London",
+  visits: [
+    {
+      arrived_at: "2026-11-24T19:00:00.000Z",
+      departed_at: "2026-11-25T08:00:00.000Z",
+      ...flat,
+      accuracy: 15,
+      placemark: home,
+    },
+    {
+      arrived_at: "2026-11-25T08:10:00.000Z",
+      departed_at: "2026-11-25T08:18:00.000Z",
+      ...station,
+      accuracy: 25,
+      placemark: { name: "Kestrel Road", category: "PublicTransport", ...edinburgh },
+    },
+    {
+      arrived_at: "2026-11-25T08:33:00.000Z",
+      departed_at: "2026-11-25T17:00:00.000Z",
+      ...studio,
+      accuracy: 18,
+      placemark: { name: "Halcyon Studio", street: "8 Kestrel Quay", ...edinburgh },
+    },
+    {
+      arrived_at: "2026-11-25T17:40:00.000Z",
+      departed_at: "2026-11-26T08:00:00.000Z",
+      ...flat,
+      accuracy: 12,
+      placemark: home,
+    },
+  ],
+  samples: [
+    ...walk(flat, station, "2026-11-25T08:00:00.000Z", 10, 1.2),
+    ...walk(station, studio, "2026-11-25T08:18:00.000Z", 15, 7.5),
   ],
 };

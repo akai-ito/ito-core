@@ -38,15 +38,18 @@ export type Photo = {
   readonly placemark?: Placemark;
 };
 
-// A place as the box keeps it: what the API shows, and who set its name and kind. `not_a_place` is one they said
-// isn't a place: it keeps its visits, so later ones there stay unnamed and unasked, but it's never shown.
-export type KeptPlace = Place & {
-  readonly named_by?: "you";
+// A place as the box keeps it: what the API shows but its title, which is worked out as it's shown, and who set its
+// kind. `not_a_place` is one they said isn't a place: it keeps its visits, so later ones there stay unnamed and
+// unasked, but it's never shown.
+export type KeptPlace = Omit<Place, "title"> & {
   readonly kind_by?: "you" | "home";
   readonly not_a_place?: true;
 };
 
 export type PlaceKindOf = PlaceKind;
+
+// The time in a heat cell: its seconds, and its spots' latitudes and longitudes, each times its seconds.
+export type CellTime = { readonly seconds: number; readonly latitude: number; readonly longitude: number };
 
 // An object without some of its keys.
 export const without = <Value extends object, Key extends keyof Value>(
@@ -366,14 +369,22 @@ export const createRecords = (database: DatabaseSync) => {
       run("DELETE FROM places WHERE id = ?", id);
       run("UPDATE location_visits SET place = NULL WHERE place = ?", id);
     },
-    keepDay: (day: string, body: string, cells: ReadonlyMap<string, number>): void => {
+    // A day's heat: each cell's seconds, with its spots' latitudes and longitudes summed weighted by them, so any
+    // range's time-weighted spot in a cell is a cheap sum too.
+    keepDay: (day: string, body: string, cells: ReadonlyMap<string, CellTime>): void => {
       run("DELETE FROM location_heat WHERE day = ?", day);
       run("DELETE FROM location_days WHERE day = ?", day);
       if (cells.size === 0) return;
       run("INSERT INTO location_days (day, body) VALUES (?, ?)", day, body);
-      const insert = database.prepare("INSERT INTO location_heat (day, cell, seconds) VALUES (?, ?, ?)");
-      for (const [cell, seconds] of cells) insert.run(day, cell, seconds);
+      const insert = database.prepare(
+        "INSERT INTO location_heat (day, cell, seconds, latitude_seconds, longitude_seconds) VALUES (?, ?, ?, ?, ?)",
+      );
+      for (const [cell, time] of cells) insert.run(day, cell, time.seconds, time.latitude, time.longitude);
     },
+    // Whether any day's heat was kept before its spots were, and needs working out again.
+    lacksSpots: (): boolean =>
+      one("SELECT 1 FROM location_heat WHERE latitude_seconds IS NULL OR longitude_seconds IS NULL LIMIT 1") !==
+      undefined,
     dayBodies: (from: string, to: string): readonly { readonly day: string; readonly body: string }[] =>
       all("SELECT day, body FROM location_days WHERE day >= ? AND day <= ? ORDER BY day", from, to) as readonly {
         readonly day: string;
@@ -381,12 +392,19 @@ export const createRecords = (database: DatabaseSync) => {
       }[],
     heat: (from: string, to: string, precision: number) =>
       all(
-        `SELECT SUBSTR(cell, 1, ?) AS cell, SUM(seconds) AS seconds FROM location_heat
+        `SELECT SUBSTR(cell, 1, ?) AS cell, SUM(seconds) AS seconds,
+           SUM(latitude_seconds) / SUM(seconds) AS latitude, SUM(longitude_seconds) / SUM(seconds) AS longitude
+         FROM location_heat
          WHERE day >= ? AND day <= ? GROUP BY SUBSTR(cell, 1, ?) ORDER BY seconds DESC, cell`,
         precision,
         from,
         to,
         precision,
-      ) as readonly { readonly cell: string; readonly seconds: number }[],
+      ) as readonly {
+        readonly cell: string;
+        readonly seconds: number;
+        readonly latitude: number | null;
+        readonly longitude: number | null;
+      }[],
   };
 };

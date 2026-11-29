@@ -249,6 +249,7 @@ describe("days of a range", () => {
     const stop = {
       kind: "stop" as const,
       place: "p_office",
+      title: "The office",
       name: "The office",
       place_kind: "work" as const,
       latitude: 55.95,
@@ -309,6 +310,7 @@ describe("days of a range", () => {
       latitude: 38.72,
       longitude: -9.14,
       kilometres: 1950,
+      bounds: { south: 38.7, west: -9.2, north: 38.8, east: -9.1 },
     };
     const { days, prompts } = daysWith(
       [{ line: "Three countries. Lisbon was the longest.", weeks: [] }],
@@ -485,6 +487,7 @@ describe("search", () => {
   const people: People = { circles: [{ name: "Friends", people: [omar] }], count: 1, linked: 0 };
   const orrins: Place = {
     id: "p_orrins",
+    title: "Orrin's",
     name: "Orrin's",
     kind: "restaurant",
     latitude: 55.96,
@@ -617,6 +620,7 @@ describe("search", () => {
     const stop = {
       kind: "stop" as const,
       place: orrins.id,
+      title: "Orrin's",
       apple_name: "Orrin's",
       place_kind: "restaurant" as const,
       latitude: orrins.latitude,
@@ -694,6 +698,7 @@ describe("what Kumo knows about you", () => {
 
 const orrins: Place = {
   id: "pl_orrins",
+  title: "Orrin's",
   name: "Orrin's",
   apple_name: "Orrin's Kitchen",
   kind: "restaurant",

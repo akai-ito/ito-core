@@ -397,7 +397,12 @@ export const createMadePages = ({
       type: "string",
       description: "The day it's for, such as the visit, as 2026-11-22. You keep it current until then.",
     },
-    cover: { ...pictureSchema, description: "A picture for its top and its card, kept with keep_image." },
+    cover: {
+      ...pictureSchema,
+      description:
+        "A real photo that fits it, for its top and its card, kept with keep_image with its source_url and credit. " +
+        "Every page gets one; leave it out only when nothing real fits.",
+    },
     content: contentSchema,
   };
 
@@ -409,7 +414,8 @@ export const createMadePages = ({
         "Make a page for a rich, lasting answer they'll come back to, such as a gallery guide, a menu pick, a day's " +
         "plan or a comparison of roles: sections that fold, things to tick, pictures, places with Directions. Then " +
         "reply in a few sentences with an ari:made block holding its id, which shows it as a card that opens it. It " +
-        "sits on their Made shelf, and you keep it current. Pictures are kept with keep_image first.",
+        "sits on their Made shelf, and you keep it current. Give it a cover: a real photo that fits it, found on " +
+        "the web. Pictures are kept with keep_image first.",
       inputSchema: {
         type: "object",
         properties: {
@@ -427,7 +433,11 @@ export const createMadePages = ({
             ? {
                 text:
                   `Made ${saved.value.title} as ${saved.value.id}, at version 1. Show it in your reply with ` +
-                  `\`\`\`ari:made\n${JSON.stringify({ made: saved.value.id })}\n\`\`\``,
+                  `\`\`\`ari:made\n${JSON.stringify({ made: saved.value.id })}\n\`\`\`` +
+                  (saved.value.cover === undefined
+                    ? "\nIt has no cover yet: find a real photo that fits it, keep it with keep_image and add it " +
+                      "with change_made_page, unless nothing real fits."
+                    : ""),
                 structured: { made: saved.value.id, version: 1 },
               }
             : failed(saved.failure),

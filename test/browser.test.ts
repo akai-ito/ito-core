@@ -617,6 +617,43 @@ describe.skipIf(!hasChromium)("the browser", () => {
       );
     });
 
+    it("keeps Chrome's passkey dialog from ever blocking the password step he took over (#193)", async () => {
+      const browser = await openBrowser();
+      const shop = origin().replace("127.0.0.1", "localhost");
+      await browser.text("open", { url: `${shop}/passkey`, step: "signing in" }, here);
+      await browser.text("takeover", { need: "login", why: "Sign in to Fixture Market" }, here);
+      const page = await takeOver(browser);
+
+      await page.input({ type: "tap", x: 100, y: 120 });
+      await page.input({ type: "fill", text: "sam@example.com" });
+      await page.input({ type: "tap", x: 170, y: 182 });
+      // The password step asks for a passkey as it loads; Chrome's own dialog would drop every tap from here on.
+      await vi.waitFor(
+        async () => {
+          expect(await page.colourAt(20, 20)).toBe("blue");
+        },
+        { timeout: 5000 },
+      );
+      await page.input({ type: "tap", x: 170, y: 252 });
+      await vi.waitFor(async () => {
+        expect(await page.colourAt(20, 20)).toBe("red");
+      });
+      await page.input({ type: "tap", x: 100, y: 120 });
+      await vi.waitFor(() => {
+        expect(page.focus()).toMatchObject({ kind: "password", label: "Password" });
+      });
+      await page.input({ type: "fill", text: "correct horse" });
+      await page.input({ type: "key", key: "Enter" });
+
+      await browser.core.control("hand_back", {});
+      await vi.waitFor(
+        async () => {
+          expect(await browser.text("read", {}, here)).toContain("Signed in to Fixture Market as sam@example.com");
+        },
+        { timeout: 5000 },
+      );
+    });
+
     it("lands taps and typing in a check inside a frame from another site, with the phone's keyboard for its field", async () => {
       const browser = await openBrowser();
       await browser.text("open", { url: `${origin()}/check`, step: "getting the timetable" }, here);

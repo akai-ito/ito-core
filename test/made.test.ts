@@ -165,6 +165,23 @@ describe("pages Kumo makes", () => {
     expect(shelf.made).toEqual([expect.objectContaining({ id: "va-guide", version: 2, thread: "h_va_guide" })]);
   });
 
+  it("asks for a real photo as the cover of a page made without one", async () => {
+    const { server } = open();
+    const cover = await keep(server);
+
+    const bare = await server.callTool("make_made_page", {
+      id: "bare-guide",
+      title: "A bare guide",
+      summary: "3 rooms",
+      content: guide(cover),
+    });
+    const covered = await makeGuide(server, cover);
+    await server.close();
+
+    expect(bare.text).toContain("It has no cover yet: find a real photo that fits it");
+    expect(covered.text).not.toContain("no cover yet");
+  });
+
   it("refuses a page whose pictures, ids or blocks the phone couldn't show", async () => {
     const { server } = open();
     const cover = await keep(server);

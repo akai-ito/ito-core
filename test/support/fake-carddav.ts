@@ -3,7 +3,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { createCell } from "#cell.ts";
 
 // A small iCloud Contacts: discovery, two address books (one shared read-only), PROPFIND listings, sync tokens,
-// multiget, and writes guarded by ETags, as contacts.icloud.com answers them.
+// multiget, and writes guarded by ETags, as contacts.icloud.com answers them. Beside them, photos a card only links to,
+// read with the account, which go when the card linking to them is deleted, as iCloud's do.
 
 type FakeCard = { readonly vcard: string; readonly etag: string };
 
@@ -31,6 +32,8 @@ export type FakeCardDav = {
   readonly forgetTokens: () => void;
   // The card changes on their phone just as a deletion of it arrives, so the deletion finds it changed.
   readonly editOnDelete: (bookName: string, file: string) => void;
+  // A photo kept apart, for a card to link to; gives its URL.
+  readonly linkPhoto: (name: string, bytes: Buffer) => string;
   readonly close: () => Promise<void>;
 };
 
@@ -92,6 +95,7 @@ export const startFakeCardDav = async (): Promise<FakeCardDav> => {
   const written = createCell<readonly Written[]>([]);
   const isForgetful = createCell(false);
   const editedOnDelete = createCell<ReadonlySet<string>>(new Set());
+  const photos = createCell<ReadonlyMap<string, Buffer>>(new Map());
   const books = createCell<ReadonlyMap<string, FakeBook>>(
     new Map([
       [`${home}card/`, { name: "Contacts", readOnly: false, cards: new Map(), log: [] }],
@@ -176,6 +180,14 @@ export const startFakeCardDav = async (): Promise<FakeCardDav> => {
       return;
     }
     const method = request.method ?? "GET";
+    if (method === "GET" && path.startsWith("/photos/")) {
+      const bytes = photos.get().get(path);
+      if (bytes) {
+        response.writeHead(200, { "content-type": "image/jpeg", "content-length": String(bytes.length) });
+        response.end(bytes);
+      } else send(response, 404);
+      return;
+    }
     const exactBook = books.get().get(path);
     if (method === "PROPFIND") {
       if (path === home) send(response, 207, homeXml());
@@ -236,6 +248,8 @@ export const startFakeCardDav = async (): Promise<FakeCardDav> => {
         else if (conflicts) send(response, 412);
         else {
           change(bookPath, file, undefined);
+          const linked = /PHOTO;VALUE=uri:\S*?(?<photo>\/photos\/[^\s\r]+)/u.exec(existing.vcard)?.groups?.photo;
+          if (linked !== undefined) photos.update((all) => new Map([...all].filter(([key]) => key !== linked)));
           send(response, 204);
         }
         return;
@@ -280,6 +294,10 @@ export const startFakeCardDav = async (): Promise<FakeCardDav> => {
     },
     editOnDelete: (bookName, file) => {
       editedOnDelete.update((all) => new Set([...all, `${pathOf(bookName)}${file}`]));
+    },
+    linkPhoto: (name, bytes) => {
+      photos.update((all) => new Map([...all, [`/photos/${name}`, bytes]]));
+      return `${serverUrl}/photos/${name}`;
     },
     close: async () => {
       server.closeAllConnections();
