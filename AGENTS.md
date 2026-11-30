@@ -26,6 +26,8 @@ the hard way.
 - Start long runs (the full suite, CI after a push) in the background and keep working; never sleep
   or poll on them. If something fails twice for a reason that isn't your change, stop retrying, say
   so and let CI judge.
+- Markdown is checked in CI too (markdownlint, spelling, links). Prettier skips `*.md`, so wrap
+  prose at 100 columns by hand.
 - Known local failures, not yours: five Codex tests (codex-engine tool/ask/resume, capability-agent
   twice) on a machine with a managed Codex config; transcripts 29 and 47 and one voice test flake
   under load.
