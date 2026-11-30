@@ -199,7 +199,8 @@ export type Settings = {
 
 export type Store = Settings & {
   readonly subscribe: (listener: Listener) => () => void;
-  readonly eventsAfter: (cursor: EventId) => Result<readonly LogEntry[], ReplayGap>;
+  // The events after a cursor, oldest first; at most `limit` of them, so a stream far behind isn't read whole.
+  readonly eventsAfter: (cursor: EventId, limit?: number) => Result<readonly LogEntry[], ReplayGap>;
   readonly snapshot: (reason: Snapshot["reason"]) => SnapshotEntry;
   readonly acceptMessage: (
     id: MessageId,
@@ -877,12 +878,14 @@ export const createStore = (database: DatabaseSync, clock: Clock, identifiers: I
       };
     },
 
-    eventsAfter: (cursor) => {
+    eventsAfter: (cursor, limit = -1) => {
       const anchor = database.prepare("SELECT seq FROM events WHERE id = ?").get(cursor) as
         { readonly seq: number } | undefined;
       if (!anchor) return fail("cursor_unknown");
       if (anchor.seq < compactedThrough()) return fail("too_far_behind");
-      const rows = database.prepare("SELECT seq, id, body FROM events WHERE seq > ? ORDER BY seq").all(anchor.seq);
+      const rows = database
+        .prepare("SELECT seq, id, body FROM events WHERE seq > ? ORDER BY seq LIMIT ?")
+        .all(anchor.seq, limit);
       return ok((rows as unknown as readonly EventRow[]).map((row) => toLogEntry(row)));
     },
 
@@ -1224,11 +1227,12 @@ export const createStore = (database: DatabaseSync, clock: Clock, identifiers: I
           "SELECT * FROM turns WHERE outcome IS NOT NULL AND position <= ? AND thread IS ? ORDER BY position DESC LIMIT ?",
         )
         .all(until, placeOf(thread), limit) as unknown as readonly TurnRow[];
+      const repliesTo = database.prepare(
+        `SELECT text FROM messages WHERE turn = ? AND kind = 'reply' AND ${kept} ORDER BY position`,
+      );
       return rows.toReversed().map((row) => {
         const inputs = parseIds(row.inputs).flatMap((id) => messageRow(id) ?? []);
-        const replies = database
-          .prepare(`SELECT text FROM messages WHERE turn = ? AND kind = 'reply' AND ${kept} ORDER BY position`)
-          .all(row.id) as unknown as readonly { readonly text: string }[];
+        const replies = repliesTo.all(row.id) as unknown as readonly { readonly text: string }[];
         return {
           turn: toTurnId(row.id),
           position: inputs[0]?.position ?? row.position,

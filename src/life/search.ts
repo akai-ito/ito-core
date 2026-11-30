@@ -13,6 +13,7 @@ import { withoutBlocks } from "#replies/blocks.ts";
 import { fail, ok, type Result } from "#result.ts";
 import type { Store } from "#store/store.ts";
 import { textOf } from "#tools/input.ts";
+import { dateFormat } from "#date-format.ts";
 
 // The search at the top of Life: Kumo's short answer first, written on the quick model over what was found, then
 // what was found, grouped: days (journal days and day notes), places, people, what's going on, made pages and chat
@@ -277,7 +278,7 @@ export const createSearch = ({
       ),
       ...foundMade.map((page) => `- A page Kumo made: ${page.title}, ${page.summary}`),
     ].slice(0, passagesAnswered * 2);
-    const today = new Intl.DateTimeFormat("en-GB", {
+    const today = dateFormat("en-GB", {
       weekday: "long",
       day: "numeric",
       month: "long",

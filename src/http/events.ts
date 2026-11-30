@@ -30,7 +30,8 @@ const catchUp = (
   maxReplay: number,
 ): readonly (LogEntry | SnapshotEntry)[] => {
   if (cursor === undefined) return [store.snapshot("no_cursor")];
-  const replay = store.eventsAfter(toEventId(cursor));
+  // One past the most it replays is enough to know it's too far behind, without reading the rest of the log.
+  const replay = store.eventsAfter(toEventId(cursor), maxReplay + 1);
   if (replay.ok && replay.value.length <= maxReplay) return replay.value;
   return [store.snapshot(replay.ok ? "too_far_behind" : replay.failure)];
 };

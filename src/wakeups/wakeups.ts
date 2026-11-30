@@ -11,6 +11,7 @@ import type { WakeUpStore } from "#store/wakeups.ts";
 import { fieldOf, stringsOf, textOf } from "#tools/input.ts";
 import type { Tool, ToolResult } from "#tools/mcp.ts";
 import type { Info } from "#turns/turns.ts";
+import { dateFormat } from "#date-format.ts";
 
 // Wake-ups: a concrete time Kumo will wake and look at something, one-off or repeating, with a short title for its
 // plans, what it will do and why, who made it and where it came from. When one comes due Kumo looks first, then
@@ -259,7 +260,7 @@ export const createWakeUps = ({
   };
 
   const whenOf = (at: number): string =>
-    new Intl.DateTimeFormat("en-GB", {
+    dateFormat("en-GB", {
       timeZone: timeZone(),
       weekday: "short",
       day: "numeric",

@@ -5,6 +5,7 @@ import type { DoneEntry, Track, TrackEvidence, TrackStage } from "#protocol/type
 import { fieldOf, textOf } from "#tools/input.ts";
 import type { Tool, ToolResult } from "#tools/mcp.ts";
 import type { Info } from "#turns/turns.ts";
+import { dateFormat } from "#date-format.ts";
 
 // Kumo's learning tracks: any area it's getting to know them in, or learning to do well, such as sorting their mail,
 // writing as them or planning their weekends. Each has a stage and what it stands on. Kumo moves a track by judgement,
@@ -92,7 +93,7 @@ export const createTracks = ({ database, clock, identifiers, info, timeZone = ()
 
   // `26 Nov`, for a line of evidence.
   const dayOf = (at: string): string =>
-    new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: timeZone() }).format(Date.parse(at));
+    dateFormat("en-GB", { day: "numeric", month: "short", timeZone: timeZone() }).format(Date.parse(at));
 
   const evidenceSince = (at: string): readonly TrackEvidenceOf[] =>
     tracks

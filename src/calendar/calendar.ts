@@ -13,6 +13,7 @@ import { icloudSource } from "#sources/sources.ts";
 import { textOf } from "#tools/input.ts";
 import type { Tool, ToolResult } from "#tools/mcp.ts";
 import type { Info } from "#turns/turns.ts";
+import { dateFormat } from "#date-format.ts";
 
 export type Calendar = {
   readonly tools: readonly Tool[];
@@ -111,7 +112,7 @@ const overlaps = (left: CalendarEvent, right: CalendarEvent): boolean =>
   toMs(left.start) < toMs(right.end) && toMs(right.start) < toMs(left.end);
 
 const toWhen = (start: string, timeZone: string): string =>
-  new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+  dateFormat("en-GB", { timeZone, weekday: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
     .format(toMs(start))
     .replace(",", "")
     .replace(" at ", " ");

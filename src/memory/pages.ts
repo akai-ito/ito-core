@@ -1,5 +1,6 @@
 import { parse as parseYaml, stringify as toYaml } from "yaml";
 import { fail, ok, type Result } from "#result.ts";
+import { dateFormat } from "#date-format.ts";
 
 export const shelves = ["people", "groups", "goals", "projects", "places", "topics", "chapters", "journal"] as const;
 
@@ -140,12 +141,12 @@ export const formatPage = ({
 export const toMarkdown = (body: string): string => (body.trim() === "" ? "" : `${body.trim()}\n`);
 
 export const dayTitle = (day: string): string =>
-  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
+  dateFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
     new Date(`${day}T00:00:00.000Z`),
   );
 
 export const toDay = (at: number, timeZone: string): string =>
-  new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone }).format(at);
+  dateFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone }).format(at);
 
 // The lines of a page's body as read_page numbers them, from 1, that hold any of the words.
 export const linesWith = (

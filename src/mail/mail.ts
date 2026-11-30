@@ -69,6 +69,7 @@ import type { Store } from "#store/store.ts";
 import { fieldOf, textOf } from "#tools/input.ts";
 import type { Tool, ToolResult, ToolStep } from "#tools/mcp.ts";
 import type { Info } from "#turns/turns.ts";
+import { dateFormat } from "#date-format.ts";
 
 export type CreateMailSource = (options: SourceOptions) => MailSource;
 
@@ -194,7 +195,7 @@ const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 // The mail a reply answers, quoted the usual way: "On 3 Nov 2026, Clara Voss wrote:", then all it says, the history it
 // quotes too, so the thread reads on in any mail app.
 const quoteOf = (mail: Mail, timeZone: string): Quote => {
-  const parts = new Intl.DateTimeFormat("en-GB", { timeZone, day: "numeric", month: "numeric", year: "numeric" })
+  const parts = dateFormat("en-GB", { timeZone, day: "numeric", month: "numeric", year: "numeric" })
     .formatToParts(new Date(mail.date))
     .map(({ type, value }) => [type, value] as const);
   const { day = "", month = "", year = "" } = Object.fromEntries(parts);
@@ -857,7 +858,7 @@ export const createMailbox = ({
   sentPollMs = 5 * 60 * 1000,
   workspace,
   contacts,
-  timeZone = new Intl.DateTimeFormat().resolvedOptions().timeZone,
+  timeZone = dateFormat().resolvedOptions().timeZone,
 }: MailOptions): Mailbox => {
   const connections = createCell<ReadonlyMap<Account, Connection>>(new Map());
   const arrivals = createCell<Promise<void>>(Promise.resolve());

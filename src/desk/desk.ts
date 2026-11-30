@@ -7,6 +7,7 @@ import type { Ambient, CalendarItem, Card, Desk, DeskLine, DoneEntry, Thread, Wa
 import { fail, ok, type Result } from "#result.ts";
 import type { Store } from "#store/store.ts";
 import type { Info } from "#turns/turns.ts";
+import { dateFormat } from "#date-format.ts";
 
 export type CardAnswer = { readonly option?: string; readonly slots?: readonly number[]; readonly text?: string };
 
@@ -165,7 +166,7 @@ const shortened = (text: string): string =>
 
 // "Sat 21 Nov 19:00", for Kumo.
 const shortWhen = (at: number, timeZone: string): string =>
-  new Intl.DateTimeFormat("en-GB", {
+  dateFormat("en-GB", {
     timeZone,
     weekday: "short",
     day: "numeric",

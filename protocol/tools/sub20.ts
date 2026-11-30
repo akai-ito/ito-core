@@ -1,3 +1,5 @@
+import { dateFormat } from "#date-format.ts";
+
 export const sub20Id = "sub-20-5k";
 
 type Session = {
@@ -10,7 +12,7 @@ type Session = {
 };
 
 const session = (week: number, date: string, kind: string, title: string, detail: string, done = false): Session => {
-  const day = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" })
+  const day = dateFormat("en-GB", { weekday: "short", timeZone: "UTC" })
     .format(new Date(`${date}T00:00:00.000Z`))
     .toLowerCase();
   return { id: `w${String(week)}-${day}`, date, kind, title, detail, done };

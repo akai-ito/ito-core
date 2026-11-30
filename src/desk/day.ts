@@ -1,3 +1,5 @@
+import { dateFormat } from "#date-format.ts";
+
 export type Local = { readonly day: string; readonly minutes: number };
 
 export const minuteMs = 60 * 1000;
@@ -7,7 +9,7 @@ export const dayMs = 24 * 60 * minuteMs;
 // The local day, as `2026-11-05`, and the minutes since its midnight.
 export const toLocal = (now: number, timeZone: string): Local => {
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-CA", {
+    dateFormat("en-CA", {
       timeZone,
       year: "numeric",
       month: "2-digit",
@@ -53,7 +55,7 @@ export const untilMinutes = (now: number, timeZone: string, target: number): num
 
 // "Thursday 5 November, 15:20", for a prompt.
 export const toSpoken = (now: number, timeZone: string): string =>
-  new Intl.DateTimeFormat("en-GB", {
+  dateFormat("en-GB", {
     timeZone,
     weekday: "long",
     day: "numeric",

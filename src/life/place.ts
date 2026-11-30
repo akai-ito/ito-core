@@ -9,6 +9,7 @@ import { mentionOf, sentenceWith } from "#people/evidence.ts";
 import type { KnownPerson, PeopleKeeper } from "#people/people.ts";
 import type { CalendarItem, PlaceCompanion, PlaceMoment, PlacePage } from "#protocol/types.ts";
 import { textOf } from "#tools/input.ts";
+import { dateFormat } from "#date-format.ts";
 
 // A place's page: the place and every visit, then who he went with, a moment from the journal there, and Kumo's
 // line about it, as in "You come back for the fig thing. Tonight's table is at 19:30, by the window." Who he went
@@ -86,10 +87,10 @@ const toLine = (answer: unknown): { readonly text?: string } => {
 };
 
 const clock = (at: number, timeZone: string): string =>
-  new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone }).format(at);
+  dateFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone }).format(at);
 
 const longDay = (at: number, timeZone: string): string =>
-  new Intl.DateTimeFormat("en-GB", {
+  dateFormat("en-GB", {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -98,7 +99,7 @@ const longDay = (at: number, timeZone: string): string =>
   }).format(at);
 
 const weekday = (at: number, timeZone: string): string =>
-  new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone }).format(at);
+  dateFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone }).format(at);
 
 export const toPlacePrompt = (facts: {
   readonly name: string;

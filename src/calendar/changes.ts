@@ -6,6 +6,7 @@ import type { WakeUp } from "#protocol/types.ts";
 import type { Result } from "#result.ts";
 import type { Settings } from "#store/store.ts";
 import type { Info } from "#turns/turns.ts";
+import { dateFormat } from "#date-format.ts";
 
 // Kumo wakes when their calendar changes: an event added, moved, changed or gone on their own calendars, or an invite
 // arriving. It looks and decides, as with a mail; nothing is said by rule. What it has looked at is kept, so a change
@@ -103,7 +104,7 @@ export const createCalendarChanges = ({
       ? entry.start === entry.end
         ? entry.start
         : `${entry.start} to ${entry.end}`
-      : new Intl.DateTimeFormat("en-GB", {
+      : dateFormat("en-GB", {
           timeZone: timeZone(),
           weekday: "short",
           day: "numeric",

@@ -14,6 +14,7 @@ import type { Store } from "#store/store.ts";
 import { contextThread } from "#tools/context.ts";
 import { fieldOf, textOf } from "#tools/input.ts";
 import type { Tool, ToolResult } from "#tools/mcp.ts";
+import { dateFormat } from "#date-format.ts";
 
 // A page Kumo made: a rich, lasting answer it shows as a card in the chat and keeps current. Pages live in the server's
 // own store, not in memory: they're things Kumo made for them, not what it knows about them, and their ticks change
@@ -160,7 +161,7 @@ const pruned = (state: MadeState, content: Fields): MadeState => {
 };
 
 const describeDay = (day: string): string =>
-  new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" }).format(
+  dateFormat("en-GB", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" }).format(
     Date.parse(`${day}T12:00:00.000Z`),
   );
 
@@ -326,7 +327,7 @@ export const createMadePages = ({
   };
 
   const at = (timestamp: string): string =>
-    new Intl.DateTimeFormat("en-GB", {
+    dateFormat("en-GB", {
       timeZone: timeZone(),
       weekday: "short",
       hour: "2-digit",

@@ -507,4 +507,8 @@ export const migrations: readonly string[] = [
   // Days kept before it are worked out again as places start.
   `ALTER TABLE location_heat ADD COLUMN latitude_seconds REAL;
   ALTER TABLE location_heat ADD COLUMN longitude_seconds REAL;`,
+  // Lookups that read whole tables: a turn's replies (naming a thread reads its last exchanges, one turn at a time),
+  // and which messages memory's search holds already (checked after every turn).
+  `CREATE INDEX messages_by_turn ON messages (turn, position);
+  CREATE INDEX memory_chunks_by_message ON memory_chunks (message) WHERE message IS NOT NULL;`,
 ];

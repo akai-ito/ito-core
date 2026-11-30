@@ -1,4 +1,5 @@
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
+import { createCell } from "#cell.ts";
 import type { Place, PlaceKind, Placemark } from "#protocol/types.ts";
 
 // What the box keeps of where they've been, as rows: live points, visits (iOS's, and stays seeded from photos) and
@@ -134,6 +135,11 @@ export const createRecords = (database: DatabaseSync) => {
   const run = (sql: string, ...values: readonly SQLInputValue[]): number =>
     Number(database.prepare(sql).run(...values).changes);
 
+  // Places are read far more often than they change: every place listed, every visit on a day's thread and the home
+  // look them up, and parsing every row each time cost thousands of JSON.parse calls a request. So they're kept
+  // parsed until one is saved or removed, or a transaction that may have changed one rolls back.
+  const keptPlaces = createCell<readonly KeptPlace[] | undefined>(undefined);
+
   const transaction = <Value>(work: () => Value): Value => {
     database.exec("BEGIN IMMEDIATE");
     try {
@@ -142,6 +148,7 @@ export const createRecords = (database: DatabaseSync) => {
       return value;
     } catch (error) {
       database.exec("ROLLBACK");
+      keptPlaces.set(undefined);
       throw error;
     }
   };
@@ -354,11 +361,17 @@ export const createRecords = (database: DatabaseSync) => {
       run("DELETE FROM location_batches");
       return forgotten;
     },
-    places: (): readonly KeptPlace[] =>
-      (all("SELECT body FROM places") as readonly { readonly body: string }[]).map(
+    places: (): readonly KeptPlace[] => {
+      const known = keptPlaces.get();
+      if (known) return known;
+      const read = (all("SELECT body FROM places") as readonly { readonly body: string }[]).map(
         ({ body }) => JSON.parse(body) as KeptPlace,
-      ),
+      );
+      keptPlaces.set(read);
+      return read;
+    },
     savePlace: (place: KeptPlace): void => {
+      keptPlaces.set(undefined);
       run(
         "INSERT INTO places (id, body) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET body = excluded.body",
         place.id,
@@ -366,6 +379,7 @@ export const createRecords = (database: DatabaseSync) => {
       );
     },
     removePlace: (id: string): void => {
+      keptPlaces.set(undefined);
       run("DELETE FROM places WHERE id = ?", id);
       run("UPDATE location_visits SET place = NULL WHERE place = ?", id);
     },

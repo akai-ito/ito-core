@@ -126,6 +126,7 @@ import { createDayNotes } from "#dream/notes.ts";
 import { createDreams, dreamInstructions, type Dreams } from "#dream/dream.ts";
 import { createDreamStore } from "#store/dreams.ts";
 import { registerDream } from "#http/dream.ts";
+import { dateFormat } from "#date-format.ts";
 
 export type ServerOptions = {
   readonly dataDirectory: string;
@@ -258,7 +259,7 @@ export const createServer = (options: ServerOptions): Server => {
   const places = createPlaces({
     settings: store,
     clock,
-    fallback: options.timeZone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone,
+    fallback: options.timeZone ?? dateFormat().resolvedOptions().timeZone,
     fetch: options.fetch ?? fetch,
     setAmbient: (ambient) => {
       desk.setAmbient(ambient);
