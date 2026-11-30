@@ -1,9 +1,17 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { toUsage } from "#capabilities/commands.ts";
 import type { Offered } from "#capabilities/host.ts";
 
 export const skillFile = (directory: string, id: string): string => path.join(directory, id, "SKILL.md");
+
+// Skill files are written as every Codex thread starts, quick completions included, and almost never change: a
+// write only when the text differs saves a synchronous write per skill each time.
+const writeChanged = (file: string, text: string): void => {
+  if (existsSync(file) && readFileSync(file, "utf8") === text) return;
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, text);
+};
 
 export const toSkill = (capability: Offered, command: string): string =>
   [
@@ -33,11 +41,10 @@ export const writeSkills = (directory: string, capabilities: readonly Offered[],
   for (const capability of capabilities) {
     const file = skillFile(directory, capability.id);
     if (!hasCommands(capability)) {
-      rmSync(path.dirname(file), { recursive: true, force: true });
+      if (existsSync(path.dirname(file))) rmSync(path.dirname(file), { recursive: true, force: true });
       continue;
     }
-    mkdirSync(path.dirname(file), { recursive: true });
-    writeFileSync(file, toSkill(capability, command));
+    writeChanged(file, toSkill(capability, command));
   }
   return offered.length === 0
     ? ""
@@ -55,11 +62,7 @@ export const writeSkills = (directory: string, capabilities: readonly Offered[],
 export type OwnSkill = { readonly id: string; readonly summary: string; readonly text: string };
 
 export const writeOwnSkills = (directory: string, skills: readonly OwnSkill[]): string => {
-  for (const { id, text } of skills) {
-    const file = skillFile(directory, id);
-    mkdirSync(path.dirname(file), { recursive: true });
-    writeFileSync(file, text);
-  }
+  for (const { id, text } of skills) writeChanged(skillFile(directory, id), text);
   return skills.length === 0
     ? ""
     : [

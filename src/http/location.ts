@@ -72,9 +72,9 @@ export const registerLocation = (
   }>("/v0/location/heat", { schema: schemaFor("getHeat") }, async (request, reply) => {
     const { from, to, precision, full } = request.query;
     const problem = badRange({ from, to });
-    if (problem !== undefined) return reply.code(400).send(invalid(problem));
-    location.freshen();
-    return location.days.heat(from, to, precision, full);
+    return problem === undefined
+      ? location.days.heat(from, to, precision, full)
+      : reply.code(400).send(invalid(problem));
   });
 
   app.get<{ Params: { readonly day: string } }>(
@@ -104,9 +104,9 @@ export const registerLocation = (
 
   app.get<{ Querystring: Range }>("/v0/places", { schema: schemaFor("listPlaces") }, async (request, reply) => {
     const problem = badRange(request.query);
-    if (problem !== undefined) return reply.code(400).send(invalid(problem));
-    location.freshen();
-    return { places: location.places(request.query.from, request.query.to) };
+    return problem === undefined
+      ? { places: location.places(request.query.from, request.query.to) }
+      : reply.code(400).send(invalid(problem));
   });
 
   app.get<{ Params: { readonly place: string } }>(

@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { createCell } from "#cell.ts";
-import { toTimestamp, type Clock } from "#clock.ts";
+import { toTimestamp, type Cancel, type Clock } from "#clock.ts";
 import { atLocal } from "#desk/day.ts";
 import { toDay } from "#memory/pages.ts";
 import { createDays, type Days } from "#location/days.ts";
@@ -56,7 +56,8 @@ export type Location = {
   // Kumo named a place, sure from what they wrote, their calendar or their mail.
   readonly nameByKumo: (id: string, name: string) => Result<Place, string>;
   readonly days: Days;
-  // Today worked out again, so an open stay counts until now.
+  // Today worked out again, so an open stay counts until now. While a stay is open this happens on its own every
+  // few minutes, so reading heat never writes.
   readonly freshen: () => void;
   readonly find: (id: string) => KeptPlace | undefined;
   readonly all: () => readonly KeptPlace[];
@@ -76,6 +77,7 @@ export type Location = {
   readonly displayName: (place: KeptPlace) => string;
   readonly titleOf: (place: KeptPlace) => string;
   readonly onMoments: (listener: (moments: readonly Moment[]) => void) => void;
+  readonly close: () => void;
 };
 
 export type PlaceVisitOf = PlaceVisit & { readonly place: Place };
@@ -94,6 +96,9 @@ export type LocationOptions = {
 
 const minuteMs = 60 * 1000;
 const hourMs = 60 * minuteMs;
+// How often today is worked out again while a stay is open: an open stay counts until now, so today's heat grows.
+// Heat shows hours to a tenth, six minutes.
+export const freshenMs = 5 * minuteMs;
 const joinMetres = 75;
 const coarsestJoin = 150;
 // A stay shorter than this is passing through, not a visit to a place.
@@ -517,6 +522,7 @@ export const createLocation = ({
       return place === undefined || now - moment.at > freshMs ? [] : [{ ...moment, place }];
     });
     if (fresh.length > 0) for (const listener of listeners.get()) listener(fresh);
+    keepFresh();
     return ok(result);
   };
 
@@ -634,6 +640,28 @@ export const createLocation = ({
   const freshen = (): void => {
     const day = today();
     if (records.hasLive(day) || records.zoneOf(day) !== undefined) days.rebuild(day);
+  };
+
+  // While a stay is open, today (and the day before, once, when midnight passes) is worked out again every
+  // `freshenMs`, rather than on each read of heat or places: reads never write.
+  const freshening = createCell<{ readonly cancel: Cancel; readonly day: string } | undefined>(undefined);
+  const isClosed = createCell(false);
+  const keepFresh = (): void => {
+    const day = today();
+    const previous = freshening.get();
+    previous?.cancel();
+    freshening.set(undefined);
+    if (isClosed.get() || records.openVisitsBefore(clock.now()).length === 0) return;
+    freshening.set({
+      day,
+      cancel: clock.after(freshenMs, () => {
+        const before = freshening.get()?.day;
+        freshening.set(undefined);
+        if (before !== undefined && before !== today()) days.rebuild(before);
+        freshen();
+        keepFresh();
+      }),
+    });
   };
 
   const visible = (): readonly KeptPlace[] => records.places().filter(({ not_a_place: set }) => set !== true);
@@ -829,6 +857,9 @@ export const createLocation = ({
   }
   // Days kept before the heat knew where in each cell the time went: work them out again once.
   if (records.lacksSpots()) rebuildAll();
+  // Today as it is now, and kept so while a stay is open.
+  freshen();
+  keepFresh();
 
   return {
     upload,
@@ -864,6 +895,11 @@ export const createLocation = ({
     titleOf: title,
     onMoments: (listener) => {
       listeners.update((current) => [...current, listener]);
+    },
+    close: () => {
+      isClosed.set(true);
+      freshening.get()?.cancel();
+      freshening.set(undefined);
     },
   };
 };

@@ -30,6 +30,26 @@ const queryInLoopRule = {
   message: "A query per item: read the set in one query (JOIN or IN), or at least prepare the statement once outside.",
 };
 
+const eagerSchemaRule = {
+  selector:
+    "CallExpression[callee.property.name=/^(compile|getSchema)$/][arguments.length>0]:not(CallExpression[callee.name='lazily'] *)",
+  message:
+    "Compile a schema where it's first checked, with lazily from #lazy-validator.ts: compiling all at start took 0.3 s.",
+};
+
+const pageReadRule = {
+  selector: "CallExpression[callee.name='parsePage'] CallExpression[callee.property.name='read']",
+  message: "Read a page with thread.page(file), which keeps it parsed until the file or HEAD changes.",
+};
+
+const speedRules = [intlRule, queryInLoopRule, pageReadRule];
+
+// Memory search keeps every chunk's vector in memory, in step with MemoryStore's writes: no other code touches them.
+const chunksRule = {
+  selector: "Literal[value=/memory_chunks/], TemplateElement[value.raw=/memory_chunks/]",
+  message: "Reach memory_chunks through MemoryStore (src/store/memory.ts), which keeps search's vectors in step.",
+};
+
 export default defineConfig(
   { ignores: ["node_modules/", "voice/", "protocol/types.ts", "src/engine/codex/bindings/"] },
   js.configs.recommended,
@@ -47,7 +67,7 @@ export default defineConfig(
       "functional/no-class-inheritance": "error",
       "functional/immutable-data": ["error", { ignoreAccessorPattern: ["process.exitCode"] }],
       "prefer-arrow-callback": "error",
-      "no-restricted-syntax": ["error", ...shapeRules, exportRule, intlRule, queryInLoopRule],
+      "no-restricted-syntax": ["error", ...shapeRules, exportRule, ...speedRules],
       "no-restricted-imports": ["error", { patterns: [{ group: ["../*"], message: "Import through a # subpath." }] }],
       "unicorn/no-array-reduce": "off",
       "unicorn/no-array-callback-reference": "off",
@@ -57,12 +77,30 @@ export default defineConfig(
       "unicorn/prefer-smaller-scope": "off",
     },
   },
+  {
+    files: ["src/**/*.ts"],
+    rules: { "no-restricted-syntax": ["error", ...shapeRules, exportRule, ...speedRules, eagerSchemaRule, chunksRule] },
+  },
+  {
+    files: ["src/store/memory.ts", "src/store/migrations.ts"],
+    rules: { "no-restricted-syntax": ["error", ...shapeRules, exportRule, ...speedRules, eagerSchemaRule] },
+  },
+  // Tools' schemas are compiled at their first check already, and kept.
+  {
+    files: ["src/tools/input.ts"],
+    rules: { "no-restricted-syntax": ["error", ...shapeRules, exportRule, ...speedRules, chunksRule] },
+  },
   { files: ["src/cell.ts", "src/http/stream.ts"], rules: { "functional/immutable-data": "off" } },
-  // The one formatter cache, and the one hot numeric loop (memory search's dot product over every chunk).
+  // The one formatter cache, and the one hot numeric loop (memory search's vectors, kept in typed arrays and scored
+  // against every query).
   { files: ["src/date-format.ts"], rules: { "no-restricted-syntax": ["error", ...shapeRules, exportRule] } },
   {
     files: ["src/memory/vectors.ts"],
-    rules: { "functional/no-let": "off", "no-restricted-syntax": ["error", ...arrowRules, exportRule] },
+    rules: {
+      "functional/no-let": "off",
+      "functional/immutable-data": "off",
+      "no-restricted-syntax": ["error", ...arrowRules, exportRule],
+    },
   },
   { files: ["capabilities/sdk/runtime.ts"], rules: { "unicorn/no-process-exit": "off" } },
   {

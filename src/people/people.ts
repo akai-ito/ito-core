@@ -7,7 +7,7 @@ import type { Photo } from "#contacts/vcard.ts";
 import { dayMs } from "#desk/day.ts";
 import type { DayNote, DayNotes } from "#dream/notes.ts";
 import type { Memory } from "#memory/memory.ts";
-import { parsePage, toAddress, toDay } from "#memory/pages.ts";
+import { readFields, toAddress, toDay, withTitle } from "#memory/pages.ts";
 import {
   changeCircles,
   circleKey,
@@ -17,7 +17,15 @@ import {
   readCircles,
   type CircleChange,
 } from "#people/circles.ts";
-import { latestOf, mentionOf, sentenceWith, togetherOf, type Evidence, type Moment } from "#people/evidence.ts";
+import {
+  latestOf,
+  mentionOf,
+  mentionsOf,
+  sentenceWith,
+  togetherOf,
+  type Evidence,
+  type Moment,
+} from "#people/evidence.ts";
 import { fullNames, handlesIn, hintOf, joinHandles, judge, type Handles } from "#people/linking.ts";
 import type { Senders } from "#people/senders.ts";
 import type {
@@ -142,6 +150,49 @@ type Gathered = {
   readonly evidence: readonly Evidence[];
   readonly moments: readonly Moment[];
   readonly coming: readonly PersonComingUp[];
+};
+
+// What's written that names someone, in the order it was written.
+type Written = Pick<Context, "journal" | "notes" | "messages">;
+
+// What's written that names each of them, by the names given for each: everything is read once for everyone
+// (mentionsOf), rather than once per person.
+const writtenNaming = (context: Context, everyone: readonly (readonly string[])[]): readonly Written[] => {
+  const naming = mentionsOf(everyone);
+  const byPerson = <Item>(items: readonly Item[], textOf: (item: Item) => string): readonly (readonly Item[])[] => {
+    const named = Map.groupBy(
+      items.flatMap((item) => [...naming(textOf(item))].map((person) => ({ person, item }))),
+      ({ person }) => person,
+    );
+    return everyone.map((_, person) => (named.get(person) ?? []).map(({ item }) => item));
+  };
+  const journal = byPerson(context.journal, ({ markdown }) => markdown);
+  const notes = byPerson(context.notes, ({ text }) => text);
+  const messages = byPerson(context.messages, ({ text }) => text);
+  return everyone.map((_, person) => ({
+    journal: journal[person] ?? [],
+    notes: notes[person] ?? [],
+    messages: messages[person] ?? [],
+  }));
+};
+
+// Whether someone else on a People page goes by a first name: each page's first names counted once, so it isn't
+// worked out again over every other page for each person.
+type FirstNames = (page: PageRecord, name: string) => boolean;
+
+const firstNamesOf = (page: PageRecord): ReadonlySet<string> =>
+  new Set([page.title, ...page.aliases].map((name) => (firstOf(name) ?? name).toLowerCase()));
+
+const toFirstNames = (pages: readonly PageRecord[]): FirstNames => {
+  const byPage = new Map(pages.map((page) => [page.address, firstNamesOf(page)]));
+  const counts = Map.groupBy(
+    byPage.values().flatMap((names) => names),
+    (name) => name,
+  );
+  return (page, name) => {
+    const key = name.toLowerCase();
+    return (counts.get(key)?.length ?? 0) > (byPage.get(page.address)?.has(key) === true ? 1 : 0);
+  };
 };
 
 export const linksSetting = "people_links";
@@ -296,7 +347,7 @@ export const createPeople = ({
           .filter((file) => file.startsWith(`${shelf}/`) && file.endsWith(".md"))
           .map((file) => {
             const address = toAddress(file);
-            const page = parsePage(thread.read(file) ?? "", address);
+            const page = withTitle(thread.page(file) ?? readFields(""), address);
             return {
               address,
               id: address.replace(`memory:${shelf}/`, ""),
@@ -322,7 +373,7 @@ export const createPeople = ({
             const day = /^journal\/(?<day>\d{4}-\d{2}-\d{2})\.md$/u.exec(file)?.groups?.day;
             return day === undefined || day < since
               ? []
-              : { day, address: toAddress(file), markdown: parsePage(thread.read(file) ?? "", day).markdown };
+              : { day, address: toAddress(file), markdown: (thread.page(file) ?? readFields("")).markdown };
           })
           .toSorted((left, right) => left.day.localeCompare(right.day)),
       ),
@@ -345,14 +396,9 @@ export const createPeople = ({
 
   // The names someone goes by, for finding them in what's written: their page's names, their card's, and a first
   // name when no one else on a People page has it.
-  const namesOf = (page: PageRecord, card: Person | undefined, pages: readonly PageRecord[]): readonly string[] => {
-    const othersFirsts = new Set(
-      pages
-        .filter((other) => other.address !== page.address)
-        .flatMap((other) => [other.title, ...other.aliases].map((name) => (firstOf(name) ?? name).toLowerCase())),
-    );
+  const namesOf = (page: PageRecord, card: Person | undefined, isTaken: FirstNames): readonly string[] => {
     const firsts = [firstOf(page.title), card?.facts.given].filter(
-      (name): name is string => name !== undefined && !othersFirsts.has(name.toLowerCase()),
+      (name): name is string => name !== undefined && !isTaken(page, name),
     );
     return [
       ...new Set(
@@ -392,27 +438,35 @@ export const createPeople = ({
   };
 
   // Everything that shows time with someone, the lines that mention them, and what's coming up with them.
-  const gather = (page: PageRecord, card: Person | undefined, context: Context): Gathered => {
+  // `written` is what's written that names them by `names`, when it's been found for everyone at once.
+  const gather = (
+    page: PageRecord,
+    card: Person | undefined,
+    context: Context,
+    names: readonly string[],
+    given?: Written,
+  ): Gathered => {
     const zone = timeZone();
-    const names = namesOf(page, card, context.pages);
     const mentions = mentionOf(names);
+    const written: Written = given ?? {
+      journal: context.journal.filter(({ markdown }) => mentions(markdown)),
+      notes: context.notes.filter(({ text }) => mentions(text)),
+      messages: context.messages.filter(({ text }) => mentions(text)),
+    };
     const emails = new Set(card?.facts.emails.map(({ value }) => value.toLowerCase()));
     const isWith = (item: CalendarItem): boolean =>
       mentions(item.title) ||
       (item.location !== undefined && mentions(item.location)) ||
       calendar.attendeesOf(item.uid).some((who) => emails.has(who.toLowerCase()) || mentions(who));
     const dayOfWhen = (when: string): string => (when.length === 10 ? when : toDay(Date.parse(when), zone));
-    const journal = context.journal.filter(({ markdown }) => mentions(markdown));
-    const notes = context.notes.filter(({ text }) => mentions(text));
+    const { journal, notes } = written;
     const events = context.items.filter((item) => isWith(item));
     const past = events.filter((item) => Date.parse(item.start) <= context.now);
     const ahead = events.filter((item) => Date.parse(item.start) > context.now);
     const evidence: readonly Evidence[] = [
       ...journal.map(({ day }) => ({ day, kind: "journal" as const })),
       ...notes.map(({ day }) => ({ day, kind: "day_note" as const })),
-      ...context.messages
-        .filter(({ text }) => mentions(text))
-        .map(({ at }) => ({ day: toDay(Date.parse(at), zone), kind: "chat" as const })),
+      ...written.messages.map(({ at }) => ({ day: toDay(Date.parse(at), zone), kind: "chat" as const })),
       ...past.map((item) => ({
         day: dayOfWhen(item.start),
         kind: "calendar" as const,
@@ -467,14 +521,19 @@ export const createPeople = ({
     return { evidence, moments, coming };
   };
 
-  const summaryOf = (page: PageRecord, card: Person | undefined, gathered: Gathered): PersonSummary => {
+  const summaryOf = (
+    page: PageRecord,
+    card: Person | undefined,
+    gathered: Gathered,
+    circles: readonly string[],
+  ): PersonSummary => {
     const last = latestOf(gathered.evidence);
     const contact = card?.facts.uid ?? page.contact;
     return {
       id: page.id,
       name: page.title,
       ...(page.gist !== undefined && { gist: page.gist }),
-      circle: circleOf(page.circle, order()),
+      circle: circleOf(page.circle, circles),
       ...(contact !== undefined && { contact }),
       ...(card?.photo !== undefined && { photo: card.photo.name }),
       ...(last !== undefined && {
@@ -491,12 +550,21 @@ export const createPeople = ({
 
   const list = async (): Promise<People> => {
     const context = await loadContext(true);
-    const summaries = context.pages.map((page) => {
+    const circles = order();
+    const taken = toFirstNames(context.pages);
+    const everyone = context.pages.map((page) => {
       const card = cardOf(page);
-      return summaryOf(page, card, gather(page, card, context));
+      return { page, card, names: namesOf(page, card, taken) };
     });
+    const written = writtenNaming(
+      context,
+      everyone.map(({ names }) => names),
+    );
+    const summaries = everyone.map(({ page, card, names }, person) =>
+      summaryOf(page, card, gather(page, card, context, names, written[person]), circles),
+    );
     return {
-      circles: order().map((name) => ({
+      circles: circles.map((name) => ({
         name,
         ...(isOthers(name) && { others: true }),
         people: summaries.filter((summary) => summary.circle === name).toSorted(byRecency),
@@ -522,28 +590,30 @@ export const createPeople = ({
     const page = context.pages.find((candidate) => candidate.id === id);
     if (!page) return undefined;
     const card = cardOf(page);
-    const gathered = gather(page, card, context);
+    const names = namesOf(page, card, toFirstNames(context.pages));
+    const gathered = gather(page, card, context, names);
     const since = toDay(context.now - togetherMs, timeZone());
     return {
-      person: summaryOf(page, card, gathered),
+      person: summaryOf(page, card, gathered, order()),
       page: page.address,
       ...(card !== undefined && { card: cardBody(card) }),
       markdown: page.markdown,
       moments: [...gathered.moments],
-      places: [...sharedPlaces(page, namesOf(page, card, context.pages), context)],
+      places: [...sharedPlaces(page, names, context)],
       together: { since, ...togetherOf(gathered.evidence, since) },
     };
   };
 
   const everyoneKnown = async (): Promise<readonly KnownPerson[]> => {
     const context = await loadContext(false);
+    const taken = toFirstNames(context.pages);
     return context.pages.map((page) => {
       const card = cardOf(page);
       return {
         id: page.id,
         name: page.title,
         ...(card?.photo !== undefined && { photo: card.photo.name }),
-        names: namesOf(page, card, context.pages),
+        names: namesOf(page, card, taken),
         emails: card?.facts.emails.map(({ value }) => value.toLowerCase()) ?? [],
       };
     });
@@ -587,7 +657,7 @@ export const createPeople = ({
 
   // What Kumo has to go on about someone before asking: how often they come up, and what with.
   const understoodOf = (page: PageRecord, context: Context, pages: readonly PageRecord[]): string => {
-    const { evidence } = gather(page, undefined, context);
+    const { evidence } = gather(page, undefined, context, namesOf(page, undefined, toFirstNames(context.pages)));
     const titles = page.links
       .flatMap(
         (link) => [...pages, ...context.groups, ...context.places].find(({ address }) => address === link)?.title ?? [],

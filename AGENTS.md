@@ -87,10 +87,28 @@ set.
 - **Writes cost an fsync each.** `synchronous = FULL` is the durability promise; don't lower it.
   Group writes in one transaction, keep the 100 ms coalescing of streamed text
   (`limits.coalesceMs`), and don't write on a read.
+- **Reads never write**, not even a "last used" time: Life's kept lines note when they were asked
+  for in memory and write it with the next line written. What changes with the clock is worked
+  out on a timer while it matters, as today's heat is every five minutes while a stay is open
+  (`freshenMs` in `src/location/location.ts`), or when its data changes.
 - **Keep what's expensive only with exact invalidation.** A cache is cleared on every write path, a
   rolled-back transaction included (see the places kept in `src/location/records.ts`), and bounded
-  in size. Prefer making the work cheap to keeping its result.
-- **Hot numeric loops** go in `src/memory/vectors.ts`, the one place a plain `for` loop is allowed.
+  in size. Prefer making the work cheap to keeping its result. A cache that grows one entry at a
+  time changes in place with `createKeptMap` (`src/cell.ts`), rather than copying a map per entry.
+- **Read pages with `thread.page(file)`**, which keeps each parsed until its file's time or size or
+  HEAD changes, so an edit by hand or a pull into the Thread is seen (lint rule). Memory search
+  keeps every chunk's vector in memory, in step with `MemoryStore`'s writes, so nothing else
+  touches `memory_chunks` (lint rule).
+- **One pass, not one per item.** People looks for everyone's names in one pass over what's
+  written, then for each person only in what names anyone; and what items share (a first name) is
+  counted once, not by comparing every item with every other.
+- **Starting is work too.** Compile a schema where it's first checked, with `lazily` from
+  `src/lazy-validator.ts` (lint rule), and write a file that's rewritten often, such as a skill
+  file at every Codex thread, only when its text changed.
+- **Nothing made per thing is kept forever.** What's made per side thread, page or request is let
+  go when idle, as a side thread's turns are (`onIdle` in `src/turns/turns.ts`), or bounded.
+- **Hot numeric loops** go in `src/memory/vectors.ts`, the one place plain `for` loops and writes
+  into typed arrays are allowed.
 - **What goes to the model each turn drives time to first token.** Kumo's instructions are about
   21,000 characters, and what's in mind (side threads, today so far, the in-mind pages, the Desk
   line, and more) is injected as a developer message whenever it changes. Each copy piles up in
@@ -104,4 +122,6 @@ set.
 Measure before and after, on data shaped like months of use: seed a throwaway `ITO_HOME` with
 fictional data (thousands of turns, a Thread of a few hundred pages, 90 days of places), start the
 server on it with the demo engine, warm it once, then time the endpoints the app calls and profile
-the slow ones with `node --cpu-prof`. Delete the seed when you're done.
+the slow ones with `node --cpu-prof`. Run the code before and after side by side, alternating, as
+the Mac's load from other work moves the numbers more than most changes do. Delete the seed when
+you're done.

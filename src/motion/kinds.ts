@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Ajv2020, type ErrorObject, type ValidateFunction } from "ajv/dist/2020.js";
 import formats from "ajv-formats";
+import { lazily } from "#lazy-validator.ts";
 import { protocolDirectory, type Schemas } from "#protocol/schemas.ts";
 import { fail, ok, type Result } from "#result.ts";
 
@@ -64,11 +65,12 @@ export const createKinds = (schemas: Schemas, directory = protocolDirectory): Ki
   formats.default(ajv);
   ajv.addSchema(schemas.events);
   ajv.addSchema(motion);
-  const compiled = (definition: string): ValidateFunction => {
-    const validate = ajv.getSchema(`${motion.$id}#/$defs/${definition}`);
-    if (!validate) throw new Error(`motion.schema.json has no ${definition}.`);
-    return validate;
-  };
+  const compiled = (definition: string): ValidateFunction =>
+    lazily(() => {
+      const validate = ajv.getSchema(`${motion.$id}#/$defs/${definition}`);
+      if (!validate) throw new Error(`motion.schema.json has no ${definition}.`);
+      return validate;
+    });
   const validators = Object.fromEntries(
     allKinds.map((kind) => [
       kind,

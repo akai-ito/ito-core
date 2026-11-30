@@ -31,6 +31,7 @@ import {
   toDay,
   toLocation,
   toMarkdown,
+  withTitle,
   wordsIn,
   type InMindPage,
   type Location,
@@ -54,7 +55,7 @@ import { rank, toMessageChunk, toPageChunks, type Passage } from "#memory/recall
 import { openThread, type GitAccess, type Thread } from "#memory/thread.ts";
 import { withoutBlocks } from "#replies/blocks.ts";
 import { fail, ok, type Result } from "#result.ts";
-import type { LearntLine, MemoryStore } from "#store/memory.ts";
+import type { LearntLine, MemoryStore, StoredChunk } from "#store/memory.ts";
 import type { Settings } from "#store/store.ts";
 import { createMemoryTools, type Copy, type Saved } from "#memory/tools.ts";
 import { fieldOf, stringsOf, textOf } from "#tools/input.ts";
@@ -349,8 +350,8 @@ export const createMemory = ({
   };
 
   const readParsed = (location: Location): Page | undefined => {
-    const text = opened().read(location.path);
-    return text === undefined ? undefined : parsePage(text, fallbackTitle(location));
+    const fields = opened().page(location.path);
+    return fields && withTitle(fields, fallbackTitle(location));
   };
 
   const readPage = (location: Location): ReadPage | undefined => {
@@ -842,12 +843,18 @@ export const createMemory = ({
         : committed;
     });
 
+  // The chunks that best match a search, best first: full-text and vector matches fused, read by id.
+  const ranked = (query: string, vector: Float32Array, limit: number): readonly StoredChunk[] =>
+    store.chunksOf(rank(store.searchText(query, limit * 3), store.nearest(vector, limit * 3), limit));
+
   const recall = async (query: string): Promise<readonly Passage[]> => {
-    const chunks = store.chunks();
     const vector = await embedder.query(query);
-    return rank(chunks, store.searchText(query, passagesPerRecall * 3), vector, passagesPerRecall).map(
-      ({ address, title, text, at }) => ({ address, title, text, at }),
-    );
+    return ranked(query, vector, passagesPerRecall).map(({ address, title, text, at }) => ({
+      address,
+      title,
+      text,
+      at,
+    }));
   };
 
   const indexConversation = (): void => {
@@ -1052,15 +1059,13 @@ export const createMemory = ({
     search: async (query, limit) => {
       await ready;
       const vector = await embedder.query(query);
-      return rank(store.chunks(), store.searchText(query, limit * 3), vector, limit).map(
-        ({ address, title, message, text, at }) => ({
-          address,
-          title,
-          ...(message !== undefined && { message }),
-          text,
-          at,
-        }),
-      );
+      return ranked(query, vector, limit).map(({ address, title, message, text, at }) => ({
+        address,
+        title,
+        ...(message !== undefined && { message }),
+        text,
+        at,
+      }));
     },
     changesOf: (address, limit) =>
       store.changesOf(address, limit).map(({ id, address: changed, title, note, at }) => ({

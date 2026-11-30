@@ -94,7 +94,7 @@ import { createContactsSource, type ContactsSource } from "#contacts/carddav.ts"
 import { contactsGroup } from "#contacts/group.ts";
 import { mailGroup } from "#mail/group.ts";
 import { chaptersSkill } from "#memory/chapters.ts";
-import { parsePage, sectionOf, toAddress } from "#memory/pages.ts";
+import { readFields, sectionOf, toAddress, withTitle } from "#memory/pages.ts";
 import { createMailbox, type CreateMailSource, type Mailbox } from "#mail/mail.ts";
 import {
   calendarId,
@@ -668,7 +668,7 @@ export const createServer = (options: ServerOptions): Server => {
           .files()
           .filter((file) => file.startsWith("people/"))
           .map((file) => {
-            const page = parsePage(thread.read(file) ?? "", file);
+            const page = withTitle(thread.page(file) ?? readFields(""), file);
             return {
               address: toAddress(file),
               title: page.title,
@@ -1149,6 +1149,7 @@ export const createServer = (options: ServerOptions): Server => {
     calendarChanges.close();
     comingsAndGoings.close();
     places.close();
+    location.close();
     gettingStarted.close();
     calendar.close();
     people.close();
@@ -1157,6 +1158,7 @@ export const createServer = (options: ServerOptions): Server => {
     notifier.close();
     browser.close();
     await app.close();
+    life.close();
     await turns.close();
     await engine.close();
     await host.close();
