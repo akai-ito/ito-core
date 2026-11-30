@@ -230,6 +230,7 @@ describe("Kumo's line on the Desk", () => {
       clock.moveTo(Date.parse("2026-11-12T12:30:00.000Z"));
       await server.callTool("set_desk_line", { text: "The deck is done.", mood: "proud" });
       const changed = server.store.desk().line;
+      const justSet = inMind();
       clock.moveTo(Date.parse("2026-11-12T15:40:00.000Z"));
       const mind = inMind();
       const cleared = await server.callTool("set_desk_line", { text: "", mood: "calm" });
@@ -241,9 +242,10 @@ describe("Kumo's line on the Desk", () => {
       expect(changed).toEqual({ text: "The deck is done.", mood: "proud", at: "2026-11-12T12:30:00.000Z" });
       expect(empty).toContain("Your line under your face on their Desk is empty, so their home screen has nothing");
       expect(mind).toContain(
-        "Your line on their Desk, set 2026-11-12T12:30:00.000Z, 3 hours ago: “The deck is done.” (proud). Change it " +
-          "once its moment has passed.",
+        "Your line on their Desk, set Thursday 12 November at 12:30: “The deck is done.” (proud). Change it once its " +
+          "moment has passed.",
       );
+      expect(mind).toBe(justSet);
       expect(cleared.text).toBe("Cleared your line.");
       expect(server.store.desk().line).toBeUndefined();
       expect(inMind()).toContain("<desk_line>\nYour line under your face on their Desk is empty");

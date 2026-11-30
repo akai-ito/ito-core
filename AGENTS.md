@@ -92,10 +92,12 @@ set.
   in size. Prefer making the work cheap to keeping its result.
 - **Hot numeric loops** go in `src/memory/vectors.ts`, the one place a plain `for` loop is allowed.
 - **What goes to the model each turn drives time to first token.** Kumo's instructions are about
-  21,000 characters, and what's in mind (side threads, now, today so far, the in-mind pages, the
-  Desk line, and more) is injected as a developer message whenever it changes, which is every turn.
-  Anything added there is paid on every turn and piles up in the conversation until compaction:
-  prefer a skill file Kumo reads when it needs it, and measure the size before and after.
+  21,000 characters, and what's in mind (side threads, today so far, the in-mind pages, the Desk
+  line, and more) is injected as a developer message whenever it changes. Each copy piles up in
+  the conversation until compaction, so keep it stable: no clock, no "3 hours ago" or "now", only
+  absolute times. The time and the weather go in `<now>`, a separate line of about 30 tokens sent
+  with every turn (`EngineContext.now`). Anything added to what's in mind is paid again whenever it
+  changes: prefer a skill file Kumo reads when it needs it, and measure the size before and after.
 
 ## Measuring
 

@@ -43,8 +43,10 @@ export type CodexEngineOptions = {
   readonly codexHome: string;
   readonly workspace: string;
   readonly instructions: () => string;
-  // What a turn has in mind: the main chat's, or a side thread's with its digest.
+  // What a turn has in mind: the main chat's, or a side thread's with its digest. Sent only once it changes.
   readonly context?: (thread?: ThreadId) => string;
+  // The moment a turn starts in, such as the time where they are: a few words, sent with every turn.
+  readonly now?: () => string;
   readonly settings: Settings;
   readonly log: Log;
   readonly info: Info;
@@ -312,6 +314,7 @@ export const createCodexEngine = ({
   workspace,
   instructions,
   context,
+  now,
   settings,
   log,
   info,
@@ -589,15 +592,20 @@ export const createCodexEngine = ({
       emit(turn, [{ type: "failed", code: "engine_failed", detail: threadId.failure }]);
       return undefined;
     }
+    // What's in mind joins the thread only once it changes, since each copy stays there until compaction. The moment
+    // the turn starts in, a short line, comes with every turn, last. Both are developer messages, so Kumo takes them
+    // as what Ito tells it, never as their words, and they go in one call.
     const conversation = conversationOf(thread);
     const inMind = context?.(thread) ?? "";
-    if (inMind !== "" && inMind !== injected.get().get(conversation)) {
+    const isChanged = inMind !== "" && inMind !== injected.get().get(conversation);
+    const texts = [isChanged ? inMind : "", now?.() ?? ""].filter(Boolean);
+    if (texts.length > 0) {
       const injecting = await process.call("thread/inject_items", {
         threadId: threadId.value,
-        items: [{ type: "message", role: "developer", content: [{ type: "input_text", text: inMind }] }],
+        items: texts.map((text) => ({ type: "message", role: "developer", content: [{ type: "input_text", text }] })),
       });
-      if (injecting.ok) injected.update((current) => new Map([...current, [conversation, inMind]]));
-      else log("Codex didn't take what's in Ari's mind", injecting.failure.message);
+      if (!injecting.ok) log("Codex didn't take what's in Ari's mind", injecting.failure.message);
+      else if (isChanged) injected.update((current) => new Map([...current, [conversation, inMind]]));
     }
     // Every turn says its sandbox, since a conversation's thread lives on across a change of access: a change applies
     // from the next turn, and never to one already running.

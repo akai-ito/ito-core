@@ -164,8 +164,11 @@ export type EngineContext = {
   readonly tools: () => ToolServer | undefined;
   readonly skills: () => string;
   readonly instructions: () => string;
-  // What a turn has in mind, in the main chat or in a side thread.
+  // What a turn has in mind, in the main chat or in a side thread. It changes with what's in it, not with each minute
+  // that passes, so an engine that keeps a conversation sends it again only once it changes.
   readonly inMind: (thread?: ThreadId) => string;
+  // The moment a turn starts in, which an engine sends with every turn: the time where they are, and the weather.
+  readonly now: () => string;
   readonly callTool: (name: string, input: unknown, run?: string, thread?: string) => Promise<ToolResult>;
 };
 
@@ -358,7 +361,8 @@ export const createServer = (options: ServerOptions): Server => {
       : "<call>\nThe call has ended, so they're reading the chat. Write as usual, and don't say you've put " +
           "something in the chat: that's only for calls.\n</call>";
   };
-  // The time where they are, and the weather there, so replies fit the moment.
+  // The time where they are, and the weather there, so replies fit the moment. It's kept apart from what's in mind,
+  // which would otherwise change every minute: a turn gets it on its own, and background work at the top.
   const nowText = (): string =>
     [
       "<now>",
@@ -407,7 +411,6 @@ export const createServer = (options: ServerOptions): Server => {
     inMind: (thread) =>
       [
         threads.inMindText(thread),
-        nowText(),
         today.text({ thread }),
         memory.inMindText(),
         motions.inMindText(),
@@ -425,6 +428,7 @@ export const createServer = (options: ServerOptions): Server => {
       ]
         .filter(Boolean)
         .join("\n\n"),
+    now: nowText,
     callTool: (name, input, run, thread) => callTool(name, input, run, thread),
   });
   const threads = createThreads({
@@ -911,7 +915,7 @@ export const createServer = (options: ServerOptions): Server => {
     tracks,
     info,
   });
-  const deskLine = createDeskLine({ store, desk, clock });
+  const deskLine = createDeskLine({ store, desk, clock, spoken: (at) => toSpoken(Date.parse(at), timeZone()) });
   // Their phone moved to another time zone: repeating wake-ups follow at once, and Kumo looks at the rest.
   places.onMoved((from, to) => {
     wakeUps.refit();

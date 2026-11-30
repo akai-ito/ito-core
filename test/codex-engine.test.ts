@@ -71,12 +71,19 @@ const writeCodexConfig = (baseUrl: string): void => {
   );
 };
 
-const openEngine = (baseUrl: string, given = instructions, context?: () => string, streamRetries = 0): Engine =>
+const openEngine = (
+  baseUrl: string,
+  given = instructions,
+  context?: () => string,
+  streamRetries = 0,
+  now?: () => string,
+): Engine =>
   createCodexEngine({
     codexHome,
     workspace,
     instructions: () => given,
     ...(context && { context }),
+    ...(now && { now }),
     settings,
     log: collectLog,
     info: collectInfo,
@@ -94,6 +101,9 @@ const openEngine = (baseUrl: string, given = instructions, context?: () => strin
       },
     },
   });
+
+// The moment a turn starts in, ten minutes apart.
+const nowAt = (count: number): string => `<now>\nIt's Tuesday 24 November at 09:${String(count)}0.\n</now>`;
 
 const currentEngine = (): Engine => {
   const current = engine.get();
@@ -470,24 +480,40 @@ describe("the Codex engine against the pinned codex app-server", () => {
     expect(logged.get()).toEqual([]);
   });
 
-  it("puts what's in Ari's mind before a turn, and again only once it changes", async () => {
+  it("puts what's in Ari's mind before a turn, and again only once it changes, with the time in every turn", async () => {
     const first = "<in_mind>\nNow: training for Valencia (as of 22 Oct).\n</in_mind>";
     const second = "<in_mind>\nNow: tapering for Valencia (as of 1 Nov).\n</in_mind>";
     const inMind = createCell(first);
+    const minute = createCell(0);
     await currentEngine().close();
-    engine.set(openEngine(currentModel().baseUrl, instructions, () => inMind.get()));
+    engine.set(
+      openEngine(
+        currentModel().baseUrl,
+        instructions,
+        () => inMind.get(),
+        0,
+        () => nowAt(minute.get()),
+      ),
+    );
     const countOf = (text: string): number =>
       currentModel()
         .developerTexts()
         .filter((given) => given === text).length;
+    const turnAt = async (count: number, text: string): Promise<void> => {
+      minute.set(count);
+      await runTurn(`[[reply]] ${text}`);
+    };
 
-    await runTurn("[[reply]] Morning.");
-    await runTurn("[[reply]] Still there?");
-    expect(countOf(first)).toBe(1);
+    await turnAt(1, "Morning.");
+    await turnAt(2, "Still there?");
+    const twice = [countOf(first), countOf(nowAt(1)), countOf(nowAt(2))];
+    const latest = currentModel().developerTexts().at(-1);
     inMind.set(second);
-    await runTurn("[[reply]] And now?");
+    await turnAt(3, "And now?");
 
-    expect([countOf(first), countOf(second)]).toEqual([1, 1]);
+    expect(twice).toEqual([1, 1, 1]);
+    expect(latest).toBe(nowAt(2));
+    expect([countOf(first), countOf(second), countOf(nowAt(3))]).toEqual([1, 1, 1]);
     expect(logged.get()).toEqual([]);
   });
 
