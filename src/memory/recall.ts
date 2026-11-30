@@ -1,6 +1,5 @@
 import { withoutSources } from "#memory/photos.ts";
-import { dot } from "#memory/vectors.ts";
-import type { Chunk, StoredChunk } from "#store/memory.ts";
+import type { Chunk } from "#store/memory.ts";
 
 export type Passage = { readonly address: string; readonly title: string; readonly text: string; readonly at: string };
 
@@ -24,20 +23,9 @@ export const toMessageChunk = (message: string, isYours: boolean, text: string, 
 
 const fusionConstant = 60;
 
-export const rank = (
-  chunks: readonly StoredChunk[],
-  textMatches: readonly number[],
-  query: Float32Array | undefined,
-  limit: number,
-): readonly StoredChunk[] => {
-  const byVector = query
-    ? chunks
-        .filter((chunk) => chunk.vector !== undefined)
-        .map((chunk) => ({ id: chunk.id, score: dot(query, chunk.vector ?? new Float32Array()) }))
-        .toSorted((left, right) => right.score - left.score)
-        .slice(0, limit * 3)
-        .map(({ id }) => id)
-    : [];
+// The chunks that best match a search, best first: the full-text matches and the vector matches (the ids of the
+// nearest `limit * 3`, best first), fused by their ranks.
+export const rank = (textMatches: readonly number[], byVector: readonly number[], limit: number): readonly number[] => {
   const scores = [textMatches, byVector].reduce(
     (total, ranking) =>
       ranking.reduce(
@@ -46,9 +34,8 @@ export const rank = (
       ),
     new Map<number, number>(),
   );
-  const byId = new Map(chunks.map((chunk) => [chunk.id, chunk]));
   return [...scores]
     .toSorted(([, left], [, right]) => right - left)
     .slice(0, limit)
-    .flatMap(([id]) => byId.get(id) ?? []);
+    .map(([id]) => id);
 };

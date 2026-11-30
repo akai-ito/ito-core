@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createCell } from "#cell.ts";
 import type { ContactCards, Person } from "#contacts/contacts.ts";
 import { factsOf, parseVCard, photoOf } from "#contacts/vcard.ts";
-import { formatPage, parsePage } from "#memory/pages.ts";
+import { formatPage, parsePage, readFields } from "#memory/pages.ts";
 import type { Thread } from "#memory/thread.ts";
 import { changeCircles, circleOf, defaultCircles, readCircles } from "#people/circles.ts";
 import { latestOf, mentionOf, sentenceWith, togetherOf } from "#people/evidence.ts";
@@ -194,6 +194,10 @@ const setUp = (cards: ContactCards): Setup => {
   const thread = {
     files: () => files.get().keys().toArray(),
     read: (file: string) => files.get().get(file),
+    page: (file: string) => {
+      const text = files.get().get(file);
+      return text === undefined ? undefined : readFields(text);
+    },
   } as unknown as Thread;
   const people = createPeople({
     memory: {

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Ajv2020, type ErrorObject, type ValidateFunction } from "ajv/dist/2020.js";
 import formats from "ajv-formats";
+import { lazily } from "#lazy-validator.ts";
 import { toTimestamp, type Clock } from "#clock.ts";
 import { toLocal } from "#desk/day.ts";
 import type { AskFields } from "#engine/engine.ts";
@@ -180,11 +181,12 @@ export const createMadePages = ({
   ajv.addSchema(schemas.events);
   ajv.addSchema(blocks);
   ajv.addSchema(made);
-  const compiled = (id: string): ValidateFunction => {
-    const validate = ajv.getSchema(id);
-    if (!validate) throw new Error(`No schema ${id}.`);
-    return validate;
-  };
+  const compiled = (id: string): ValidateFunction =>
+    lazily(() => {
+      const validate = ajv.getSchema(id);
+      if (!validate) throw new Error(`No schema ${id}.`);
+      return validate;
+    });
   const checkContent = compiled(`${made.$id}#/$defs/MadeContent`);
   const checkPicture = compiled(`${schemas.events.$id}#/$defs/Picture`);
   const blockDefinitions = Object.entries((blocks.$defs ?? {}) as Readonly<Record<string, Fields>>).flatMap(

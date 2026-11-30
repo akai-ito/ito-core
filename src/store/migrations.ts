@@ -511,4 +511,10 @@ export const migrations: readonly string[] = [
   // and which messages memory's search holds already (checked after every turn).
   `CREATE INDEX messages_by_turn ON messages (turn, position);
   CREATE INDEX memory_chunks_by_message ON memory_chunks (message) WHERE message IS NOT NULL;`,
+  // Which messages memory's search holds, so the check after every turn reads only the new ones: the partial index
+  // holds just the messages it should hold and doesn't yet.
+  `ALTER TABLE messages ADD COLUMN in_search INTEGER NOT NULL DEFAULT 0;
+  UPDATE messages SET in_search = 1 WHERE id IN (SELECT message FROM memory_chunks WHERE message IS NOT NULL);
+  CREATE INDEX messages_to_search ON messages (position)
+    WHERE in_search = 0 AND text != '' AND (role = 'user' OR (kind = 'reply' AND outcome = 'completed'));`,
 ];

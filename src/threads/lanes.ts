@@ -36,6 +36,8 @@ const postLength = 1500;
 const keyOf = (thread: ThreadId | undefined): string => thread ?? mainKey;
 
 export const createLanes = ({ store, engine, clock, identifiers, log, turns: options = {} }: LanesOptions): Lanes => {
+  // The main chat's turns, and a side thread's while it has something to do: an idle thread's are let go, and made
+  // again when it's next spoken to, so the side threads of months don't each keep theirs until a restart.
   const lanes = createCell<ReadonlyMap<string, Turns>>(new Map());
   // One-off notes for a conversation's next turn, such as a message moved in or out.
   const notes = createCell<ReadonlyMap<string, readonly string[]>>(new Map());
@@ -79,9 +81,14 @@ export const createLanes = ({ store, engine, clock, identifiers, log, turns: opt
       start: (turn, inputs) => engine.start(turn, inputs, thread),
       restart: () => engine.reset(thread),
     };
-    const lane = createTurns(scoped, conversation, clock, identifiers, log, {
+    const key = keyOf(thread);
+    const lane: Turns = createTurns(scoped, conversation, clock, identifiers, log, {
       ...options,
       moreNotes: () => notesFor(thread),
+      onIdle: () => {
+        if (key === mainKey || lanes.get().get(key) !== lane) return;
+        lanes.update((current) => new Map([...current].filter(([known]) => known !== key)));
+      },
     });
     lanes.update((current) => new Map([...current, [keyOf(thread), lane]]));
     return lane;
@@ -135,7 +142,9 @@ export const createLanes = ({ store, engine, clock, identifiers, log, turns: opt
 
     handOff: () => laneFor(contextThread()).handOff(),
 
+    // A thread whose turns were let go is woken too, if something waits there.
     wake: () => {
+      for (const thread of store.waitingThreads()) laneFor(thread);
       for (const lane of everyLane()) lane.wake();
     },
 

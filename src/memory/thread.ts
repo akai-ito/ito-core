@@ -1,7 +1,9 @@
 import { execFile } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
+import { createCell, createKeptMap } from "#cell.ts";
+import { readFields, type PageFields } from "#memory/pages.ts";
 import { fail, ok, type Result } from "#result.ts";
 
 const run = promisify(execFile);
@@ -22,6 +24,8 @@ export type FileCommit = {
 export type Thread = {
   readonly directory: string;
   readonly read: (file: string) => string | undefined;
+  // A page's front matter and body, as `readFields` gives them.
+  readonly page: (file: string) => PageFields | undefined;
   readonly write: (file: string, text: string | undefined, message: string) => Promise<Result<string, string>>;
   readonly writeFiles: (
     files: readonly { readonly file: string; readonly text: string | Uint8Array }[],
@@ -83,6 +87,75 @@ export const readHead = (directory: string): string | undefined => {
   }
 };
 
+type KeptFile = {
+  readonly mtimeMs: number;
+  readonly size: number;
+  readonly head: string | undefined;
+  readonly text: string;
+  readonly fields?: PageFields;
+};
+
+// Far more pages than a Thread of years holds; past it the oldest read goes.
+const mostKept = 5000;
+
+// Files as last read from the Thread, each kept with its modification time and size and the HEAD it was read at, and
+// a page's parsed front matter beside its text: People, the Library and Life read hundreds of pages per request, and
+// reading and parsing them took ~6 ms of each. A file is read again when its time, size or HEAD differs, so an edit
+// made outside Ito, by hand or by a git pull into the Thread, is seen; its front matter is parsed again only when
+// the text differs. HEAD is read from its files at most once per synchronous run, so once per request.
+const createFileCache = (directory: string) => {
+  const kept = createKeptMap<string, KeptFile>(mostKept);
+  const headNow = createCell<{ readonly head: string | undefined } | undefined>(undefined);
+
+  const currentHead = (): string | undefined => {
+    const known = headNow.get();
+    if (known) return known.head;
+    const head = readHead(directory);
+    headNow.set({ head });
+    queueMicrotask(() => {
+      headNow.set(undefined);
+    });
+    return head;
+  };
+
+  const entry = (file: string): KeptFile | undefined => {
+    const full = path.join(directory, file);
+    const stat = statSync(full, { throwIfNoEntry: false });
+    if (stat === undefined) {
+      kept.forget(file);
+      return undefined;
+    }
+    const head = currentHead();
+    const known = kept.get(file);
+    if (known?.mtimeMs === stat.mtimeMs && known.size === stat.size && known.head === head) return known;
+    const text = readFileSync(full, "utf8");
+    const fresh: KeptFile = {
+      mtimeMs: stat.mtimeMs,
+      size: stat.size,
+      head,
+      text,
+      ...(known?.text === text && known.fields && { fields: known.fields }),
+    };
+    kept.set(file, fresh);
+    return fresh;
+  };
+
+  return {
+    text: (file: string): string | undefined => entry(file)?.text,
+    fields: (file: string): PageFields | undefined => {
+      const found = entry(file);
+      if (!found) return undefined;
+      if (found.fields) return found.fields;
+      const fields = readFields(found.text);
+      kept.set(file, { ...found, fields });
+      return fields;
+    },
+    forget: (file: string): void => {
+      kept.forget(file);
+    },
+  };
+};
+
 const listFiles = (directory: string, relative = ""): readonly string[] => {
   const entries = readdirSync(path.join(directory, relative), { withFileTypes: true }).filter(
     (entry) => !entry.name.startsWith("."),
@@ -134,14 +207,15 @@ export const openThread = async (directory: string): Promise<Thread> => {
     await git("commit", "--quiet", "--allow-empty", "--message", "Start the Thread");
   }
 
+  const cache = createFileCache(directory);
+
   return {
     directory,
-    read: (file) => {
-      const full = path.join(directory, file);
-      return existsSync(full) ? readFileSync(full, "utf8") : undefined;
-    },
+    read: cache.text,
+    page: cache.fields,
     write: async (file, text, message) => {
       const full = path.join(directory, file);
+      cache.forget(file);
       try {
         if (text === undefined) {
           rmSync(full, { force: true });
@@ -159,6 +233,7 @@ export const openThread = async (directory: string): Promise<Thread> => {
     writeFiles: async (files, message, removed = []) => {
       try {
         for (const { file, text } of files) {
+          cache.forget(file);
           mkdirSync(path.dirname(path.join(directory, file)), { recursive: true });
           writeFileSync(path.join(directory, file), text);
         }

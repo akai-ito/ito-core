@@ -88,7 +88,10 @@ const dayOf = (value: unknown): string | undefined => {
   return typeof text === "string" && dayPattern.test(text.trim()) ? text.trim() : undefined;
 };
 
-export const parsePage = (text: string, fallbackTitle: string): Page => {
+// A page's front matter and body as its file has them: no title when the front matter gives none.
+export type PageFields = Omit<Page, "title"> & { readonly title?: string };
+
+export const readFields = (text: string): PageFields => {
   const yaml = frontMatter.exec(text)?.groups?.yaml;
   const fields = (yaml === undefined ? {} : parseYaml(yaml)) as Readonly<Record<string, unknown>> | null;
   const title = fields?.title;
@@ -99,7 +102,7 @@ export const parsePage = (text: string, fallbackTitle: string): Page => {
   const ended = dayOf(fields?.ended);
   const noticed = dayOf(fields?.noticed);
   return {
-    title: typeof title === "string" ? title : fallbackTitle,
+    ...(typeof title === "string" && { title }),
     ...(typeof gist === "string" && gist.trim() !== "" && { gist: gist.trim() }),
     ...(typeof circle === "string" && circle.trim() !== "" && { circle: circle.trim() }),
     ...(typeof contact === "string" && contact.trim() !== "" && { contact: contact.trim() }),
@@ -111,6 +114,14 @@ export const parsePage = (text: string, fallbackTitle: string): Page => {
     markdown: text.replace(frontMatter, "").replace(/^\n+/u, ""),
   };
 };
+
+// The page, titled by its front matter or else by `fallbackTitle`.
+export const withTitle = ({ title, ...fields }: PageFields, fallbackTitle: string): Page => ({
+  title: title ?? fallbackTitle,
+  ...fields,
+});
+
+export const parsePage = (text: string, fallbackTitle: string): Page => withTitle(readFields(text), fallbackTitle);
 
 export const formatPage = ({
   title,

@@ -1,3 +1,5 @@
+import { createKeptMap } from "#cell.ts";
+
 // Evidence of time with someone, never tracking them: calendar events with them, journal days and day notes that
 // mention them, his chat, and visits to places named after them. Location only knows where he is.
 
@@ -28,18 +30,60 @@ const weight: Readonly<Record<EvidenceKind, number>> = { calendar: 4, place: 3, 
 
 const escapeRegExp = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
 
+const usableNames = (names: readonly string[]): readonly string[] => [
+  ...new Set(names.map((name) => name.trim()).filter((name) => name.length >= 2)),
+];
+
+const alternativesOf = (names: readonly string[]): string =>
+  names
+    .toSorted((left, right) => right.length - left.length)
+    .map((name) => escapeRegExp(name).replaceAll(/\s+/gu, String.raw`\s+`))
+    .join("|");
+
 // Whether a text names them, by any of their names, as whole words: "Leo's" names Leo, "Leonie" doesn't.
 export const mentionOf = (names: readonly string[]): ((text: string) => boolean) => {
-  const usable = [...new Set(names.map((name) => name.trim()).filter((name) => name.length >= 2))];
+  const usable = usableNames(names);
   if (usable.length === 0) return () => false;
-  const pattern = new RegExp(
-    String.raw`(?<![\p{L}\p{N}])(?:${usable
-      .toSorted((left, right) => right.length - left.length)
-      .map((name) => escapeRegExp(name).replaceAll(/\s+/gu, String.raw`\s+`))
-      .join("|")})(?![\p{L}\p{N}])`,
-    "iu",
-  );
+  const pattern = new RegExp(String.raw`(?<![\p{L}\p{N}])(?:${alternativesOf(usable)})(?![\p{L}\p{N}])`, "iu");
   return (text) => pattern.test(text);
+};
+
+const firstLetterOf = (text: string, at = 0): string => String.fromCodePoint(text.codePointAt(at) ?? 0);
+
+// Which of several people a text names, each exactly as mentionOf says: one search finds every place where any of
+// their names starts as a whole word, and only there, and only for those whose names begin with the letter found
+// (as the same case-blind matching sees letters), is each one's own pattern tried. Everything written is read once
+// for everyone, rather than once per person.
+export const mentionsOf = (people: readonly (readonly string[])[]): ((text: string) => ReadonlySet<number>) => {
+  const usable = people.map((names) => usableNames(names));
+  const everyName = [...new Set(usable.flat())];
+  if (everyName.length === 0) return () => new Set();
+  const starts = new RegExp(String.raw`(?<![\p{L}\p{N}])(?=(?:${alternativesOf(everyName)})(?![\p{L}\p{N}]))`, "giu");
+  const theirs = usable.map((names) =>
+    names.length === 0 ? undefined : new RegExp(String.raw`^(?:${alternativesOf(names)})(?![\p{L}\p{N}])`, "iu"),
+  );
+  const firstLetters = usable.map((names) =>
+    names.length === 0
+      ? undefined
+      : new RegExp(`^(?:${[...new Set(names.map((name) => escapeRegExp(firstLetterOf(name))))].join("|")})$`, "iu"),
+  );
+  const beginning = createKeptMap<string, readonly number[]>(4096);
+  const whoBegins = (letter: string): readonly number[] => {
+    const known = beginning.get(letter);
+    if (known) return known;
+    const found = firstLetters
+      .map((pattern, index) => (pattern?.test(letter) === true ? index : -1))
+      .filter((index) => index !== -1);
+    beginning.set(letter, found);
+    return found;
+  };
+  return (text) =>
+    new Set(
+      text.matchAll(starts).flatMap(({ index }) => {
+        const rest = text.slice(index);
+        return whoBegins(firstLetterOf(text, index)).filter((person) => theirs[person]?.test(rest) === true);
+      }),
+    );
 };
 
 const longestMoment = 200;

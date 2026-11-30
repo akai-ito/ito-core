@@ -385,15 +385,19 @@ export const createRecords = (database: DatabaseSync) => {
     },
     // A day's heat: each cell's seconds, with its spots' latitudes and longitudes summed weighted by them, so any
     // range's time-weighted spot in a cell is a cheap sum too.
+    // In one transaction, one fsync rather than one per cell: today is kept again every few minutes while a stay is
+    // open.
     keepDay: (day: string, body: string, cells: ReadonlyMap<string, CellTime>): void => {
-      run("DELETE FROM location_heat WHERE day = ?", day);
-      run("DELETE FROM location_days WHERE day = ?", day);
-      if (cells.size === 0) return;
-      run("INSERT INTO location_days (day, body) VALUES (?, ?)", day, body);
-      const insert = database.prepare(
-        "INSERT INTO location_heat (day, cell, seconds, latitude_seconds, longitude_seconds) VALUES (?, ?, ?, ?, ?)",
-      );
-      for (const [cell, time] of cells) insert.run(day, cell, time.seconds, time.latitude, time.longitude);
+      transaction(() => {
+        run("DELETE FROM location_heat WHERE day = ?", day);
+        run("DELETE FROM location_days WHERE day = ?", day);
+        if (cells.size === 0) return;
+        run("INSERT INTO location_days (day, body) VALUES (?, ?)", day, body);
+        const insert = database.prepare(
+          "INSERT INTO location_heat (day, cell, seconds, latitude_seconds, longitude_seconds) VALUES (?, ?, ?, ?, ?)",
+        );
+        for (const [cell, time] of cells) insert.run(day, cell, time.seconds, time.latitude, time.longitude);
+      });
     },
     // Whether any day's heat was kept before its spots were, and needs working out again.
     lacksSpots: (): boolean =>

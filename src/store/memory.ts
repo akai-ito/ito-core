@@ -1,4 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
+import { createCell } from "#cell.ts";
+import { createVectorIndex, type VectorIndex } from "#memory/vectors.ts";
 
 export type ChangeRow = {
   readonly id: string;
@@ -49,12 +51,15 @@ export type ConversationMessage = {
   readonly at: string;
 };
 
+// The messages memory's search should hold and doesn't yet: your words, and Kumo's finished replies. `in_search`
+// marks those it holds, so this reads only the new ones through `messages_to_search`, a partial index whose
+// condition this query repeats word for word (SQLite only uses it then); reading every message to compare it with
+// the chunks took 19 ms after every turn on months of messages.
 export const unindexedMessages = (database: DatabaseSync): readonly ConversationMessage[] =>
   database
     .prepare(
       `SELECT id, role, text, at FROM messages
-       WHERE text != '' AND (role = 'user' OR (kind = 'reply' AND outcome = 'completed'))
-       AND id NOT IN (SELECT message FROM memory_chunks WHERE message IS NOT NULL)
+       WHERE in_search = 0 AND text != '' AND (role = 'user' OR (kind = 'reply' AND outcome = 'completed'))
        ORDER BY position`,
     )
     .all() as unknown as readonly ConversationMessage[];
@@ -75,7 +80,10 @@ export type MemoryStore = {
   readonly replaceChunks: (address: string, chunks: readonly Chunk[]) => void;
   readonly addChunks: (chunks: readonly Chunk[]) => void;
   readonly clearChunks: () => void;
-  readonly chunks: () => readonly StoredChunk[];
+  // The ids of the chunks whose vectors are nearest the query, best first.
+  readonly nearest: (query: Float32Array, limit: number) => readonly number[];
+  // The chunks with these ids, in that order, without their vectors.
+  readonly chunksOf: (ids: readonly number[]) => readonly StoredChunk[];
   readonly searchText: (query: string, limit: number) => readonly number[];
   readonly unindexedMessages: () => readonly ConversationMessage[];
   readonly yourMessages: () => readonly string[];
@@ -88,7 +96,6 @@ type ChunkRow = {
   readonly message: string | null;
   readonly text: string;
   readonly at: string;
-  readonly vector: Uint8Array | null;
 };
 
 const toBlob = (vector: Float32Array | undefined): Uint8Array | null =>
@@ -102,20 +109,51 @@ const toVector = (blob: Uint8Array | null): Float32Array | undefined =>
       : new Float32Array(blob.buffer.slice(blob.byteOffset, blob.byteOffset + blob.byteLength))
     : undefined;
 
-const toChunk = ({ id, address, title, message, text, at, vector }: ChunkRow): StoredChunk => {
-  const decoded = toVector(vector);
-  return { id, address, title, ...(message !== null && { message }), text, at, ...(decoded && { vector: decoded }) };
-};
+const toChunk = ({ id, address, title, message, text, at }: ChunkRow): StoredChunk => ({
+  id,
+  address,
+  title,
+  ...(message !== null && { message }),
+  text,
+  at,
+});
+
+type VectorRow = { readonly id: number; readonly vector: Uint8Array };
 
 const toMatchQuery = (query: string): string =>
   (query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).map((word) => `"${word}"`).join(" OR ");
 
 export const createMemoryStore = (database: DatabaseSync): MemoryStore => {
-  const insertChunk = (chunk: Chunk): void => {
+  // Every chunk's vector, read once at the first search and then kept in step with each write that commits; none
+  // until then, and none again after the chunks are cleared, until the next search reads them afresh.
+  const vectors = createCell<VectorIndex | undefined>(undefined);
+
+  const loadedVectors = (): VectorIndex => {
+    const known = vectors.get();
+    if (known) return known;
+    const index = createVectorIndex();
+    const rows = database
+      .prepare("SELECT id, vector FROM memory_chunks WHERE vector IS NOT NULL ORDER BY id")
+      .all() as unknown as readonly VectorRow[];
+    index.add(
+      rows
+        .map(({ id, vector }) => ({ id, vector: toVector(vector) }))
+        .filter((row): row is { readonly id: number; readonly vector: Float32Array } => row.vector !== undefined),
+    );
+    vectors.set(index);
+    return index;
+  };
+
+  type Added = { readonly id: number; readonly vector: Float32Array };
+
+  const insertChunk = (chunk: Chunk): readonly Added[] => {
     const { lastInsertRowid } = database
       .prepare("INSERT INTO memory_chunks (address, title, message, text, at, vector) VALUES (?, ?, ?, ?, ?, ?)")
       .run(chunk.address, chunk.title, chunk.message ?? null, chunk.text, chunk.at, toBlob(chunk.vector));
     database.prepare("INSERT INTO memory_text (rowid, text) VALUES (?, ?)").run(lastInsertRowid, chunk.text);
+    if (chunk.message !== undefined)
+      database.prepare("UPDATE messages SET in_search = 1 WHERE id = ?").run(chunk.message);
+    return chunk.vector ? [{ id: Number(lastInsertRowid), vector: chunk.vector }] : [];
   };
 
   const inTransaction = (work: () => void): void => {
@@ -201,29 +239,54 @@ export const createMemoryStore = (database: DatabaseSync): MemoryStore => {
         .run(...which.words);
     },
     replaceChunks: (address, chunks) => {
+      const removed = createCell<readonly number[]>([]);
+      const added = createCell<readonly Added[]>([]);
       inTransaction(() => {
         database
           .prepare("DELETE FROM memory_text WHERE rowid IN (SELECT id FROM memory_chunks WHERE address = ?)")
           .run(address);
-        database.prepare("DELETE FROM memory_chunks WHERE address = ?").run(address);
-        for (const chunk of chunks) insertChunk(chunk);
+        removed.set(
+          (
+            database
+              .prepare("DELETE FROM memory_chunks WHERE address = ? RETURNING id")
+              .all(address) as unknown as readonly {
+              readonly id: number;
+            }[]
+          ).map(({ id }) => id),
+        );
+        added.set(chunks.flatMap((chunk) => insertChunk(chunk)));
       });
+      vectors.get()?.remove(removed.get());
+      vectors.get()?.add(added.get());
     },
     addChunks: (chunks) => {
+      const added = createCell<readonly Added[]>([]);
       inTransaction(() => {
-        for (const chunk of chunks) insertChunk(chunk);
+        added.set(chunks.flatMap((chunk) => insertChunk(chunk)));
       });
+      vectors.get()?.add(added.get());
     },
     clearChunks: () => {
-      database.exec(
-        `DELETE FROM memory_text WHERE rowid IN (SELECT id FROM memory_chunks WHERE address NOT LIKE 'motion:%');
-         DELETE FROM memory_chunks WHERE address NOT LIKE 'motion:%';`,
-      );
+      inTransaction(() => {
+        database.exec(
+          `DELETE FROM memory_text WHERE rowid IN (SELECT id FROM memory_chunks WHERE address NOT LIKE 'motion:%');
+           DELETE FROM memory_chunks WHERE address NOT LIKE 'motion:%';
+           UPDATE messages SET in_search = 0 WHERE in_search = 1;`,
+        );
+      });
+      vectors.set(undefined);
     },
-    chunks: () =>
-      (database.prepare("SELECT * FROM memory_chunks").all() as unknown as readonly ChunkRow[]).map((row) =>
-        toChunk(row),
-      ),
+    nearest: (query, limit) => loadedVectors().nearest(query, limit),
+    chunksOf: (ids) => {
+      if (ids.length === 0) return [];
+      const rows = database
+        .prepare(
+          `SELECT id, address, title, message, text, at FROM memory_chunks WHERE id IN (${ids.map(() => "?").join(", ")})`,
+        )
+        .all(...ids) as unknown as readonly ChunkRow[];
+      const byId = new Map(rows.map((row) => [row.id, toChunk(row)]));
+      return ids.flatMap((id) => byId.get(id) ?? []);
+    },
     searchText: (query, limit) => {
       const match = toMatchQuery(query);
       if (match === "") return [];

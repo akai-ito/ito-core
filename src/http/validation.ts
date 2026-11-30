@@ -1,6 +1,7 @@
 import { Ajv2020 } from "ajv/dist/2020.js";
 import formats from "ajv-formats";
 import type { FastifySchemaCompiler } from "fastify";
+import { lazily } from "#lazy-validator.ts";
 import { withReferencesResolved, type JsonSchema, type OpenApiParameter, type Schemas } from "#protocol/schemas.ts";
 
 export type RouteSchema = {
@@ -58,5 +59,5 @@ const createValidator = (schemas: Schemas, coerceTypes: false | "array"): Ajv202
 export const createValidatorCompiler = (schemas: Schemas): FastifySchemaCompiler<JsonSchema> => {
   const forBodies = createValidator(schemas, false);
   const forUrls = createValidator(schemas, "array");
-  return ({ schema, httpPart }) => (httpPart === "body" ? forBodies : forUrls).compile(schema);
+  return ({ schema, httpPart }) => lazily(() => (httpPart === "body" ? forBodies : forUrls).compile(schema));
 };

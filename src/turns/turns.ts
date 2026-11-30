@@ -39,6 +39,8 @@ export type TurnsOptions = {
   readonly attachmentPath?: (id: string) => string;
   readonly trail?: Trail;
   readonly moreNotes?: () => string;
+  // Called once nothing runs, waits or is queued here, so whoever made these turns can let them go until next time.
+  readonly onIdle?: () => void;
 };
 
 export type Info = (message: string, details: Readonly<Record<string, unknown>>) => void;
@@ -131,23 +133,45 @@ export const createTurns = (
   clock: Clock,
   identifiers: Identifiers,
   log: Log,
-  { limits = defaultLimits, attachmentPath = (id: string) => id, trail, moreNotes = () => "" }: TurnsOptions = {},
+  {
+    limits = defaultLimits,
+    attachmentPath = (id: string) => id,
+    trail,
+    moreNotes = () => "",
+    onIdle = () => {
+      // Nothing to let go.
+    },
+  }: TurnsOptions = {},
 ): Turns => {
   const running = createCell<Running | undefined>(undefined);
   const actor = createCell<Promise<void>>(Promise.resolve());
+  const jobs = createCell(0);
   const received = createCell<ReadonlyMap<MessageId, string>>(new Map());
   const notes = createCell<readonly string[]>([]);
   const amending = createCell<ReadonlySet<MessageId>>(new Set());
 
-  const enqueue = (job: () => Promise<void> | void): Promise<void> =>
-    actor.update(async (previous) => {
+  // Nothing running, nothing queued, and nothing held for a turn to come: letting these turns go loses nothing.
+  const isIdle = (): boolean =>
+    jobs.get() === 0 &&
+    running.get() === undefined &&
+    received.get().size === 0 &&
+    notes.get().length === 0 &&
+    amending.get().size === 0;
+
+  const enqueue = (job: () => Promise<void> | void): Promise<void> => {
+    jobs.update((count) => count + 1);
+    return actor.update(async (previous) => {
       await previous;
       try {
         await job();
       } catch (error) {
         log("A routing job failed", error);
+      } finally {
+        jobs.update((count) => count - 1);
+        if (isIdle()) onIdle();
       }
     });
+  };
 
   const current = (turn: TurnId): Running | undefined => {
     const state = running.get();

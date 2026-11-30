@@ -30,6 +30,7 @@ export type Life = {
   readonly place: PlacePages["read"];
   readonly goingOn: GoingOn["threads"];
   readonly aboutYou: AboutYouReader["read"];
+  readonly close: () => void;
 };
 
 export type LifeOptions = {
@@ -69,5 +70,6 @@ export const createLife = (options: LifeOptions): Life => {
     place: places.read,
     goingOn: goingOn.threads,
     aboutYou: aboutYou.read,
+    close: lines.close,
   };
 };
