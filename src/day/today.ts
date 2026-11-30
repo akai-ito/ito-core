@@ -158,14 +158,14 @@ export const createToday = ({ store, clock, timeZone, wakeUps, calendar }: Today
     const plans = wakeUps()
       .filter(({ at }) => Date.parse(at) >= now && Date.parse(at) < until)
       .map(({ at, title }) => ({ at: Date.parse(at), line: `- ${when(Date.parse(at), now, zone)} wake-up: ${title}` }));
+    // One under way shows when it began, not "now", so this part changes only as things end: <now> has the time.
     const items = calendar()
       .filter((item) => !item.all_day && Date.parse(item.end) > now && Date.parse(item.start) < until)
       .map((item) => {
         const start = Date.parse(item.start);
-        const from = start < now ? "now" : when(start, now, zone);
         return {
-          at: Math.max(start, now),
-          line: `- ${from}–${clockOf(Date.parse(item.end), zone)} ${squeeze(item.title, 60)}${itemMark(item)}`,
+          at: start,
+          line: `- ${when(start, now, zone)}–${clockOf(Date.parse(item.end), zone)} ${squeeze(item.title, 60)}${itemMark(item)}`,
         };
       });
     const lines = [...plans, ...items]

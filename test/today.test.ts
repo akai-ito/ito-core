@@ -179,13 +179,22 @@ describe("today so far", () => {
         "  (and 1 mail read with nothing needed)",
         "",
         "Still to come today, soonest first:",
-        "- now–12:30 Working · your guess",
+        "- 11:00–12:30 Working · your guess",
         "- 14:00–16:00 Slides, first pass · your block",
         "- 17:00 wake-up: Check in on the slides",
         "- 19:00–21:00 Dinner with Mira · tentative",
         "</today>",
       ].join("\n"),
     );
+  });
+
+  it("stays the same as the minutes pass, and changes only once something's over", () => {
+    const [noon, twenty, halfPast] = ["12:00", "12:20", "12:30"].map((time) =>
+      setUp(`2026-11-24T${time}:00.000Z`, day).text({ thread: undefined }),
+    );
+
+    expect(twenty).toBe(noon);
+    expect(halfPast).not.toContain("Working · your guess");
   });
 
   it("leaves out a turn's own conversation, which it has already", () => {

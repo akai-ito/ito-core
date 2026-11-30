@@ -128,7 +128,8 @@ describe("where they roughly are", () => {
           as_of: expect.any(String) as unknown,
         },
       });
-      expect(context.get()?.inMind()).toContain("It's Saturday 14 November at 09:00 where they are (Europe/Rome).");
+      expect(context.get()?.now()).toContain("It's Saturday 14 November at 09:00 where they are (Europe/Rome).");
+      expect(context.get()?.inMind()).not.toContain("<now>");
     } finally {
       await server.close();
     }
@@ -190,11 +191,14 @@ describe("the weather around them", () => {
         sunset: "2026-11-14T15:58:00.000Z",
         place: "Rome",
       });
-      expect(context.get()?.inMind()).toContain("It's 17°C and clear in Rome; sunset 16:58.");
+      expect(context.get()?.now()).toContain("It's 17°C and clear in Rome; sunset 16:58.");
+      const inMind = context.get()?.inMind();
 
       answer(weatherUrl(rome), forecast(14.6, 63));
       await runUntil(clock.now() + weatherEveryMs);
       expect(server.store.desk().ambient).toMatchObject({ temperature: 15, condition: "rain" });
+      expect(context.get()?.now()).toContain("It's 15°C and raining in Rome; sunset 16:58.");
+      expect(context.get()?.inMind()).toBe(inMind);
 
       answer(weatherUrl(rome), undefined);
       await runUntil(clock.now() + weatherEveryMs);

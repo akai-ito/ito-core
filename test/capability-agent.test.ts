@@ -94,12 +94,13 @@ describe("capabilities, through the pinned Codex", () => {
       dataDirectory: home,
       name: "test",
       capabilities: [testCapability("echo")],
-      createEngine: ({ settings, log, info, tools, skills, inMind }) =>
+      createEngine: ({ settings, log, info, tools, skills, inMind, now }) =>
         createCodexEngine({
           codexHome,
           workspace: path.join(home, "workspace"),
           instructions: () => `You are Ari, in a test.${skills()}`,
           context: inMind,
+          now,
           settings,
           log,
           info,

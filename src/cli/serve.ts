@@ -69,12 +69,13 @@ const toEngineFactory = (engine: EngineName, paths: Paths): ServerOptions["creat
         settings.setSetting(modelSetting, "demo");
         return createScriptEngine(systemClock, demoScripts, callTool, undefined, demoAnswers, demoWork(callTool));
       }
-    : ({ settings, log, info, tools, instructions, inMind }: EngineContext) =>
+    : ({ settings, log, info, tools, instructions, inMind, now }: EngineContext) =>
         createCodexEngine({
           codexHome: paths.codexHome,
           workspace: paths.workspace,
           instructions,
           context: inMind,
+          now,
           settings,
           log,
           info,
