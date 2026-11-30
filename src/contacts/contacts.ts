@@ -36,6 +36,7 @@ import type { Store } from "#store/store.ts";
 import { fieldOf, textOf } from "#tools/input.ts";
 import type { Tool, ToolResult } from "#tools/mcp.ts";
 import type { Info } from "#turns/turns.ts";
+import { dateFormat } from "#date-format.ts";
 
 // Their iCloud Contacts, the source of truth for the facts about people: names, labelled emails and phones,
 // addresses, birthdays, work. Kumo keeps them current on its own, each change in Done with an undo; deleting
@@ -276,7 +277,7 @@ const datesPrompt = (lines: readonly string[]): string =>
 const usedText = (latest: number, timeZone: string): string =>
   latest === 0
     ? "not used"
-    : `last used ${new Intl.DateTimeFormat("en-GB", { timeZone, day: "numeric", month: "short", year: "numeric" }).format(latest)}`;
+    : `last used ${dateFormat("en-GB", { timeZone, day: "numeric", month: "short", year: "numeric" }).format(latest)}`;
 
 // The words that say what a change did, for Done and for the agent.
 const changeWords = (change: Change): readonly string[] => [
@@ -617,9 +618,7 @@ export const createContacts = ({
   };
 
   const caughtUpLine = (words: string): string => {
-    const month = new Intl.DateTimeFormat("en-GB", { timeZone: timeZone(), month: "short", year: "numeric" }).format(
-      clock.now(),
-    );
+    const month = dateFormat("en-GB", { timeZone: timeZone(), month: "short", year: "numeric" }).format(clock.now());
     return `${caughtUpPrefix} ${month} · ${words.replaceAll(/\s+/gu, " ").trim()}`;
   };
 
@@ -1228,7 +1227,7 @@ export const createContacts = ({
     `${person.facts.uid}:${label}:${new Date(at).toISOString().slice(0, 10)}`;
 
   const whenText = ({ at, days }: Coming): string => {
-    const day = new Intl.DateTimeFormat("en-GB", {
+    const day = dateFormat("en-GB", {
       timeZone: "UTC",
       weekday: "long",
       day: "numeric",

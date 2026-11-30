@@ -22,6 +22,7 @@ import { fieldOf, textOf } from "#tools/input.ts";
 import type { Tool, ToolResult } from "#tools/mcp.ts";
 import type { Info } from "#turns/turns.ts";
 import type { Tracks } from "#work/tracks.ts";
+import { dateFormat } from "#date-format.ts";
 
 // Kumo's picture of your day, on its own calendar: its plan for the day (a run from your training block, prep for a
 // coming interview, proper meals, winding down) and its guesses at the rest (working, building, seeing people…),
@@ -103,7 +104,7 @@ const withoutMark = (title: string): string => (title.endsWith(guessMark) ? titl
 
 // “Sun 15 Nov, 10:30–11:00”, local.
 const spanOf = (start: string, end: string, zone: string): string =>
-  `${new Intl.DateTimeFormat("en-GB", { timeZone: zone, weekday: "short", day: "numeric", month: "short" }).format(
+  `${dateFormat("en-GB", { timeZone: zone, weekday: "short", day: "numeric", month: "short" }).format(
     Date.parse(start),
   )}, ${clockOf(Date.parse(start), zone)}–${clockOf(Date.parse(end), zone)}`;
 

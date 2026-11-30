@@ -7,6 +7,7 @@ import type { ModelChoice, WakeUp } from "#protocol/types.ts";
 import { fail, ok, type Result } from "#result.ts";
 import type { Settings } from "#store/store.ts";
 import type { Info } from "#turns/turns.ts";
+import { dateFormat } from "#date-format.ts";
 
 // Kumo's work in the background, with nobody watching it. Unlike a turn in the chat, where the person has Stop, it
 // gets a backstop: work that shows no sign of life for a long while is stopped and tried once more. When the model
@@ -136,10 +137,10 @@ const fromSaved = (text: string | undefined): State => {
 
 // A time where they are: "21:37" today, "Sat 22 Nov, 09:00" on another day.
 export const whenWords = (at: number, now: number, timeZone: string): string => {
-  const day = (time: number): string => new Intl.DateTimeFormat("en-CA", { timeZone }).format(time);
-  const clock = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const day = (time: number): string => dateFormat("en-CA", { timeZone }).format(time);
+  const clock = dateFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   if (day(at) === day(now)) return clock.format(at);
-  const date = new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "short", day: "numeric", month: "short" });
+  const date = dateFormat("en-GB", { timeZone, weekday: "short", day: "numeric", month: "short" });
   return `${date.format(at)}, ${clock.format(at)}`;
 };
 

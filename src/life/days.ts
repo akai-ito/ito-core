@@ -8,6 +8,7 @@ import type { JsonSchema } from "#engine/engine.ts";
 import type { DayThread, LifeDay, LifeDays, LifeWeek, Place, Trip } from "#protocol/types.ts";
 import { fail, ok, type Result } from "#result.ts";
 import { fieldOf, textOf } from "#tools/input.ts";
+import { dateFormat } from "#date-format.ts";
 
 // Days, for the Week, Month and Year sheets: each day of a range with its journal line and its thread of places,
 // the chapters it overlaps as spans, its trips, and Kumo's line for the range, such as "Home and the office, mostly.
@@ -70,7 +71,7 @@ const earlier = (left: string, right: string): string => (left.localeCompare(rig
 const later = (left: string, right: string): string => (left.localeCompare(right) >= 0 ? left : right);
 
 const weekday = (day: string): string =>
-  new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(
+  dateFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(
     new Date(`${day}T00:00:00.000Z`),
   );
 

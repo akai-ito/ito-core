@@ -54,6 +54,35 @@ const describe = (error: unknown): string => {
       : String(error);
 };
 
+const objectName = /^[\da-f]{40}(?:[\da-f]{24})?$/u;
+
+// The commit HEAD names, read from the repository's own files as `git rev-parse HEAD` would give it, without starting
+// git: a branch's loose ref, or its line in packed-refs. Undefined for anything less plain (a .git file, a ref that
+// points at another, a file caught mid-repack), and git is asked instead. Memory reads check HEAD on every call, and
+// starting git for it cost tens of milliseconds each time.
+export const readHead = (directory: string): string | undefined => {
+  try {
+    const gitDirectory = path.join(directory, ".git");
+    const head = readFileSync(path.join(gitDirectory, "HEAD"), "utf8").trim();
+    if (objectName.test(head)) return head;
+    const reference = /^ref: (?<name>refs\/\S+)$/u.exec(head)?.groups?.name;
+    if (reference === undefined) return undefined;
+    const loose = path.join(gitDirectory, reference);
+    const packed = path.join(gitDirectory, "packed-refs");
+    const named = existsSync(loose)
+      ? readFileSync(loose, "utf8").trim()
+      : existsSync(packed)
+        ? readFileSync(packed, "utf8")
+            .split("\n")
+            .map((line) => line.trim().split(" "))
+            .find(([, name]) => name === reference)?.[0]
+        : undefined;
+    return named !== undefined && objectName.test(named) ? named : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 const listFiles = (directory: string, relative = ""): readonly string[] => {
   const entries = readdirSync(path.join(directory, relative), { withFileTypes: true }).filter(
     (entry) => !entry.name.startsWith("."),
@@ -69,6 +98,12 @@ export const openThread = async (directory: string): Promise<Thread> => {
   const git = async (...arguments_: readonly string[]): Promise<string> => {
     const { stdout } = await run("git", ["-C", directory, ...arguments_], { maxBuffer: 64 * 1024 * 1024 });
     return stdout;
+  };
+  const currentHead = async (): Promise<string> => {
+    const known = readHead(directory);
+    if (known !== undefined) return known;
+    const head = await git("rev-parse", "HEAD");
+    return head.trim();
   };
   // Never asks for a password: what's in `access`, or this machine's own git credentials.
   const remoteGit = async (access: GitAccess | undefined, ...arguments_: readonly string[]): Promise<string> => {
@@ -116,8 +151,7 @@ export const openThread = async (directory: string): Promise<Thread> => {
         }
         await git("add", "--all", "--", file);
         await git("commit", "--quiet", "--allow-empty", "--message", message);
-        const head = await git("rev-parse", "HEAD");
-        return ok(head.trim());
+        return ok(await currentHead());
       } catch (error) {
         return fail(describe(error));
       }
@@ -131,8 +165,7 @@ export const openThread = async (directory: string): Promise<Thread> => {
         for (const file of removed) rmSync(path.join(directory, file), { force: true, recursive: true });
         await git("add", "--all", "--", ...files.map(({ file }) => file), ...removed);
         await git("commit", "--quiet", "--message", message);
-        const head = await git("rev-parse", "HEAD");
-        return ok(head.trim());
+        return ok(await currentHead());
       } catch (error) {
         return fail(describe(error));
       }
@@ -168,10 +201,7 @@ export const openThread = async (directory: string): Promise<Thread> => {
         });
     },
     files: () => listFiles(directory),
-    head: async () => {
-      const head = await git("rev-parse", "HEAD");
-      return head.trim();
-    },
+    head: currentHead,
     changedFiles: async (from, to) => {
       const listed = await git("diff", "--name-status", "--no-renames", from, to, "--", "*.md");
       return listed

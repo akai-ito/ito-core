@@ -94,8 +94,13 @@ type ChunkRow = {
 const toBlob = (vector: Float32Array | undefined): Uint8Array | null =>
   vector ? new Uint8Array(vector.buffer, vector.byteOffset, vector.byteLength) : null;
 
+// A view on the blob's own bytes where they line up for floats, as SQLite's blobs do; a copy where they don't.
 const toVector = (blob: Uint8Array | null): Float32Array | undefined =>
-  blob ? new Float32Array(blob.buffer.slice(blob.byteOffset, blob.byteOffset + blob.byteLength)) : undefined;
+  blob
+    ? blob.byteOffset % Float32Array.BYTES_PER_ELEMENT === 0
+      ? new Float32Array(blob.buffer, blob.byteOffset, blob.byteLength / Float32Array.BYTES_PER_ELEMENT)
+      : new Float32Array(blob.buffer.slice(blob.byteOffset, blob.byteOffset + blob.byteLength))
+    : undefined;
 
 const toChunk = ({ id, address, title, message, text, at, vector }: ChunkRow): StoredChunk => {
   const decoded = toVector(vector);

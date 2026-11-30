@@ -42,6 +42,7 @@ import { contextRun, dreamRunPrefix } from "#tools/context.ts";
 import { fieldOf, textOf } from "#tools/input.ts";
 import type { Tool, ToolResult } from "#tools/mcp.ts";
 import type { Info } from "#turns/turns.ts";
+import { dateFormat } from "#date-format.ts";
 
 // Kumo's dream: once a day, at a fixed local time, Kumo looks back over everything since its last dream and puts it
 // in order: it tends memory, reconciles tomorrow (its blocks and guesses, and its wake-ups), writes each day's journal
@@ -407,7 +408,7 @@ export const createDreams = ({
     const today = Date.parse(`${toLocal(clock.now(), timeZone()).day}T12:00:00.000Z`);
     const format: Intl.DateTimeFormatOptions =
       today - at < 7 * dayMs && at <= today ? { weekday: "long" } : { day: "numeric", month: "short" };
-    return new Intl.DateTimeFormat("en-GB", { ...format, timeZone: "UTC" }).format(at);
+    return dateFormat("en-GB", { ...format, timeZone: "UTC" }).format(at);
   };
 
   const lookups: StepLookups = {

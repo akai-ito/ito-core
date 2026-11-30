@@ -6,6 +6,7 @@ import { fail, ok, type Result } from "#result.ts";
 import type { Settings } from "#store/store.ts";
 import { fieldOf } from "#tools/input.ts";
 import type { Info } from "#turns/turns.ts";
+import { dateFormat } from "#date-format.ts";
 
 // Where they roughly are, as their phone says: the time zone Kumo lives by, and a place rounded to about 10 km for
 // the weather on the Desk. Only the latest report is kept, from any device.
@@ -68,7 +69,7 @@ const conditionWords: Readonly<Record<Ambient["condition"], string>> = {
 
 export const isTimeZone = (name: string): boolean => {
   try {
-    new Intl.DateTimeFormat("en-GB", { timeZone: name }).format(0);
+    dateFormat("en-GB", { timeZone: name }).format(0);
     return name.includes("/") || name === "UTC";
   } catch {
     return false;
@@ -197,7 +198,7 @@ export const createPlaces = ({ settings, clock, fallback, fetch, setAmbient, inf
     weatherText: () => {
       const ambient = reading.get()?.ambient;
       if (!ambient) return;
-      const sunset = new Intl.DateTimeFormat("en-GB", {
+      const sunset = dateFormat("en-GB", {
         timeZone: timeZone(),
         hour: "2-digit",
         minute: "2-digit",

@@ -2,6 +2,7 @@ import type { DayNote } from "#dream/notes.ts";
 import { dayTitle } from "#memory/pages.ts";
 import type { CalendarItem, DoneEntry, Message, Thread } from "#protocol/types.ts";
 import { withoutBlocks } from "#replies/blocks.ts";
+import { dateFormat } from "#date-format.ts";
 
 // What the dream reads, digested: each source in a few lines, the newest kept when there's more than fits, so a
 // night's dream takes in a whole day without being handed it raw. Kumo reads more with its tools where it matters.
@@ -31,7 +32,7 @@ const squeeze = (text: string, most: number): string => {
 
 // "Wed 26 Nov 21:10", where they are.
 export const whenOf = (at: string | number, zone: string): string =>
-  new Intl.DateTimeFormat("en-GB", {
+  dateFormat("en-GB", {
     timeZone: zone,
     weekday: "short",
     day: "numeric",

@@ -19,6 +19,7 @@ import {
   springStory,
 } from "#protocol/tools/in-motion.ts";
 import { sub20Id, sub20Training } from "#protocol/tools/sub20.ts";
+import { dateFormat } from "#date-format.ts";
 
 const pieceMs = 70;
 
@@ -164,7 +165,7 @@ const askFor = (text: string): AskFields | undefined => {
 
 const alex = "memory:people/alex";
 
-const dayOf = (at: number): string => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(at);
+const dayOf = (at: number): string => dateFormat("en-GB", { day: "numeric", month: "short" }).format(at);
 
 const rememberAlex =
   (now: number): Act["act"] =>
