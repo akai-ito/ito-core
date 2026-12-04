@@ -188,7 +188,7 @@ each capability and the voice as child processes, each speaking JSON-RPC over it
 
 | Where | What's there |
 | --- | --- |
-| [protocol](protocol) | The client API: OpenAPI for commands, JSON Schema for events, the guarantees and the golden transcripts |
+| [protocol][protocol] | The client API: OpenAPI for commands, JSON Schema for events, the guarantees and the golden transcripts |
 | [src/http][src/http], [src/store][src/store] | The routes, the event stream and the SQLite event log with its projections |
 | [src/turns][src/turns], [src/threads][src/threads] | One turn at a time in each conversation, the main chat and every side thread: routing, Stop, steering, asks, approvals, crash recovery, and the backstop for background work |
 | [src/shares][src/shares] | What you share from the phone's share sheet: the link's page read on the box, and Kumo's call on which thread it belongs in |
@@ -211,9 +211,9 @@ each capability and the voice as child processes, each speaking JSON-RPC over it
 
 ### A protocol first, tested from both sides
 
-Commands go in over HTTP and one resumable event stream comes out. The [protocol](protocol) is
+Commands go in over HTTP and one resumable event stream comes out. The [protocol][protocol] is
 written down before the code: OpenAPI 3.1 for the commands, JSON Schema for the events, numbered
-[guarantees](protocol/guarantees.md) the server keeps, and a golden transcript for each scenario.
+[guarantees][protocol/guarantees.md] the server keeps, and a golden transcript for each scenario.
 The transcripts are generated from scenario code ([scenarios.ts][protocol/tools/scenarios.ts]), so
 a changed field changes every transcript it touches, and CI fails if they're stale or don't match
 the spec. The server replays every transcript through its real HTTP API, and the app replays the
@@ -308,7 +308,7 @@ lately, written on the quick model and kept until the pages they come from chang
 ### Follow-through from four building blocks
 
 There are no cron jobs, fixed check-in times or rules about when to speak. Kumo decides, from four
-building blocks the server holds it to ([guarantees](protocol/guarantees.md#how-kumo-decides-to-speak)):
+building blocks the server holds it to ([guarantees][protocol/guarantees.md#how-kumo-decides-to-speak]):
 
 1. **It messages you**, one message per thing, and every message notifies.
 2. **It sets itself wake-ups**, stored in SQLite: a concrete time, what it's for and why, how it
@@ -503,3 +503,6 @@ Source-available under your choice of the
 [test/installed.test.ts]: https://github.com/akai-ito/ito-core/blob/main/test/installed.test.ts
 [test/mail-source.test.ts]: https://github.com/akai-ito/ito-core/blob/main/test/mail-source.test.ts
 [test/transcripts.test.ts]: https://github.com/akai-ito/ito-core/blob/main/test/transcripts.test.ts
+[protocol]: https://github.com/akai-ito/ito-core/tree/main/protocol
+[protocol/guarantees.md]: https://github.com/akai-ito/ito-core/blob/main/protocol/guarantees.md
+[protocol/guarantees.md#how-kumo-decides-to-speak]: https://github.com/akai-ito/ito-core/blob/main/protocol/guarantees.md#how-kumo-decides-to-speak
