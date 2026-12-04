@@ -1,5 +1,3 @@
-"""GET /v1/changes: the live stream of everything that changes, resumable from a cursor."""
-
 from collections.abc import AsyncIterator
 from typing import Annotated, Literal
 
@@ -51,7 +49,7 @@ async def follow(
     `append`. A `reset` instead means the cursor can't be followed: fetch state again. A comment
     line is sent after 15 quiet seconds, so the connection is known to be alive.
     """
-    # Listen before reading the backlog, so nothing committed in between is missed; anything
+    # Why: listen before reading the backlog, so nothing committed in between is missed; anything
     # heard twice is skipped by its id.
     async with db.hub.listen() as live:
         kept = await db.read(changes.bounds)

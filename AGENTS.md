@@ -40,6 +40,9 @@ request per slice into it; `main` holds the TypeScript server that runs today.
   are `await store.read(f, ...)`. SQL is SQLAlchemy Core.
 - No `Any` in signatures, no `# noqa` or `# type: ignore`: ignore a rule for a file in
   `pyproject.toml`, with a reason.
+- Comments give reasons or aren't there: in `src/`, every comment starts with `# Why:`, and
+  docstrings appear only on protocol models and enums, routes and CLI commands, where they become
+  the spec's descriptions or `--help`. Keep those short. `tests/test_comments.py` enforces it.
 - Tests go through real boundaries (HTTP, fake servers, a scripted Codex), never mocks of internals.
 - Disabled, not degraded: when something can't work, show it and stop. Never fall back to a worse
   answer, and never swallow an error.

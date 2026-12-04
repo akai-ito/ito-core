@@ -1,5 +1,3 @@
-"""Every error as application/problem+json, and the spec saying so."""
-
 from collections.abc import Mapping
 from typing import Any
 
@@ -21,7 +19,6 @@ _reasons = {
 
 
 def problems(*statuses: int) -> dict[int | str, dict[str, Any]]:
-    """Document the problems an operation can answer with, as its `responses`."""
     return {
         status: {"model": Problem, "description": _reasons[status], "content": {media: {}}}
         for status in statuses
@@ -58,17 +55,12 @@ async def _http(_: Request, error: Exception) -> JSONResponse:
         raise error
     codes = {404: ProblemCode.NOT_FOUND, 405: ProblemCode.METHOD_NOT_ALLOWED}
     code = codes.get(error.status_code, ProblemCode.BAD_REQUEST)
-    # Keep the exception's headers: a 405 must say which methods are allowed (RFC 9110).
+    # Why: a 405 must say which methods are allowed (RFC 9110).
     problem = Problem(title=str(error.detail), status=error.status_code, code=code)
     return _answer(problem, error.headers)
 
 
 def _problems_as_problem_json(document: dict[str, Any]) -> None:
-    """Describe problems under application/problem+json only.
-
-    FastAPI puts a response's model under the operation's own media type (application/json, or
-    text/event-stream for the stream) and leaves the problem+json entry empty; move it across.
-    """
     for item in document.get("paths", {}).values():
         for operation in item.values():
             for response in operation.get("responses", {}).values():

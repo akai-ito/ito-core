@@ -1,5 +1,3 @@
-"""The change feed: what's been committed, for the live stream to send and to resume from."""
-
 import asyncio
 from collections.abc import AsyncGenerator, AsyncIterator, Sequence
 from contextlib import asynccontextmanager
@@ -9,18 +7,15 @@ from sqlalchemy import Connection, func, select, text
 from ito.core.models import Model
 from ito.store.tables import changes
 
-# How many committed changes one listener may fall behind before it's let go. A stream that can't
-# keep up is closed; the app reconnects from its cursor and catches up from the database.
+# Why: a listener this far behind is closed rather than buffered without bound; the app reconnects
+# from its cursor and catches up from the database.
 backlog = 1_000
 
 
-class FellBehindError(Exception):
-    """A listener didn't keep up with the changes being committed."""
+class FellBehindError(Exception): ...
 
 
 class ChangeHub:
-    """Hands each committed change to everyone listening, in commit order, on the event loop."""
-
     def __init__(self) -> None:
         self._listeners: set[asyncio.Queue[Model | FellBehindError]] = set()
 
@@ -52,8 +47,6 @@ class ChangeHub:
 
 
 class Bounds(Model):
-    """The oldest change still kept (None when none are), and the newest ever recorded."""
-
     oldest: int | None
     newest: int
 
@@ -67,6 +60,5 @@ def bounds(connection: Connection) -> Bounds:
 
 
 def after(connection: Connection, cursor: int, limit: int) -> list[str]:
-    """Read the stored bodies of the changes after `cursor`, oldest first, at most `limit`."""
     query = select(changes.c.body).where(changes.c.id > cursor).order_by(changes.c.id).limit(limit)
     return list(connection.execute(query).scalars())

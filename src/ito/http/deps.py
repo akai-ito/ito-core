@@ -1,5 +1,3 @@
-"""What routes are handed: the store and the clock the app was built with."""
-
 from typing import Annotated, cast
 
 from fastapi import Depends, Request

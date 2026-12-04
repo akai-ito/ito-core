@@ -1,5 +1,3 @@
-"""Discovery, what the server is, and whether it's alive and ready."""
-
 import asyncio
 from typing import Literal
 

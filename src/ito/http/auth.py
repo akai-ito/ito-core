@@ -1,5 +1,3 @@
-"""Bearer tokens: `ito token new` makes one, and every request but discovery and health sends it."""
-
 import hashlib
 import secrets
 from typing import Annotated
@@ -42,8 +40,8 @@ async def _authorize(
             "This server needs a token.",
             "Send Authorization: Bearer <token>; ito token new makes one.",
         )
-    # Looked up by its hash: the token itself is never stored, and the lookup doesn't compare
-    # secrets character by character.
+    # Why: looked up by its hash, so the token is never stored and no secret is compared
+    # character by character.
     if not await db.read(known, hashed(credentials.credentials)):
         raise RejectedTokenError(
             "The server didn't accept this token.", "Use the token ito token new printed."

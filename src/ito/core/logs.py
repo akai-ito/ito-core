@@ -1,5 +1,3 @@
-"""Logs: one JSON object per line, written by a background thread so serving never waits on disk."""
-
 import json
 import logging
 import logging.handlers
@@ -25,11 +23,9 @@ class JsonLines(logging.Formatter):
         return json.dumps(line, ensure_ascii=False)
 
 
+# Why: the request path only enqueues a record and a listener thread writes it, so serving never
+# waits on the disk.
 def start(directory: Path) -> logging.handlers.QueueListener:
-    """Send every log record through a queue to a daily file and stderr; stop the listener on exit.
-
-    The request path only puts a record on a queue; the listener's own thread does the writing.
-    """
     directory.mkdir(parents=True, exist_ok=True)
     to_file = logging.handlers.TimedRotatingFileHandler(
         directory / "ito.jsonl", when="midnight", backupCount=30, utc=True, encoding="utf-8"

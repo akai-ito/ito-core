@@ -1,5 +1,3 @@
-"""The FastAPI app: what it's built from, what it serves, and what runs beside it."""
-
 import asyncio
 import contextlib
 import json
@@ -21,11 +19,10 @@ from ito.store.database import Store, prune
 
 log = logging.getLogger(__name__)
 
-# Changes are kept this long; an app further behind gets a reset and fetches state again.
+# Why: an app away longer gets a reset and fetches state again, so the feed stays bounded.
 keep_changes = timedelta(days=30)
-# Pruned this many at a time, so other writes slip in between.
+# Why: small batches let other writes slip in between.
 prune_batch = 1_000
-# A wake-up this late means something held the event loop.
 held_too_long_ms = 100
 
 
@@ -37,11 +34,6 @@ async def _prune_forever(store: Store, clock: Clock) -> None:
 
 
 async def _watch_the_loop() -> None:
-    """Log whenever the event loop is held for more than 100 ms.
-
-    A quarter-second sleep that wakes late means something held the loop, and every request
-    waited for it.
-    """
     while True:
         start = time.perf_counter()
         await asyncio.sleep(0.25)
@@ -74,11 +66,11 @@ def create_app(config: Config, clock: Clock, store: Store) -> FastAPI:
         lifespan=lifespan,
         docs_url=None,
         redoc_url=None,
-        # Ito keeps its own logs and health; FastAPI's OpenTelemetry hooks stay off (they also
-        # break against OpenTelemetry 1.46's renamed logs API).
+        # Why: Ito keeps its own logs and health, and FastAPI's OpenTelemetry hooks break against
+        # OpenTelemetry 1.46.
         telemetry={"tracing": False, "metrics": False, "logs": False, "operation_spans": False},
     )
-    # 3.2, because the change stream is described with 3.2's itemSchema.
+    # Why: 3.2's itemSchema is what describes each change in the stream.
     app.openapi_version = "3.2.0"
     app.state.config = config
     app.state.clock = clock
@@ -90,7 +82,6 @@ def create_app(config: Config, clock: Clock, store: Store) -> FastAPI:
 
 
 def spec_json() -> str:
-    """Build the OpenAPI document committed to protocol/openapi.json, opening nothing."""
     clock = SystemClock()
     app = create_app(Config(name="ito"), clock, Store(Path("unused.sqlite3"), clock))
     return json.dumps(app.openapi(), indent=2, ensure_ascii=False) + "\n"

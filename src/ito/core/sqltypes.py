@@ -1,5 +1,3 @@
-"""Column types SQLite doesn't have built in."""
-
 from datetime import UTC, datetime
 from typing import override
 
@@ -7,12 +5,9 @@ from sqlalchemy import Dialect, String
 from sqlalchemy.types import TypeDecorator
 
 
+# Why: SQLite has no date-time type, and SQLAlchemy's DateTime drops the zone there; UTC text
+# keeps it and sorts in time order.
 class UtcDateTime(TypeDecorator[datetime]):
-    """A moment, stored as UTC ISO 8601 text with milliseconds ("2026-12-04T09:12:00.000Z").
-
-    Text sorts in time order and reads plainly in the database; values must be timezone-aware.
-    """
-
     impl = String
     cache_ok = True
 

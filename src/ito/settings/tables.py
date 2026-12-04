@@ -1,5 +1,3 @@
-"""Settings in the database: one row, there once anything's been set."""
-
 from sqlalchemy import CheckConstraint, Column, Integer, String, Table
 
 from ito.store.tables import metadata

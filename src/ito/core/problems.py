@@ -1,5 +1,3 @@
-"""Errors as RFC 9457 Problem Details, with Ito's own stable `code` for the app to switch on."""
-
 from enum import StrEnum
 from typing import ClassVar
 
@@ -30,8 +28,6 @@ class Problem(Model):
 
 
 class ItoError(Exception):
-    """A failure the app should hear about; each kind has its HTTP status and stable code."""
-
     status: ClassVar[int] = 500
     code: ClassVar[ProblemCode] = ProblemCode.INTERNAL
 

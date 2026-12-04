@@ -1,5 +1,3 @@
-"""Settings as they cross the wire."""
-
 from datetime import datetime
 from functools import cache
 from typing import Annotated, Literal

@@ -1,11 +1,9 @@
-"""The schema's shared registry, and the store's own table: the feed of changes."""
-
 from sqlalchemy import Column, Index, Integer, MetaData, String, Table
 
 from ito.core.sqltypes import UtcDateTime
 
-# Every domain declares its tables on this one registry, so Alembic sees the whole schema. The
-# naming convention gives constraints stable names, which SQLite migrations need to alter them.
+# Why: one registry, so Alembic sees the whole schema; stable constraint names, because SQLite
+# migrations alter tables by name.
 metadata = MetaData(
     naming_convention={
         "ix": "ix_%(table_name)s_%(column_0_name)s",
@@ -16,9 +14,8 @@ metadata = MetaData(
     }
 )
 
-# One row per change the app should hear about, written in the same transaction as the change.
-# AUTOINCREMENT means an id is never reused, even after old rows are pruned, so a cursor always
-# means the same point in time.
+# Why: AUTOINCREMENT never reuses an id, even after pruning, so a cursor always means the same
+# point in time.
 changes = Table(
     "changes",
     metadata,

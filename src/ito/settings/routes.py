@@ -1,5 +1,3 @@
-"""GET and PUT /v1/settings."""
-
 from fastapi import APIRouter
 
 from ito.http.auth import Authorized

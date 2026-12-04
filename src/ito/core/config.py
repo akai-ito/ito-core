@@ -1,18 +1,11 @@
-"""Where Ito keeps its data and how it's reached, from the environment (ITO_HOME, ITO_PORT…)."""
-
 import socket
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+# Why: not strict like the protocol models, since environment variables are always text.
 class Config(BaseSettings):
-    """The server's settings from the environment.
-
-    Not strict like the rest of the models: environment variables are always text, and turning
-    ITO_PORT=8787 into a number is the point.
-    """
-
     model_config = SettingsConfigDict(env_prefix="ITO_", frozen=True)
 
     home: Path = Path.home() / ".ito"
@@ -22,7 +15,7 @@ class Config(BaseSettings):
 
     @property
     def database(self) -> Path:
-        # A new file: the TypeScript server's ito.db stays untouched until the one-time converter.
+        # Why: a new file, so the TypeScript server's ito.db stays untouched until the converter.
         return self.home / "ito.sqlite3"
 
     @property

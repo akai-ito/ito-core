@@ -1,5 +1,3 @@
-"""The `ito` command."""
-
 import asyncio
 
 import typer

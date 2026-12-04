@@ -1,5 +1,3 @@
-"""Reading and saving settings."""
-
 from sqlalchemy import Connection, select
 from sqlalchemy.dialects.sqlite import insert
 

@@ -1,10 +1,8 @@
-"""Every table in the schema: each domain's tables module, imported so they join the registry."""
-
 from ito.http import tables as _http
 from ito.settings import tables as _settings
 from ito.store.tables import metadata
 
 __all__ = ["metadata"]
 
-# Imported for what importing them does: declaring their tables on the shared registry.
+# Why: importing each domain's tables module is what declares its tables on the registry.
 _ = (_http, _settings)

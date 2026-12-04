@@ -1,15 +1,3 @@
-"""The database: one thread writes, a few read, and the event loop never waits on the disk.
-
-SQLite allows one writer at a time, and a durable commit waits for the disk (tens of milliseconds
-on the box). So every write runs on a single writer thread that owns the only writing connection,
-and reads run on a small pool of reader connections. Python's sqlite3 releases the GIL while
-SQLite works, so the event loop keeps serving everyone else meanwhile.
-
-A write is a plain function, run whole on the writer thread between BEGIN IMMEDIATE and COMMIT,
-so nothing can interleave with it. The changes it records go out on the event loop only after the
-commit, never for a transaction that rolled back.
-"""
-
 import asyncio
 import sqlite3
 from collections.abc import Callable, Generator
@@ -47,8 +35,6 @@ class Stamp(TypedDict):
 
 
 class Tx:
-    """One transaction on the writer thread: run statements, and record what the app should hear."""
-
     def __init__(self, connection: Connection, now: datetime, next_id: Callable[[], int]) -> None:
         self._connection = connection
         self._next_id = next_id
@@ -59,11 +45,9 @@ class Tx:
         return self._connection.execute(statement)
 
     def stamp(self) -> Stamp:
-        """Give the id and time for the next change this transaction records."""
         return {"id": self._next_id(), "at": self.now}
 
     def change(self, change: Model) -> None:
-        """Record a change: stored now, in this transaction, and announced after it commits."""
         values = change.model_dump()
         self._connection.execute(
             insert(changes).values(
@@ -85,7 +69,7 @@ def _engine(path: Path, *, begin: str, query_only: bool, readers: int) -> Engine
 
     @event.listens_for(engine, "connect")
     def connect(connection: sqlite3.Connection, _: object) -> None:
-        # Take transactions out of the driver's hands, so BEGIN is ours (see "begin" below).
+        # Why: the driver would start transactions on its own; BEGIN must be ours (on_begin).
         connection.isolation_level = None
         cursor = connection.cursor()
         cursor.execute("PRAGMA journal_mode = WAL")
@@ -103,9 +87,9 @@ def _engine(path: Path, *, begin: str, query_only: bool, readers: int) -> Engine
     return engine
 
 
+# Why: SQLite allows one writer and a durable commit waits on the disk. One writer thread takes
+# that wait off the event loop (sqlite3 releases the GIL), and readers run beside it.
 class Store:
-    """The database file: open it, write to it, read from it, and hear what changed."""
-
     def __init__(self, path: Path, clock: Clock, readers: int = 3) -> None:
         self._path = path
         self._clock = clock
@@ -119,7 +103,6 @@ class Store:
         self._connection: Connection | None = None
 
     async def open(self) -> None:
-        """Create the file if needed, bring its schema up to date, and start the threads."""
         self._path.parent.mkdir(parents=True, exist_ok=True)
         await asyncio.get_running_loop().run_in_executor(self._writer, self._open_writer)
         self._read_engine = _engine(
@@ -149,7 +132,6 @@ class Store:
     async def write[T, **P](
         self, unit: Callable[Concatenate[Tx, P], T], *args: P.args, **kwargs: P.kwargs
     ) -> T:
-        """Run `unit` as one transaction on the writer thread; announce its changes after COMMIT."""
         loop = asyncio.get_running_loop()
         result, recorded = await loop.run_in_executor(
             self._writer, lambda: self._transaction(unit, *args, **kwargs)
@@ -171,7 +153,7 @@ class Store:
             return self._last_id
 
         now = self._clock.now()
-        # Milliseconds, as stored: what the app hears is exactly what a later read gives.
+        # Why: stored in milliseconds, so what the app hears is exactly what a later read gives.
         now = now.replace(microsecond=now.microsecond // 1000 * 1000)
         tx = Tx(connection, now, next_id)
         try:
@@ -185,7 +167,6 @@ class Store:
     async def read[T, **P](
         self, query: Callable[Concatenate[Connection, P], T], *args: P.args, **kwargs: P.kwargs
     ) -> T:
-        """Run `query` in one read transaction on a reader, so everything it reads is consistent."""
         engine = self._read_engine
         if engine is None:
             message = "the store isn't open"
@@ -199,10 +180,6 @@ class Store:
 
 
 def cursor(connection: Connection) -> int:
-    """Read the id of the newest change: where the app resumes from after this read.
-
-    Read from SQLite's own sequence, so it stays right after old changes are pruned.
-    """
     sequence = connection.execute(
         text("SELECT seq FROM sqlite_sequence WHERE name = 'changes'")
     ).scalar()
@@ -218,12 +195,10 @@ def _alembic(connection: Connection) -> Generator[AlembicConfig]:
 
 
 def migrate(connection: Connection) -> None:
-    """Bring the schema to the newest migration, on the given connection."""
     with _alembic(connection) as config:
         command.upgrade(config, "head")
 
 
 def prune(tx: Tx, before: datetime, limit: int) -> int:
-    """Forget up to `limit` changes recorded before `before`; returns how many went."""
     oldest = select(changes.c.id).where(changes.c.at < before).order_by(changes.c.id).limit(limit)
     return tx.execute(delete(changes).where(changes.c.id.in_(oldest))).rowcount
