@@ -209,12 +209,12 @@ types they don't recognise, and servers ignore unknown request fields.
 
 ## Working on it
 
-- `npm run generate` rewrites the transcripts from [tools/scenarios.ts][protocol/tools/scenarios.ts] and
+- `npm run generate` rewrites the transcripts from [tools/scenarios.ts][scenarios.ts] and
   the types from the spec.
 - `npm run check:transcripts` checks every transcript against the spec, with every object closed so
   a typo can't pass, and against the guarantees table. Replaying them through the server checks the
   rest.
 
 [protocol/tools]: https://github.com/akai-ito/ito-core/tree/main/protocol/tools
-[protocol/tools/scenarios.ts]: https://github.com/akai-ito/ito-core/blob/main/protocol/tools/scenarios.ts
+[scenarios.ts]: https://github.com/akai-ito/ito-core/blob/main/protocol/tools/scenarios.ts
 [protocol/types.ts]: https://github.com/akai-ito/ito-core/blob/main/protocol/types.ts
