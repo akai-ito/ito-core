@@ -100,10 +100,10 @@ once you're done: the sandbox is back from the next turn. From the machine, the 
 
 ## Capabilities and Reports
 
-Capabilities, such as Reports, live in [capabilities](https://github.com/akai-ito/ito-core/tree/main/capabilities) and start switched off;
+Capabilities, such as Reports, live in [capabilities][capabilities] and start switched off;
 switch them on and set them up in Ari's Settings › Capabilities. Each runs as its own process with
 only its own setup values, and each is one definition written with the SDK in
-[capabilities/sdk](https://github.com/akai-ito/ito-core/tree/main/capabilities/sdk). Reports files the gaps Ari hits, such as a page it couldn't
+[capabilities/sdk][capabilities/sdk]. Reports files the gaps Ari hits, such as a page it couldn't
 load or a mistake you corrected, as public [issues labelled
 `gap`](https://github.com/akai-ito/ito-core/issues?q=label%3Agap) on ito-core, never with anything
 from your conversation. Tap *Connect GitHub* on its sheet and approve the code on GitHub: Ito's
@@ -454,3 +454,6 @@ sign-in and sessions in `codex`, the agent's working directory in `workspace`, i
 in `attachments` (and big uploads on their way in `uploads`), the
 embedding and voice models in `models`, each capability's own folder in `capabilities`, and the log
 in `logs`.
+
+[capabilities]: https://github.com/akai-ito/ito-core/tree/main/capabilities
+[capabilities/sdk]: https://github.com/akai-ito/ito-core/tree/main/capabilities/sdk

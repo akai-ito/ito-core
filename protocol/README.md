@@ -14,8 +14,8 @@
 | [browser.schema.json](browser.schema.json) | The frames on the live view of Kumo's browser, both ways |
 | [guarantees.md](guarantees.md) | What the server and the protocol promise |
 | [transcripts](transcripts) | One golden transcript per scenario: what crosses the API, step by step |
-| [types.ts](https://github.com/akai-ito/ito-core/blob/main/protocol/types.ts) | TypeScript types generated from the spec |
-| [tools](https://github.com/akai-ito/ito-core/tree/main/protocol/tools) | The scenarios that generate the transcripts, and the checks that run in CI |
+| [types.ts][protocol/types.ts] | TypeScript types generated from the spec |
+| [tools][protocol/tools] | The scenarios that generate the transcripts, and the checks that run in CI |
 
 ## How it fits together
 
@@ -209,8 +209,12 @@ types they don't recognise, and servers ignore unknown request fields.
 
 ## Working on it
 
-- `npm run generate` rewrites the transcripts from [tools/scenarios.ts](https://github.com/akai-ito/ito-core/blob/main/protocol/tools/scenarios.ts) and
+- `npm run generate` rewrites the transcripts from [tools/scenarios.ts][protocol/tools/scenarios.ts] and
   the types from the spec.
 - `npm run check:transcripts` checks every transcript against the spec, with every object closed so
   a typo can't pass, and against the guarantees table. Replaying them through the server checks the
   rest.
+
+[protocol/tools]: https://github.com/akai-ito/ito-core/tree/main/protocol/tools
+[protocol/tools/scenarios.ts]: https://github.com/akai-ito/ito-core/blob/main/protocol/tools/scenarios.ts
+[protocol/types.ts]: https://github.com/akai-ito/ito-core/blob/main/protocol/types.ts
