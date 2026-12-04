@@ -184,21 +184,21 @@ each capability and the voice as child processes, each speaking JSON-RPC over it
 | Where | What's there |
 | --- | --- |
 | [protocol](protocol) | The client API: OpenAPI for commands, JSON Schema for events, the guarantees and the golden transcripts |
-| [src/http](src/http), [src/store](src/store) | The routes, the event stream and the SQLite event log with its projections |
-| [src/turns](src/turns), [src/threads](src/threads) | One turn at a time in each conversation, the main chat and every side thread: routing, Stop, steering, asks, approvals, crash recovery, and the backstop for background work |
-| [src/shares](src/shares) | What you share from the phone's share sheet: the link's page read on the box, and Kumo's call on which thread it belongs in |
-| [src/engine](src/engine) | The engine seam, the Codex adapter and the scripted engine for tests and the demo |
-| [src/tools](src/tools), [src/capabilities](src/capabilities) | The MCP server, the `ito` commands and skills, and the capability host |
-| [src/memory](src/memory) | The Thread, recall and backup |
-| [src/dream](src/dream), [src/day](src/day) | The night's dream and its record, Today so far, and the picture of your day |
-| [src/recordings](src/recordings), [src/files](src/files), [src/made](src/made) | Recordings transcribed on the box, files Kumo shows at one version, and pages Kumo makes |
-| [src/mail](src/mail), [src/calendar](src/calendar), [src/contacts](src/contacts) | IMAP, CalDAV and CardDAV, drafts and Kumo's calendar |
-| [src/location](src/location) | The phone's trail: visits gathered into places, home, trips, the heat by map cell, comings and goings, and Kumo's read-only tools over them |
-| [src/people](src/people) | People pages linked to Contacts cards, circles in your order, and the evidence behind last seen and time together |
-| [src/life](src/life), [src/motion](src/motion) | Life's search, days, Going on and what Kumo knows about you, and the things in motion |
-| [src/wakeups](src/wakeups), [src/desk](src/desk), [src/work](src/work) | Wake-ups, the Desk, and Kumo's work log, learning tracks and Understanding you |
-| [src/hands](src/hands), [src/access](src/access) | Kumo's browser beyond its tools (the live view on the phone, takeover, commit cards), and Full access |
-| [capabilities](capabilities) | The capability SDK, the Browser, Reports and a sample |
+| [src/http][src/http], [src/store][src/store] | The routes, the event stream and the SQLite event log with its projections |
+| [src/turns][src/turns], [src/threads][src/threads] | One turn at a time in each conversation, the main chat and every side thread: routing, Stop, steering, asks, approvals, crash recovery, and the backstop for background work |
+| [src/shares][src/shares] | What you share from the phone's share sheet: the link's page read on the box, and Kumo's call on which thread it belongs in |
+| [src/engine][src/engine] | The engine seam, the Codex adapter and the scripted engine for tests and the demo |
+| [src/tools][src/tools], [src/capabilities][src/capabilities] | The MCP server, the `ito` commands and skills, and the capability host |
+| [src/memory][src/memory] | The Thread, recall and backup |
+| [src/dream][src/dream], [src/day][src/day] | The night's dream and its record, Today so far, and the picture of your day |
+| [src/recordings][src/recordings], [src/files][src/files], [src/made][src/made] | Recordings transcribed on the box, files Kumo shows at one version, and pages Kumo makes |
+| [src/mail][src/mail], [src/calendar][src/calendar], [src/contacts][src/contacts] | IMAP, CalDAV and CardDAV, drafts and Kumo's calendar |
+| [src/location][src/location] | The phone's trail: visits gathered into places, home, trips, the heat by map cell, comings and goings, and Kumo's read-only tools over them |
+| [src/people][src/people] | People pages linked to Contacts cards, circles in your order, and the evidence behind last seen and time together |
+| [src/life][src/life], [src/motion][src/motion] | Life's search, days, Going on and what Kumo knows about you, and the things in motion |
+| [src/wakeups][src/wakeups], [src/desk][src/desk], [src/work][src/work] | Wake-ups, the Desk, and Kumo's work log, learning tracks and Understanding you |
+| [src/hands][src/hands], [src/access][src/access] | Kumo's browser beyond its tools (the live view on the phone, takeover, commit cards), and Full access |
+| [capabilities][capabilities] | The capability SDK, the Browser, Reports and a sample |
 | [agent](agent) | Kumo's instructions and the skill files it reads on demand |
 | [voice](voice) | The voice sidecar: turn detection, speech recognition and synthesis |
 
@@ -209,7 +209,7 @@ each capability and the voice as child processes, each speaking JSON-RPC over it
 Commands go in over HTTP and one resumable event stream comes out. The [protocol](protocol) is
 written down before the code: OpenAPI 3.1 for the commands, JSON Schema for the events, numbered
 [guarantees](protocol/guarantees.md) the server keeps, and a golden transcript for each scenario.
-The transcripts are generated from scenario code ([scenarios.ts](protocol/tools/scenarios.ts)), so
+The transcripts are generated from scenario code ([scenarios.ts][protocol/tools/scenarios.ts]), so
 a changed field changes every transcript it touches, and CI fails if they're stale or don't match
 the spec. The server replays every transcript through its real HTTP API, and the app replays the
 same files, pinned to an ito-core commit, into its own store. That contract is what let the server
@@ -218,21 +218,21 @@ and the app be built side by side.
 ### Durable events and a resumable stream
 
 Every change is an event, appended in the same SQLite transaction (Node's built-in `node:sqlite`)
-that updates the tables the API reads from ([store.ts](src/store/store.ts)). The server confirms a
+that updates the tables the API reads from ([store.ts][src/store/store.ts]). The server confirms a
 command only once it's on disk. Each message carries an id the app chose, checked in the accepting
 transaction, so a retry can never make a second copy. The app reconnects with `Last-Event-ID` and
 gets every later event once; when the server can't continue from that cursor (too far behind, or
 restored from a backup) it sends a fresh snapshot and says why, rather than resuming from the wrong
-place ([events.ts](src/http/events.ts)). Turns outlive connections, and on startup a turn a crash
+place ([events.ts][src/http/events.ts]). Turns outlive connections, and on startup a turn a crash
 left open is ended as interrupted, keeping the text it had.
 
 ### Codex as the engine, behind a small seam
 
 The agent runs on OpenAI's Codex, driven as `codex app-server` over JSON-RPC, with TypeScript
 bindings generated from the pinned Codex version (CI checks they're current). Everything else
-talks to an `Engine` of twelve functions ([engine.ts](src/engine/engine.ts)): start a turn, steer it,
+talks to an `Engine` of twelve functions ([engine.ts][src/engine/engine.ts]): start a turn, steer it,
 interrupt it, answer an approval, a structured completion, and a piece of background work. Codex's
-own protocol stops at the adapter ([codex-engine.ts](src/engine/codex/codex-engine.ts)), the words
+own protocol stops at the adapter ([codex-engine.ts][src/engine/codex/codex-engine.ts]), the words
 on Kumo's trail come from Ito's own tables rather than from Codex, and a scripted engine stands in
 for tests and the demo. The main chat and each side thread are long-lived Codex threads in a
 `workspace-write` sandbox, or none while you've given Kumo full access, set afresh on every turn;
@@ -242,9 +242,9 @@ background work and quick judgements run in short-lived threads of their own.
 
 The main chat is your life with Kumo; a subject of its own goes in a side thread beside it. Each
 thread is a conversation of its own on Codex, with its own turns, so talking in one never steers
-another aside, and threads run at the same time ([lanes.ts](src/threads/lanes.ts)). A thread sees
+another aside, and threads run at the same time ([lanes.ts][src/threads/lanes.ts]). A thread sees
 the in-mind pages plus a short digest of the main chat and the other open threads, written from the
-store, never by a model ([threads.ts](src/threads/threads.ts)). Kumo branches one with a tool when a
+store, never by a model ([threads.ts][src/threads/threads.ts]). Kumo branches one with a tool when a
 message is a clear one-off, a new subject or long work, moving the message in; replying to a message
 in the main chat starts one under it, and the app can start one too. Kumo marks a thread done when
 it's settled, and its background work comes back to an open one by posting there. Threads replace
@@ -253,15 +253,15 @@ the old topic labels; earlier messages stay in the main chat as they were.
 ### Tools: a small MCP surface, the rest as commands and skills
 
 Ito runs its own MCP server, which Codex calls back into. A test keeps the tools in front of the
-model on every turn to at most 20 ([installed.test.ts](test/installed.test.ts)). Larger areas, such
+model on every turn to at most 20 ([installed.test.ts][test/installed.test.ts]). Larger areas, such
 as mail and contacts, are `ito mail ...` and `ito contacts ...` commands the agent runs in its
-shell, described in a skill file it reads only when it needs it ([groups.ts](src/tools/groups.ts),
+shell, described in a skill file it reads only when it needs it ([groups.ts][src/tools/groups.ts],
 [agent/mail.md](agent/mail.md)), so they cost a line of context until then. A capability is one
-typed definition with Zod schemas ([capabilities/sdk](capabilities/sdk)), and from it the server
+typed definition with Zod schemas ([capabilities/sdk][capabilities/sdk]), and from it the server
 makes a command, an MCP tool where it's needed, a setup sheet in the app and a step on the trail.
 Each capability runs as its own process with only its own setup values, and the host restarts one
 that crashes with backoff, giving up after five crashes in ten minutes
-([restarts.ts](src/capabilities/restarts.ts)).
+([restarts.ts][src/capabilities/restarts.ts]).
 
 ### Actions that wait for you
 
@@ -271,12 +271,12 @@ that crashes with backoff, giving up after five crashes in ten minutes
 - **Approvals pause the turn.** An action that needs your approval, such as a capability filing a
   public report, or a Codex app asking through an MCP elicitation, waits inside the running turn
   with what it would do; your answer resumes it, and Stop cancels it. An approval can only send out
-  pictures you sent ([approvals.ts](src/capabilities/approvals.ts)).
+  pictures you sent ([approvals.ts][src/capabilities/approvals.ts]).
 - **Questions end the turn.** When Kumo asks you something, its turn ends and the question waits,
   across restarts, until you answer.
 - **Mail is drafts only.** There's no code path that sends mail: replies go into your Drafts folder
   with a card on the Desk, for you to send from Mail. Moving more than 25 mails at once waits for one
-  Apply on the Desk ([mail.ts](src/mail/mail.ts)), and merging or deleting a contact waits for a
+  Apply on the Desk ([mail.ts][src/mail/mail.ts]), and merging or deleting a contact waits for a
   question there.
 - **Everything is recorded.** Each action Kumo takes goes into its work log with its reason and an
   undo where there can be one. "That was wrong" undoes it, keeps what to do differently on a memory
@@ -290,15 +290,15 @@ that crashes with backoff, giving up after five crashes in ten minutes
 The Thread is a git repository of Markdown pages with YAML front matter: people, groups, goals,
 projects, places, topics and a journal, plus a portrait of you, what's going on now and how you like
 to be helped. Each write is a commit, made one at a time through a queue, so history and diffs come
-free and the app shows what changed ([memory.ts](src/memory/memory.ts),
-[thread.ts](src/memory/thread.ts)). Recall is hybrid: SQLite FTS5 and a small embedding model run on
-the CPU, merged by reciprocal rank fusion ([recall.ts](src/memory/recall.ts)). Memory stays out of
+free and the app shows what changed ([memory.ts][src/memory/memory.ts],
+[thread.ts][src/memory/thread.ts]). Recall is hybrid: SQLite FTS5 and a small embedding model run on
+the CPU, merged by reciprocal rank fusion ([recall.ts][src/memory/recall.ts]). Memory stays out of
 the event log: a step names the pages Kumo used, never what they say. The backup pushes to a private
 GitHub repository through a GitHub App installed on that one repository, and it only ever
 fast-forwards, refusing rather than merging when both sides changed. What Kumo knows about you
 comes back in short, for the app: the portrait, how to help you, your tastes and what it learnt
 lately, written on the quick model and kept until the pages they come from change
-([about-you.ts](src/life/about-you.ts)).
+([about-you.ts][src/life/about-you.ts]).
 
 ### Follow-through from four building blocks
 
@@ -308,7 +308,7 @@ building blocks the server holds it to ([guarantees](protocol/guarantees.md#how-
 1. **It messages you**, one message per thing, and every message notifies.
 2. **It sets itself wake-ups**, stored in SQLite: a concrete time, what it's for and why, how it
    repeats in your time zone, and where it came from. When one comes due, Kumo looks first, then
-   messages you, moves it or drops it ([wakeups.ts](src/wakeups/wakeups.ts)).
+   messages you, moves it or drops it ([wakeups.ts][src/wakeups/wakeups.ts]).
 3. **It wakes on what happens:** a new mail over IMAP IDLE, a change on your calendars (polled over
    CalDAV), arriving at a place or leaving it, or a move to another time zone.
 4. **It acts and records**, as above. The Desk's cards are the same in the chat: once you settle
@@ -329,13 +329,13 @@ comes twice, or a question already answered in another thread is asked again. Tw
 - **Today so far.** Every turn and every piece of background work gets one short account of the
   day across the main chat and every side thread, with what Kumo did and what's next. It's written
   from the store as it is, newest first and bounded, so it never goes stale and costs no model call
-  ([today.ts](src/day/today.ts)).
+  ([today.ts][src/day/today.ts]).
 - **The dream.** Once a day, at a fixed local time, Kumo looks back over everything since its last
-  dream, each source digested to a few lines ([digest.ts](src/dream/digest.ts)): the conversations,
+  dream, each source digested to a few lines ([digest.ts][src/dream/digest.ts]): the conversations,
   the day's notes, mail you read or sent, your calendars and what it did in the background. It
   tends memory to a style guide, reconciles tomorrow (its blocks, its guesses and its wake-ups),
   writes each day's journal entry in your voice, and folds lasting lessons into how to help you
-  ([dream.ts](src/dream/dream.ts)). It leaves a record of what it planned, tidied, noticed and
+  ([dream.ts][src/dream/dream.ts]). It leaves a record of what it planned, tidied, noticed and
   saved for you, each line pointing at what it changed, with an undo in Done. One dream runs at a
   time, a dream the server was off for runs once it's back, and Dream now never stands in for the
   night's.
@@ -343,7 +343,7 @@ comes twice, or a question already answered in another thread is asked again. Tw
 ### Places, worked out on the box
 
 The phone sends its trail in batches; the box does the rest
-([location.ts](src/location/location.ts)). Visits within about 75 m gather into places, ranked by
+([location.ts][src/location/location.ts]). Visits within about 75 m gather into places, ranked by
 true hours. Home is where you slept most at 03:00 over the last two months, a day mostly 50 km or
 more from home is a day away, and two or more in a row make a trip. Each day's hours are kept by
 geohash cell of about 150 m, home included; any coarser cell is a prefix of it, so a week, a month
@@ -357,14 +357,14 @@ the dream, and you can forget a day, a range or everything. The details are in
 
 - **Transcript replay.** Every golden transcript runs through the real HTTP API, with the scripted
   engine and a virtual clock, and responses and events must match exactly
-  ([transcripts.test.ts](test/transcripts.test.ts)).
+  ([transcripts.test.ts][test/transcripts.test.ts]).
 - **A real crash.** The server runs as a child process and is killed with `SIGKILL` after
   confirming a message; on restart the message is there, the reply ends as interrupted with its
-  text, and no capability process is left behind ([crash.test.ts](test/crash.test.ts)).
+  text, and no capability process is left behind ([crash.test.ts][test/crash.test.ts]).
 - **The real Codex.** The pinned `codex app-server` runs against a mock model: streaming, steering,
   interrupting, tool calls, asks, failures mapped to typed errors, and resuming after a restart
-  ([codex-engine.test.ts](test/codex-engine.test.ts)).
-- **Mail against an IMAP server** running in the test ([mail-source.test.ts](test/mail-source.test.ts)).
+  ([codex-engine.test.ts][test/codex-engine.test.ts]).
+- **Mail against an IMAP server** running in the test ([mail-source.test.ts][test/mail-source.test.ts]).
 - **CI** also lints the spec, validates every transcript against it, checks generated files are
   current, and runs strict `tsc`, ESLint with functional rules (no `let`, classes or mutation) and
   Prettier.
@@ -441,3 +441,57 @@ Source-available under your choice of the
 [PolyForm Noncommercial](LICENSES/PolyForm-Noncommercial-1.0.0.md) or
 [PolyForm Small Business](LICENSES/PolyForm-Small-Business-1.0.0.md) licence; see
 [LICENSE.md](LICENSE.md).
+
+[capabilities]: https://github.com/akai-ito/ito-core/tree/main/capabilities
+[capabilities/sdk]: https://github.com/akai-ito/ito-core/tree/main/capabilities/sdk
+[protocol/tools/scenarios.ts]: https://github.com/akai-ito/ito-core/blob/main/protocol/tools/scenarios.ts
+[src/access]: https://github.com/akai-ito/ito-core/tree/main/src/access
+[src/calendar]: https://github.com/akai-ito/ito-core/tree/main/src/calendar
+[src/capabilities]: https://github.com/akai-ito/ito-core/tree/main/src/capabilities
+[src/capabilities/approvals.ts]: https://github.com/akai-ito/ito-core/blob/main/src/capabilities/approvals.ts
+[src/capabilities/restarts.ts]: https://github.com/akai-ito/ito-core/blob/main/src/capabilities/restarts.ts
+[src/contacts]: https://github.com/akai-ito/ito-core/tree/main/src/contacts
+[src/day]: https://github.com/akai-ito/ito-core/tree/main/src/day
+[src/day/today.ts]: https://github.com/akai-ito/ito-core/blob/main/src/day/today.ts
+[src/desk]: https://github.com/akai-ito/ito-core/tree/main/src/desk
+[src/dream]: https://github.com/akai-ito/ito-core/tree/main/src/dream
+[src/dream/digest.ts]: https://github.com/akai-ito/ito-core/blob/main/src/dream/digest.ts
+[src/dream/dream.ts]: https://github.com/akai-ito/ito-core/blob/main/src/dream/dream.ts
+[src/engine]: https://github.com/akai-ito/ito-core/tree/main/src/engine
+[src/engine/codex/codex-engine.ts]: https://github.com/akai-ito/ito-core/blob/main/src/engine/codex/codex-engine.ts
+[src/engine/engine.ts]: https://github.com/akai-ito/ito-core/blob/main/src/engine/engine.ts
+[src/files]: https://github.com/akai-ito/ito-core/tree/main/src/files
+[src/hands]: https://github.com/akai-ito/ito-core/tree/main/src/hands
+[src/http]: https://github.com/akai-ito/ito-core/tree/main/src/http
+[src/http/events.ts]: https://github.com/akai-ito/ito-core/blob/main/src/http/events.ts
+[src/life]: https://github.com/akai-ito/ito-core/tree/main/src/life
+[src/life/about-you.ts]: https://github.com/akai-ito/ito-core/blob/main/src/life/about-you.ts
+[src/location]: https://github.com/akai-ito/ito-core/tree/main/src/location
+[src/location/location.ts]: https://github.com/akai-ito/ito-core/blob/main/src/location/location.ts
+[src/made]: https://github.com/akai-ito/ito-core/tree/main/src/made
+[src/mail]: https://github.com/akai-ito/ito-core/tree/main/src/mail
+[src/mail/mail.ts]: https://github.com/akai-ito/ito-core/blob/main/src/mail/mail.ts
+[src/memory]: https://github.com/akai-ito/ito-core/tree/main/src/memory
+[src/memory/memory.ts]: https://github.com/akai-ito/ito-core/blob/main/src/memory/memory.ts
+[src/memory/recall.ts]: https://github.com/akai-ito/ito-core/blob/main/src/memory/recall.ts
+[src/memory/thread.ts]: https://github.com/akai-ito/ito-core/blob/main/src/memory/thread.ts
+[src/motion]: https://github.com/akai-ito/ito-core/tree/main/src/motion
+[src/people]: https://github.com/akai-ito/ito-core/tree/main/src/people
+[src/recordings]: https://github.com/akai-ito/ito-core/tree/main/src/recordings
+[src/shares]: https://github.com/akai-ito/ito-core/tree/main/src/shares
+[src/store]: https://github.com/akai-ito/ito-core/tree/main/src/store
+[src/store/store.ts]: https://github.com/akai-ito/ito-core/blob/main/src/store/store.ts
+[src/threads]: https://github.com/akai-ito/ito-core/tree/main/src/threads
+[src/threads/lanes.ts]: https://github.com/akai-ito/ito-core/blob/main/src/threads/lanes.ts
+[src/threads/threads.ts]: https://github.com/akai-ito/ito-core/blob/main/src/threads/threads.ts
+[src/tools]: https://github.com/akai-ito/ito-core/tree/main/src/tools
+[src/tools/groups.ts]: https://github.com/akai-ito/ito-core/blob/main/src/tools/groups.ts
+[src/turns]: https://github.com/akai-ito/ito-core/tree/main/src/turns
+[src/wakeups]: https://github.com/akai-ito/ito-core/tree/main/src/wakeups
+[src/wakeups/wakeups.ts]: https://github.com/akai-ito/ito-core/blob/main/src/wakeups/wakeups.ts
+[src/work]: https://github.com/akai-ito/ito-core/tree/main/src/work
+[test/codex-engine.test.ts]: https://github.com/akai-ito/ito-core/blob/main/test/codex-engine.test.ts
+[test/crash.test.ts]: https://github.com/akai-ito/ito-core/blob/main/test/crash.test.ts
+[test/installed.test.ts]: https://github.com/akai-ito/ito-core/blob/main/test/installed.test.ts
+[test/mail-source.test.ts]: https://github.com/akai-ito/ito-core/blob/main/test/mail-source.test.ts
+[test/transcripts.test.ts]: https://github.com/akai-ito/ito-core/blob/main/test/transcripts.test.ts
