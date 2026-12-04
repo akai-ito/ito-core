@@ -85,3 +85,26 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 xfail_strict = true
 filterwarnings = ["error"]
+
+# `uv run datamodel-codegen` turns the protocol into the Pydantic models in src/ito/protocol/models.py.
+# CI runs it again and fails if the committed file differs.
+[tool.datamodel-codegen]
+input = "protocol/openapi.yaml"
+input-file-type = "openapi"
+output = "src/ito/protocol/models.py"
+output-model-type = "pydantic_v2.BaseModel"
+base-class = "ito.protocol.base.ProtocolModel"
+target-python-version = "3.14"
+formatters = ["ruff-format"]
+use-annotated = true
+use-standard-collections = true
+use-union-operator = true
+field-constraints = true
+use-schema-description = true
+use-field-description = true
+disable-timestamp = true
+use-double-quotes = true
+strict-nullable = true
+collapse-root-models = true
+enum-field-as-literal = "all"
+use-title-as-name = true
