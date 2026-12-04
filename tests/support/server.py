@@ -3,7 +3,7 @@
 import asyncio
 import json
 import threading
-from collections.abc import AsyncGenerator, Generator
+from collections.abc import AsyncGenerator, Callable, Generator
 from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 from typing import Any
@@ -16,7 +16,8 @@ from ito.core.config import Config
 from ito.http import auth
 from ito.http.app import create_app
 from ito.store.database import Store
-from support.fakes import FakeClock
+from support.engine import ScriptedEngine
+from support.fakes import FakeClock, SequentialIds
 from support.golden import Transcript, recording_hooks
 
 # Why: fictional tokens, so transcripts carry the same Authorization every run. The phone's is the
@@ -28,10 +29,18 @@ mac_token = "ito_example_mac_token_0000000000000000000000000000000"
 class Running:
     """A server that's up: where it is, its clock and store, and the spec it generates."""
 
-    def __init__(self, url: str, clock: FakeClock, store: Store, spec: dict[str, Any]) -> None:
+    def __init__(
+        self,
+        url: str,
+        clock: FakeClock,
+        store: Store,
+        engine: ScriptedEngine,
+        spec: dict[str, Any],
+    ) -> None:
         self.url = url
         self.clock = clock
         self.store = store
+        self.engine = engine
         self.spec = spec
 
 
@@ -39,7 +48,8 @@ class Running:
 async def running(home: Path, clock: FakeClock) -> AsyncGenerator[Running]:
     config = Config(home=home, name="studio")
     store = Store(config.database, clock)
-    app = create_app(config, clock, store)
+    engine = ScriptedEngine(clock)
+    app = create_app(config, clock, store, engine, SequentialIds())
     settings = uvicorn.Config(
         app, host="127.0.0.1", port=0, log_config=None, timeout_graceful_shutdown=1
     )
@@ -51,7 +61,7 @@ async def running(home: Path, clock: FakeClock) -> AsyncGenerator[Running]:
     await store.write(auth.add, token, "phone")
     await store.write(auth.add, mac_token, "mac")
     try:
-        yield Running(f"http://127.0.0.1:{port}", clock, store, app.openapi())
+        yield Running(f"http://127.0.0.1:{port}", clock, store, engine, app.openapi())
     finally:
         server.should_exit = True
         await serving
@@ -76,6 +86,13 @@ class Following:
             change = await self._arrived.get()
         self._transcript.event(change)
         return change
+
+    async def until(self, done: Callable[[dict[str, Any]], bool]) -> list[dict[str, Any]]:
+        """Take changes, recording each, up to and including the first one `done` accepts."""
+        taken = [await self.next()]
+        while not done(taken[-1]):
+            taken.append(await self.next())
+        return taken
 
 
 class Scenario:
