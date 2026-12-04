@@ -108,7 +108,6 @@ async def record(request: pytest.FixtureRequest, body: dict[str, object]) -> Tra
     return transcript
 
 
-@pytest.mark.guarantees("G11")
 async def test_records_steps_with_versions_as_placeholders(request: pytest.FixtureRequest) -> None:
     """Discovery, recorded.
 
@@ -119,7 +118,6 @@ async def test_records_steps_with_versions_as_placeholders(request: pytest.Fixtu
         "scenario": {
             "title": "Discovery, recorded",
             "summary": "The app asks which protocols the server speaks.",
-            "guarantees": ["G11"],
         },
         "steps": [
             {"at": 0, "app": {"method": "GET", "path": "/.well-known/ito"}},

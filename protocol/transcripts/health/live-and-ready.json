@@ -1,0 +1,46 @@
+{
+  "scenario": {
+    "title": "Alive and ready",
+    "summary": "Liveness needs no token and no database; readiness proves a write gets through the database thread, and says how far behind the event loop has been."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/health/live"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "live"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/health/ready"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "ready"
+        }
+      }
+    }
+  ]
+}

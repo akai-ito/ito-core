@@ -1,0 +1,31 @@
+{
+  "scenario": {
+    "title": "A cursor from another database",
+    "summary": "A cursor past the newest change can't be followed either, and gets a reset."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/changes?after=99"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/event-stream; charset=utf-8"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "kind": "reset",
+        "newest": 0
+      }
+    }
+  ]
+}

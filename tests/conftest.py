@@ -1,6 +1,17 @@
-"""Options and markers every test can use."""
+"""Options, markers and the fixtures scenarios use."""
+
+from collections.abc import AsyncIterator
+from pathlib import Path
 
 import pytest
+from support.fakes import FakeClock
+from support.golden import Spec, Transcript, about, check, transcript_path
+from support.server import Running, Scenario, running
+
+from ito import __version__
+from ito.http.routes import protocol
+
+transcripts = Path(__file__).parents[1] / "protocol" / "transcripts"
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -11,7 +22,20 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     )
 
 
-def pytest_configure(config: pytest.Config) -> None:
-    config.addinivalue_line(
-        "markers", "guarantees(*ids): the protocol guarantees (G1, G2…) a scenario demonstrates"
+@pytest.fixture
+async def ito(tmp_path: Path) -> AsyncIterator[Running]:
+    """Start the real server on a local port, its data in a temporary folder, its clock fake."""
+    async with running(tmp_path / "ito", FakeClock()) as server:
+        yield server
+
+
+@pytest.fixture
+async def scenario(request: pytest.FixtureRequest, ito: Running) -> AsyncIterator[Scenario]:
+    """Record what crosses the wire, then compare it with the committed transcript."""
+    placeholders = {protocol: "{protocol}", __version__: "{version}"}
+    transcript = Transcript(
+        about(request.node, request.function), Spec(ito.spec, "Change"), ito.clock.ms, placeholders
     )
+    yield Scenario(ito, transcript)
+    update = bool(request.config.getoption("--update-transcripts"))
+    check(transcript.recording(), transcript_path(transcripts, request.node), update=update)

@@ -1,0 +1,111 @@
+{
+  "scenario": {
+    "title": "Renaming the lead",
+    "summary": "The app reads the settings with a cursor and follows the changes from it. A new name for Kumo arrives as a put of the settings, and reading again shows it."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/settings"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "settings": {
+            "lead_name": "Kumo",
+            "time_zone": "UTC"
+          },
+          "cursor": 0
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/changes?after=0"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/event-stream; charset=utf-8"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "PUT",
+        "path": "/v1/settings",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "lead_name": "Mira",
+          "time_zone": "Europe/London"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "lead_name": "Mira",
+          "time_zone": "Europe/London"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 1,
+        "at": "2026-12-04T09:00:00Z",
+        "kind": "settings",
+        "op": "put",
+        "key": "settings",
+        "value": {
+          "lead_name": "Mira",
+          "time_zone": "Europe/London"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/settings"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "settings": {
+            "lead_name": "Mira",
+            "time_zone": "Europe/London"
+          },
+          "cursor": 1
+        }
+      }
+    }
+  ]
+}

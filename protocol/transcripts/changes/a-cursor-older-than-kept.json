@@ -1,0 +1,31 @@
+{
+  "scenario": {
+    "title": "A cursor older than the changes kept",
+    "summary": "Changes are kept for 30 days. Following from a cursor before the oldest one kept gets a reset: fetch state again and follow from its cursor."
+  },
+  "steps": [
+    {
+      "at": 2678400000,
+      "app": {
+        "method": "GET",
+        "path": "/v1/changes?after=0"
+      }
+    },
+    {
+      "at": 2678400000,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/event-stream; charset=utf-8"
+        }
+      }
+    },
+    {
+      "at": 2678400000,
+      "event": {
+        "kind": "reset",
+        "newest": 2
+      }
+    }
+  ]
+}

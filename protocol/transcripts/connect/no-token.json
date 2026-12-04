@@ -1,0 +1,31 @@
+{
+  "scenario": {
+    "title": "No token",
+    "summary": "A request without a token is refused, with a problem saying how to get one."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/server"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 401,
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "body": {
+          "type": "about:blank",
+          "title": "This server needs a token.",
+          "status": 401,
+          "detail": "Send Authorization: Bearer <token>; ito token new makes one.",
+          "code": "token_missing"
+        }
+      }
+    }
+  ]
+}
