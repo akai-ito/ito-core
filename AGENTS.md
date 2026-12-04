@@ -8,7 +8,6 @@ request per slice into it; `main` holds the TypeScript server that runs today.
 
 - Before pushing: `uv run ruff check .`, `uv run ruff format --check .`, `uv run pyright`,
   `uv run pytest`.
-- After changing `protocol/`: `uv run datamodel-codegen`. Never edit `src/ito/protocol/models.py`.
 
 ## Git and the public repo
 

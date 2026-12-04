@@ -435,9 +435,8 @@ You need [uv](https://docs.astral.sh/uv/). It installs Python 3.14 and the locke
 
 ```sh
 uv sync                                  # once, and after pulling
-uv run pytest                            # spec checks, models, golden transcripts and the tests
+uv run pytest                            # spec checks, golden transcripts and the tests
 uv run ruff check . && uv run ruff format --check . && uv run pyright
-uv run datamodel-codegen                 # after changing protocol/: regenerate the models
 uv run pytest --update-transcripts       # accept what scenarios recorded, then review the diff
 ```
 

@@ -54,20 +54,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/python
-      - name: Spec checks, models, golden transcripts and the server's tests
+      - name: Spec checks, golden transcripts and the server's tests
         run: uv run --frozen pytest
 
-  models:
-    name: Generated models are current
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/python
-      - name: Generate the models from protocol/ again
-        run: uv run --frozen python -W ignore::UserWarning -m datamodel_code_generator
-      - name: Compare with the committed models
-        run: |
-          if ! git diff --exit-code -- src/ito/protocol/models.py; then
-            echo "::error title=Stale models::Run uv run datamodel-codegen and commit src/ito/protocol/models.py."
-            exit 1
-          fi

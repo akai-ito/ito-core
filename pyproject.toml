@@ -18,7 +18,6 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-  "datamodel-code-generator>=0.108.0",
   "httpx>=0.29.0",
   "jsonschema>=4.26.0",
   "openapi-spec-validator>=0.9.0",
@@ -40,7 +39,7 @@ members = []
 [tool.ruff]
 line-length = 100
 target-version = "py314"
-extend-exclude = ["voice", "src/ito/protocol/models.py"]
+extend-exclude = ["voice"]
 
 [tool.ruff.lint]
 # Every rule is on; each one ignored here says why. A rule that's wrong for one file is ignored for
@@ -81,8 +80,6 @@ convention = "pep257"
 [tool.pyright]
 include = ["src", "tests", "tools"]
 exclude = ["voice", "**/.venv", "**/__pycache__"]
-# Generated from protocol/: its types are checked where they're used, not inside the generated file.
-ignore = ["src/ito/protocol/models.py"]
 extraPaths = ["tests"]
 pythonVersion = "3.14"
 typeCheckingMode = "strict"
@@ -99,28 +96,6 @@ asyncio_default_fixture_loop_scope = "function"
 xfail_strict = true
 filterwarnings = ["error"]
 
-# `uv run datamodel-codegen` turns the protocol into the Pydantic models in src/ito/protocol/models.py.
-# CI runs it again and fails if the committed file differs.
-[tool.datamodel-codegen]
-input = "protocol/openapi.yaml"
-input-file-type = "openapi"
-output = "src/ito/protocol/models.py"
-output-model-type = "pydantic_v2.BaseModel"
-base-class = "ito.protocol.base.ProtocolModel"
-target-python-version = "3.14"
-formatters = ["ruff-format"]
-use-annotated = true
-use-standard-collections = true
-use-union-operator = true
-field-constraints = true
-use-schema-description = true
-use-field-description = true
-disable-timestamp = true
-use-double-quotes = true
-strict-nullable = true
-collapse-root-models = true
-enum-field-as-literal = "all"
-use-title-as-name = true
 
 # jsonschema, referencing and PyYAML leave parts of their hints unknown. The spec checks call them a
 # lot and only read the answers, so "partially unknown" is allowed there and nowhere else.

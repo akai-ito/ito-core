@@ -1,2 +1,1 @@
 protocol/transcripts/*.jsonl linguist-generated=true
-src/ito/protocol/models.py linguist-generated=true
