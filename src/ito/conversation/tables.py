@@ -1,0 +1,62 @@
+from sqlalchemy import Column, ForeignKey, Index, Integer, String, Table
+
+from ito.core.sqltypes import UtcDateTime
+from ito.store.tables import metadata
+
+threads = Table(
+    "threads",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("title", String, nullable=False),
+    Column("state", String, nullable=False),
+    Column("started_at", UtcDateTime, nullable=False),
+    # Why: messages and steps share one order per thread; the writer thread hands positions out.
+    Column("next_position", Integer, nullable=False),
+)
+
+messages = Table(
+    "messages",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("thread", String, ForeignKey("threads.id"), nullable=False),
+    Column("turn", String, nullable=True),
+    Column("role", String, nullable=False),
+    Column("kind", String, nullable=True),
+    Column("text", String, nullable=False),
+    Column("at", UtcDateTime, nullable=False),
+    Column("position", Integer, nullable=False),
+    Column("outcome", String, nullable=True),
+    Index(None, "thread", "position"),
+)
+
+turns = Table(
+    "turns",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("thread", String, ForeignKey("threads.id"), nullable=False),
+    Column("started_by", String, nullable=False),
+    Column("inputs", String, nullable=False),
+    Column("state", String, nullable=False),
+    Column("status", String, nullable=True),
+    Column("outcome", String, nullable=True),
+    Column("error", String, nullable=True),
+    Column("started_at", UtcDateTime, nullable=False),
+    Column("ended_at", UtcDateTime, nullable=True),
+    Index(None, "thread", "state"),
+)
+
+steps = Table(
+    "steps",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("thread", String, ForeignKey("threads.id"), nullable=False),
+    Column("turn", String, ForeignKey("turns.id"), nullable=False),
+    Column("kind", String, nullable=False),
+    Column("title", String, nullable=False),
+    Column("detail", String, nullable=True),
+    Column("facts", String, nullable=False),
+    Column("state", String, nullable=False),
+    Column("position", Integer, nullable=False),
+    Column("at", UtcDateTime, nullable=False),
+    Index(None, "thread", "position"),
+)

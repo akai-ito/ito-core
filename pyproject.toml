@@ -75,6 +75,12 @@ ignore = [
   "S105",    # the tokens in tests are fictional
   "S106",    # ...including where they're passed by name
 ]
+"src/ito/conversation/turns.py" = [
+  "BLE001", # any failure of the engine must end the turn as failed, never crash the lane
+]
+"src/ito/engine/none.py" = [
+  "ARG002", # it implements the engine interface without needing what it's given
+]
 "src/ito/core/problems.py" = [
   "S105", # problem codes named after tokens (token_missing) aren't secrets
 ]

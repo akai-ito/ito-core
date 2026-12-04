@@ -101,7 +101,7 @@
       "at": 0,
       "event": {
         "id": 1,
-        "at": "2026-12-04T09:00:00Z",
+        "at": "2026-12-04T09:00:00.000Z",
         "kind": "settings",
         "op": "put",
         "key": "settings",
@@ -115,7 +115,7 @@
       "at": 0,
       "event": {
         "id": 2,
-        "at": "2026-12-04T09:00:00Z",
+        "at": "2026-12-04T09:00:00.000Z",
         "kind": "settings",
         "op": "put",
         "key": "settings",

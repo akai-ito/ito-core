@@ -11,6 +11,7 @@ class ProblemCode(StrEnum):
     TOKEN_REJECTED = "token_rejected"
     NOT_FOUND = "not_found"
     METHOD_NOT_ALLOWED = "method_not_allowed"
+    CONFLICT = "conflict"
     BAD_REQUEST = "bad_request"
     INVALID = "invalid"
     UNAVAILABLE = "unavailable"
@@ -53,6 +54,11 @@ class RejectedTokenError(ItoError):
 class NotFoundError(ItoError):
     status = 404
     code = ProblemCode.NOT_FOUND
+
+
+class ConflictError(ItoError):
+    status = 409
+    code = ProblemCode.CONFLICT
 
 
 class InvalidError(ItoError):

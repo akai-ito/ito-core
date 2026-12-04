@@ -1,11 +1,10 @@
-from datetime import datetime
 from functools import cache
 from typing import Annotated, Literal
 from zoneinfo import available_timezones
 
 from pydantic import AfterValidator, Field
 
-from ito.core.models import Model
+from ito.core.models import Model, Moment
 
 
 @cache
@@ -47,7 +46,7 @@ class SettingsChange(Model):
     """Your settings changed; `value` is what they are now."""
 
     id: int
-    at: datetime
+    at: Moment
     kind: Literal["settings"] = "settings"
     op: Literal["put"] = "put"
     key: Literal["settings"] = "settings"

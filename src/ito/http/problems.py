@@ -13,6 +13,7 @@ _reasons = {
     400: "The body isn't readable JSON.",
     401: "No token, or one the server didn't accept.",
     404: "Nothing by that name.",
+    409: "That can't happen now: the detail says why.",
     422: "The request didn't match what this operation takes.",
     503: "The server can't do this right now.",
 }
