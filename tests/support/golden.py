@@ -38,7 +38,6 @@ class Recorded(BaseModel):
 class About(Recorded):
     title: str
     summary: str
-    guarantees: tuple[str, ...] = ()
 
 
 class Request(Recorded):
@@ -245,15 +244,13 @@ def check(recording: Recording, path: Path, *, update: bool) -> None:
 
 
 def about(item: pytest.Item, function: Callable[..., object]) -> About:
-    """Read a scenario's title and summary from its docstring, and guarantees from its marker."""
+    """Read a scenario's title and summary from its docstring."""
     lines = (function.__doc__ or "").strip().splitlines()
     if not lines:
         message = f"{item.name} needs a docstring: a title line, then what it shows"
         raise OffSpecError(message)
-    marker = item.get_closest_marker("guarantees")
-    guarantees = tuple(cast("tuple[str, ...]", marker.args)) if marker else ()
     summary = " ".join(line.strip() for line in lines[1:] if line.strip())
-    return About(title=lines[0].strip().rstrip("."), summary=summary, guarantees=guarantees)
+    return About(title=lines[0].strip().rstrip("."), summary=summary)
 
 
 def transcript_path(root: Path, item: pytest.Item) -> Path:
@@ -263,32 +260,53 @@ def transcript_path(root: Path, item: pytest.Item) -> Path:
     return root / domain / f"{name}.json"
 
 
-def kept(headers: httpx.Headers) -> dict[str, str]:
-    return {name: headers[name] for name in kept_headers if name in headers}
+def kept(headers: httpx.Headers, usual: Mapping[str, str]) -> dict[str, str]:
+    """Pick the headers worth recording.
+
+    Those the protocol gives meaning to, unless they're the usual ones every request carries (the
+    scenario's own token), which would only be noise.
+    """
+    return {
+        name: headers[name]
+        for name in kept_headers
+        if name in headers and usual.get(name) != headers[name]
+    }
 
 
 def json_body(content: bytes, content_type: str) -> object:
     if not content:
         return None
-    if content_type.startswith("application/json"):
+    media = content_type.split(";", 1)[0].strip()
+    if media == "application/json" or media.endswith("+json"):
         return json.loads(content)
     message = f"a body of {content_type or 'no type'} can't be recorded yet"
     raise OffSpecError(message)
 
 
 def recording_hooks(
-    transcript: Transcript,
+    transcript: Transcript, usual: Mapping[str, str] | None = None
 ) -> dict[str, list[Callable[[Any], Awaitable[None]]]]:
     """Make event hooks that record each request an httpx client sends and each answer it gets."""
+    usual = usual or {}
 
     async def on_request(request: httpx.Request) -> None:
         body = json_body(request.content, request.headers.get("Content-Type", ""))
-        transcript.app(request.method, request.url.raw_path.decode(), kept(request.headers), body)
+        transcript.app(
+            request.method, request.url.raw_path.decode(), kept(request.headers, usual), body
+        )
 
     async def on_response(response: httpx.Response) -> None:
+        content_type = response.headers.get("Content-Type", "")
+        if content_type.startswith("text/event-stream") and response.status_code == 200:
+            # A stream never ends: its answer is recorded here, its events as the test takes them.
+            transcript.server(response.status_code, kept(response.headers, usual))
+            return
         await response.aread()
-        body = json_body(response.content, response.headers.get("Content-Type", ""))
-        transcript.server(response.status_code, kept(response.headers), body)
+        transcript.server(
+            response.status_code,
+            kept(response.headers, usual),
+            json_body(response.content, content_type),
+        )
 
     return {"request": [on_request], "response": [on_response]}
 

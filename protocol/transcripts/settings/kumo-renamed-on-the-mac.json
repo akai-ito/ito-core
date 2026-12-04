@@ -1,0 +1,89 @@
+{
+  "scenario": {
+    "title": "Kumo renamed on the Mac",
+    "summary": "The phone reads the settings and follows the changes from their cursor. Kumo is renamed on the Mac, and the phone hears the new name without asking."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/settings"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "settings": {
+            "lead_name": "Kumo",
+            "time_zone": "UTC"
+          },
+          "cursor": 0
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/changes?after=0"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/event-stream; charset=utf-8"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "PUT",
+        "path": "/v1/settings",
+        "headers": {
+          "Authorization": "Bearer ito_example_mac_token_0000000000000000000000000000000",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "lead_name": "Mira",
+          "time_zone": "Europe/London"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "lead_name": "Mira",
+          "time_zone": "Europe/London"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 1,
+        "at": "2026-12-04T09:00:00Z",
+        "kind": "settings",
+        "op": "put",
+        "key": "settings",
+        "value": {
+          "lead_name": "Mira",
+          "time_zone": "Europe/London"
+        }
+      }
+    }
+  ]
+}

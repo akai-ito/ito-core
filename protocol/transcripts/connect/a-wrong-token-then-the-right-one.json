@@ -1,0 +1,55 @@
+{
+  "scenario": {
+    "title": "A wrong token, then the right one",
+    "summary": "A mistyped token is refused; the right one is let in and learns what the server is."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/server",
+        "headers": {
+          "Authorization": "Bearer ito_example_mistyped_token_000000000000000"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 401,
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "body": {
+          "type": "about:blank",
+          "title": "The server didn't accept this token.",
+          "status": 401,
+          "detail": "Use the token ito token new printed.",
+          "code": "token_rejected"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/server"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "name": "studio",
+          "version": "{version}",
+          "protocol": "{protocol}"
+        }
+      }
+    }
+  ]
+}

@@ -8,6 +8,9 @@ request per slice into it; `main` holds the TypeScript server that runs today.
 
 - Before pushing: `uv run ruff check .`, `uv run ruff format --check .`, `uv run pyright`,
   `uv run pytest`.
+- After changing a route or a model the app sees: `uv run tools/spec.py`, and commit
+  `protocol/openapi.json`. After changing a table: `uv run tools/migration.py "what changed"`,
+  then read the migration it wrote.
 
 ## Git and the public repo
 
@@ -27,11 +30,19 @@ request per slice into it; `main` holds the TypeScript server that runs today.
 
 ## Code
 
+- Code is grouped by domain (`settings/`, later `conversation/`, `mail/`…): each has `routes.py`,
+  `models.py`, `tables.py` and its logic. Shared pieces are in `core/`, `store/` and `http/`.
 - Services are classes that get their dependencies in `__init__`; data is frozen, strict Pydantic;
-  failures raise; asyncio with `TaskGroup`, and a deadline on every wait for another process or the
-  network.
+  failures raise an `ItoError`, answered as Problem Details; asyncio with `TaskGroup`, and a
+  deadline on every wait for another process or the network.
+- A write is a plain function `def f(tx, ...)` run by `await store.write(f, ...)` on the writer
+  thread; what the app should hear is recorded with `tx.change(...)` in the same transaction. Reads
+  are `await store.read(f, ...)`. SQL is SQLAlchemy Core.
 - No `Any` in signatures, no `# noqa` or `# type: ignore`: ignore a rule for a file in
   `pyproject.toml`, with a reason.
+- Comments give reasons or aren't there: in `src/`, every comment starts with `# Why:`, and
+  docstrings appear only on protocol models and enums, routes and CLI commands, where they become
+  the spec's descriptions or `--help`. Keep those short. `tests/test_comments.py` enforces it.
 - Tests go through real boundaries (HTTP, fake servers, a scripted Codex), never mocks of internals.
 - Disabled, not degraded: when something can't work, show it and stop. Never fall back to a worse
   answer, and never swallow an error.

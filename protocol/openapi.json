@@ -1,0 +1,569 @@
+{
+  "openapi": "3.2.0",
+  "info": {
+    "title": "Ito",
+    "summary": "Commands in, one resumable stream of changes out.",
+    "version": "0.21.0"
+  },
+  "paths": {
+    "/.well-known/ito": {
+      "get": {
+        "tags": [
+          "connect"
+        ],
+        "summary": "Discover",
+        "description": "Say which protocol versions this server speaks.\n\nOpen to anyone, so an app can tell, before sending its token, whether it or the server needs\nupdating.",
+        "operationId": "discover__well_known_ito_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Discovery"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/server": {
+      "get": {
+        "tags": [
+          "connect"
+        ],
+        "summary": "Server",
+        "description": "Say what this server is: its name, Ito's version and the protocol it speaks.",
+        "operationId": "server_v1_server_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerInfo"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/health/live": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Live",
+        "description": "Answer if the server is running and its event loop responds.\n\nNeeds no token and no database.",
+        "operationId": "live_v1_health_live_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Live"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/health/ready": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Ready",
+        "description": "Answer if the server can do its work.\n\nA write through the database thread must come back within two seconds.",
+        "operationId": "ready_v1_health_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ready"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server can't do this right now.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/settings": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Get Settings",
+        "description": "Your settings, and the cursor to follow their changes from.",
+        "operationId": "get_settings_v1_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Put Settings",
+        "description": "Replace your settings. Everyone following the change feed hears the new ones.",
+        "operationId": "put_settings_v1_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Settings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/changes": {
+      "get": {
+        "tags": [
+          "changes"
+        ],
+        "summary": "Follow",
+        "description": "Every change after `after`, oldest first, then each new one as it's committed.\n\nEach server-sent event's data is one change: `put` (the item's new value), `delete` or\n`append`. A `reset` instead means the cursor can't be followed: fetch state again. A comment\nline is sent after 15 quiet seconds, so the connection is known to be alive.",
+        "operationId": "follow_v1_changes_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The cursor from your last read or change.",
+              "title": "After"
+            },
+            "description": "The cursor from your last read or change."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/event-stream": {
+                "itemSchema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "string",
+                      "contentMediaType": "application/json",
+                      "contentSchema": {
+                        "$ref": "#/components/schemas/Change"
+                      }
+                    },
+                    "event": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "retry": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Change": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SettingsChange"
+          },
+          {
+            "$ref": "#/components/schemas/Reset"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": {
+            "reset": "#/components/schemas/Reset",
+            "settings": "#/components/schemas/SettingsChange"
+          }
+        }
+      },
+      "Discovery": {
+        "properties": {
+          "product": {
+            "type": "string",
+            "const": "ito",
+            "title": "Product",
+            "default": "ito"
+          },
+          "protocol": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Protocol"
+          }
+        },
+        "type": "object",
+        "required": [
+          "protocol"
+        ],
+        "title": "Discovery"
+      },
+      "Live": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "live",
+            "title": "Status",
+            "default": "live"
+          }
+        },
+        "type": "object",
+        "title": "Live"
+      },
+      "Problem": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "default": "about:blank"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "integer",
+            "title": "Status"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "code": {
+            "$ref": "#/components/schemas/ProblemCode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "status",
+          "code"
+        ],
+        "title": "Problem",
+        "description": "What went wrong, as `application/problem+json` (RFC 9457)."
+      },
+      "ProblemCode": {
+        "type": "string",
+        "enum": [
+          "token_missing",
+          "token_rejected",
+          "not_found",
+          "method_not_allowed",
+          "bad_request",
+          "invalid",
+          "unavailable",
+          "internal"
+        ],
+        "title": "ProblemCode",
+        "description": "What went wrong, for the app to switch on. Apps must accept codes they don't know yet."
+      },
+      "Ready": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ready",
+            "title": "Status",
+            "default": "ready"
+          }
+        },
+        "type": "object",
+        "title": "Ready"
+      },
+      "Reset": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "reset",
+            "title": "Kind",
+            "default": "reset"
+          },
+          "newest": {
+            "type": "integer",
+            "title": "Newest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "newest"
+        ],
+        "title": "Reset",
+        "description": "Your cursor can't be followed: fetch state again.\n\nIt's older than the changes kept, or from another database. Follow the changes again from the\ncursor that comes with fresh state."
+      },
+      "ServerInfo": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "protocol": {
+            "type": "string",
+            "title": "Protocol"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "protocol"
+        ],
+        "title": "ServerInfo"
+      },
+      "Settings": {
+        "properties": {
+          "lead_name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Lead Name",
+            "default": "Kumo",
+            "examples": [
+              "Kumo"
+            ]
+          },
+          "time_zone": {
+            "$ref": "#/components/schemas/TimeZoneName",
+            "default": "UTC"
+          }
+        },
+        "type": "object",
+        "title": "Settings",
+        "description": "What you've told Ito: the name its lead goes by, and the time zone you live in."
+      },
+      "SettingsChange": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "kind": {
+            "type": "string",
+            "const": "settings",
+            "title": "Kind",
+            "default": "settings"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "const": "settings",
+            "title": "Key",
+            "default": "settings"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Settings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "value"
+        ],
+        "title": "SettingsChange",
+        "description": "Your settings changed; `value` is what they are now."
+      },
+      "SettingsRead": {
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/Settings"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor",
+            "description": "Resume the change feed from here."
+          }
+        },
+        "type": "object",
+        "required": [
+          "settings",
+          "cursor"
+        ],
+        "title": "SettingsRead"
+      },
+      "TimeZoneName": {
+        "type": "string",
+        "format": "iana-time-zone",
+        "description": "An IANA time zone name.",
+        "examples": [
+          "Europe/London",
+          "Asia/Kolkata"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "description": "The token `ito token new` printed.",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

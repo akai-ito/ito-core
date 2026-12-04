@@ -7,7 +7,16 @@ requires-python = ">=3.14,<3.15"
 license = "PolyForm-Noncommercial-1.0.0 OR PolyForm-Small-Business-1.0.0"
 license-files = ["LICENSE.md", "LICENSES/*.md"]
 authors = [{ name = "Divy Bramhecha" }]
-dependencies = ["pydantic>=2.14.4", "typer>=0.29.3"]
+dependencies = [
+    "alembic>=1.16",
+    "fastapi>=0.165.1",
+    "jinja2>=3.1",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.10",
+    "sqlalchemy>=2.0.40",
+    "typer>=0.29.3",
+    "uvicorn[standard]>=0.38",
+]
 
 [project.scripts]
 ito = "ito.cli:main"
@@ -19,11 +28,14 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
   "httpx>=0.29.0",
+  "httpx-sse>=0.4",
   "jsonschema>=4.26.0",
+  "openapi-spec-validator>=0.9.0",
   "pyright>=1.1.414",
   "pytest>=9.2.0",
   "pytest-asyncio>=1.5.0",
   "ruff>=0.17.6",
+  "schemathesis>=4",
 ]
 
 [tool.uv]
@@ -48,23 +60,31 @@ ignore = [
   "D1",     # a docstring on every module and function is noise; comments say why where it isn't obvious
   "D203",   # conflicts with D211 (no blank line before a class docstring), which we keep
   "D213",   # conflicts with D212 (summary on the first line), which we keep
-  "TC003",  # moving standard-library imports used only in hints behind TYPE_CHECKING saves nothing
+  "EM101",  # a problem's title is data for its response, not just a traceback message...
+  "EM102",  # ...so it's written where the problem is raised
+  "TC",     # FastAPI and Pydantic read type hints while running, so their imports must be real
+  "TRY003", # same: an ItoError carries its title and detail, there's no class per message
   "TD",     # the format of TODO comments; FIX (no TODO left in code at all) stays on
 ]
-
-[tool.ruff.lint.flake8-type-checking]
-# Pydantic reads a model's annotations when the program runs, so their imports must stay real.
-runtime-evaluated-base-classes = ["pydantic.BaseModel", "ito.protocol.base.ProtocolModel"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = [
   "INP001",  # tests are collected by pytest's importlib mode, not imported as a package
   "PLR2004", # a test compares against the literal it expects
   "S101",    # assert is how pytest checks
-  "TC",      # import placement for type hints only matters for the server's start-up time
+  "S105",    # the tokens in tests are fictional
+  "S106",    # ...including where they're passed by name
+]
+"src/ito/core/problems.py" = [
+  "S105", # problem codes named after tokens (token_missing) aren't secrets
+]
+"tests/support/server.py" = [
+  "ASYNC110", # uvicorn only says it has started with a flag, so it's polled
 ]
 "tools/**" = [
   "INP001", # scripts run by path, not imported as a package
+  "S603",   # developer scripts run fixed commands (ruff) with paths they made themselves
+  "S607",   # ...found on PATH, as uv run puts them there
   "T201",   # print is how a script talks
 ]
 
@@ -88,11 +108,26 @@ addopts = ["--import-mode=importlib", "-ra", "--strict-config", "--strict-marker
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 xfail_strict = true
-filterwarnings = ["error"]
+filterwarnings = [
+  "error",
+  # FastAPI's optional telemetry imports a deprecated OpenTelemetry module when Schemathesis's
+  # OpenTelemetry is installed; not ours to fix.
+  "ignore:The opentelemetry._logs module is deprecated:DeprecationWarning",
+]
 
 
-# jsonschema and referencing leave parts of their hints unknown. The recorder calls them a lot and
-# only reads the answers, so "partially unknown" is allowed there and nowhere else.
+# jsonschema, referencing and Schemathesis leave parts of their hints unknown. The recorder and the
+# fuzz test call them a lot and only read the answers, so "partially unknown" is allowed there.
+[[tool.pyright.executionEnvironments]]
+root = "tests/protocol"
+extraPaths = ["tests"]
+reportUnknownMemberType = "none"
+reportUnknownArgumentType = "none"
+reportUnknownVariableType = "none"
+reportUnknownParameterType = "none"
+reportMissingTypeArgument = "none"
+reportUntypedFunctionDecorator = "none"
+
 [[tool.pyright.executionEnvironments]]
 root = "tests/support"
 extraPaths = ["tests"]

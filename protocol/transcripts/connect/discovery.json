@@ -1,0 +1,30 @@
+{
+  "scenario": {
+    "title": "Discovery",
+    "summary": "Before it sends a token, an app asks which protocol versions the server speaks."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/.well-known/ito"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "product": "ito",
+          "protocol": [
+            "{protocol}"
+          ]
+        }
+      }
+    }
+  ]
+}

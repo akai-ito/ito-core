@@ -1,0 +1,38 @@
+{
+  "scenario": {
+    "title": "An unknown time zone",
+    "summary": "A time zone that isn't a real zone name is refused, saying which field and why."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "PUT",
+        "path": "/v1/settings",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "lead_name": "Kumo",
+          "time_zone": "Mars/Olympus"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 422,
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "body": {
+          "type": "about:blank",
+          "title": "The request isn't valid.",
+          "status": 422,
+          "detail": "time_zone: Value error, Mars/Olympus isn't a time zone name, such as Europe/London",
+          "code": "invalid"
+        }
+      }
+    }
+  ]
+}

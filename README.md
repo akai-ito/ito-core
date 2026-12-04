@@ -435,9 +435,12 @@ You need [uv](https://docs.astral.sh/uv/). It installs Python 3.14 and the locke
 
 ```sh
 uv sync                                  # once, and after pulling
-uv run pytest                            # golden transcripts and the tests
+uv run pytest                            # scenarios, transcripts, spec, Schemathesis, tests
 uv run ruff check . && uv run ruff format --check . && uv run pyright
 uv run pytest --update-transcripts       # accept what scenarios recorded, then review the diff
+uv run tools/spec.py                     # regenerate protocol/openapi.json after an API change
+uv run tools/migration.py "what changed" # write the next migration after a table change
+uv run ito token new && uv run ito serve # a token for an app, then the server (ITO_HOME, ITO_PORT)
 ```
 
 Scenarios record what crosses the wire as pretty JSON, checked against the spec the server
