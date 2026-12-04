@@ -4,6 +4,11 @@
 
 [![CI](https://github.com/akai-ito/ito-core/actions/workflows/ci.yml/badge.svg)](https://github.com/akai-ito/ito-core/actions/workflows/ci.yml)
 
+> [!NOTE]
+> This branch is rebuilding the server in Python, a slice at a time, and the rest of this README
+> still describes the TypeScript server on `main`, which is what runs today. Each slice's design is
+> explained in [docs/architecture](docs/architecture/); [Tests](#tests) says how to work on it.
+
 Life is scattered across mail, calendars, places and your own head, and it needs following up
 long after any one conversation ends. Ito is an agent that lives with it. Kumo, the agent, reads
 your mail as it arrives, keeps your calendar and plans, remembers what you tell it in a git
@@ -426,14 +431,18 @@ each phone makes, so Apple only ever carries ciphertext.
 
 ## Tests
 
+You need [uv](https://docs.astral.sh/uv/). It installs Python 3.14 and the locked dependencies.
+
 ```sh
-npm test                    # every transcript through the server, a crash, Codex against a mock
-npm run check:transcripts   # every transcript against the spec
-npm run typecheck && npm run lint && npm run format:check
+uv sync                                  # once, and after pulling
+uv run pytest                            # spec checks, models, golden transcripts and the tests
+uv run ruff check . && uv run ruff format --check . && uv run pyright
+uv run datamodel-codegen                 # after changing protocol/: regenerate the models
+uv run pytest --update-transcripts       # accept what scenarios recorded, then review the diff
 ```
 
-The Codex tests run the agent's commands in Codex's sandbox, which on Linux needs unprivileged user
-namespaces; CI turns them on.
+Scenarios record what crosses the wire into `protocol/transcripts/` as pretty JSON and fail when it
+changes; [the foundation guide](docs/architecture/00-foundation.md#golden-transcripts) explains how.
 
 ## Licence
 
