@@ -14,7 +14,6 @@ import difflib
 import json
 import re
 from collections.abc import Awaitable, Callable, Mapping
-from functools import cache
 from pathlib import Path
 from typing import Any, cast
 
@@ -22,13 +21,14 @@ import httpx
 import pytest
 from jsonschema import Draft202012Validator, FormatChecker, ValidationError
 from pydantic import BaseModel, ConfigDict
-
-from support.spec import Json, base, pointer, registry, spec
+from referencing import Registry, Resource
+from referencing.jsonschema import DRAFT202012
 
 # Headers the protocol gives meaning to; everything else (dates, lengths, servers) is left out.
 kept_headers = ("Authorization", "Content-Type", "Ito-Protocol", "Last-Event-ID", "Retry-After")
 
 type Clock = Callable[[], int]
+type Json = dict[str, Any]
 
 
 class Recorded(BaseModel):
@@ -73,50 +73,67 @@ class OffSpecError(AssertionError):
     """Something crossed the wire that the spec doesn't allow."""
 
 
-@cache
-def routes() -> tuple[tuple[re.Pattern[str], str], ...]:
-    """Match each path in the spec, the most literal first, so /v0/x/new beats /v0/x/{id}."""
-    templates = sorted(spec()["paths"], key=lambda path: -len(re.sub(r"{\w+}", "", path)))
-    return tuple(
-        (re.compile("^" + re.sub(r"\\{\w+\\}", "[^/]+", re.escape(path)) + "$"), path)
-        for path in templates
-    )
+class Spec:
+    """An OpenAPI document to check steps against: in scenarios, the one the server generates.
+
+    Requests and answers are checked against their operation's schemas, and events against the
+    schema the document names for them. References resolve inside the document itself.
+    """
+
+    _uri = "https://ito.test/openapi.json"
+
+    def __init__(self, document: Json, event: str = "Event") -> None:
+        self._document = document
+        self._event = event
+        resource: Resource[Any] = DRAFT202012.create_resource(document)
+        self._registry = Registry[Any]().with_resource(self._uri, resource)
+        # The most literal path first, so /v0/x/new matches before /v0/x/{id}.
+        paths = sorted(document.get("paths", {}), key=lambda path: -len(re.sub(r"{\w+}", "", path)))
+        self._routes = [
+            (re.compile("^" + re.sub(r"\\{\w+\\}", "[^/]+", re.escape(path)) + "$"), path)
+            for path in paths
+        ]
+
+    def operation(self, method: str, path: str) -> tuple[str, Json]:
+        bare = path.split("?", 1)[0]
+        for pattern, template in self._routes:
+            item = cast("Json", self._document["paths"][template])
+            if pattern.match(bare) and method.lower() in item:
+                return template, cast("Json", item[method.lower()])
+        message = f"{method} {bare} isn't an operation in the spec"
+        raise OffSpecError(message)
+
+    def body_schema(
+        self, where: tuple[str, ...], holder: Json, kind: str
+    ) -> tuple[str, ...] | None:
+        """Find the schema of a request or response body, following one $ref into components."""
+        if "$ref" in holder:
+            name = cast("str", holder["$ref"]).rsplit("/", 1)[1]
+            where, holder = ("components", kind, name), self._document["components"][kind][name]
+        content = cast("Json", holder.get("content", {}))
+        media = "application/json" if "application/json" in content else next(iter(content), None)
+        if media is None or "schema" not in content[media]:
+            return None
+        return (*where, "content", media, "schema")
+
+    def validate(self, at: tuple[str, ...], value: object, what: str) -> None:
+        reference = {"$ref": f"{self._uri}#/{pointer(*at)}"}
+        checker = FormatChecker()
+        validator = Draft202012Validator(reference, registry=self._registry, format_checker=checker)
+        try:
+            validator.validate(value)
+        except ValidationError as error:
+            path = "/".join(str(part) for part in error.absolute_path) or "the body"
+            message = f"{what}: at {path}, {error.message}"
+            raise OffSpecError(message) from None
+
+    def validate_event(self, event: Json, what: str) -> None:
+        self.validate(("components", "schemas", self._event), event, what)
 
 
-def operation_for(method: str, path: str) -> tuple[str, Json]:
-    bare = path.split("?", 1)[0]
-    for pattern, template in routes():
-        item = cast("Json", spec()["paths"][template])
-        if pattern.match(bare) and method.lower() in item:
-            return template, cast("Json", item[method.lower()])
-    message = f"{method} {bare} isn't an operation in the spec"
-    raise OffSpecError(message)
-
-
-def schema_at(where: tuple[str, ...], holder: Json, kind: str) -> tuple[str, ...] | None:
-    """Find the schema of a request or response body, following one $ref into components."""
-    if "$ref" in holder:
-        name = cast("str", holder["$ref"]).rsplit("/", 1)[1]
-        where, holder = ("components", kind, name), spec()["components"][kind][name]
-    content = cast("Json", holder.get("content", {}))
-    media = "application/json" if "application/json" in content else next(iter(content), None)
-    if media is None or "schema" not in content[media]:
-        return None
-    return (*where, "content", media, "schema")
-
-
-def validate(at: tuple[str, ...] | str, value: object, what: str) -> None:
-    reference = f"{base}openapi.yaml#/{pointer(*at)}" if isinstance(at, tuple) else base + at
-    checker = FormatChecker()
-    validator = Draft202012Validator(
-        {"$ref": reference}, registry=registry(), format_checker=checker
-    )
-    try:
-        validator.validate(value)
-    except ValidationError as error:
-        path = "/".join(str(part) for part in error.absolute_path) or "the body"
-        message = f"{what}: at {path}, {error.message}"
-        raise OffSpecError(message) from None
+def pointer(*parts: str) -> str:
+    """Point at a place in the document, escaping ~ and / in its parts."""
+    return "/".join(part.replace("~", "~0").replace("/", "~1") for part in parts)
 
 
 def with_placeholders(value: object, placeholders: Mapping[str, str]) -> object:
@@ -134,8 +151,11 @@ def with_placeholders(value: object, placeholders: Mapping[str, str]) -> object:
 class Transcript:
     """A scenario being recorded: steps in the order they happened, each checked as it's added."""
 
-    def __init__(self, about: About, clock: Clock, placeholders: Mapping[str, str]) -> None:
+    def __init__(
+        self, about: About, spec: Spec, clock: Clock, placeholders: Mapping[str, str]
+    ) -> None:
         self._about = about
+        self._spec = spec
         self._clock = clock
         self._placeholders = placeholders
         self._start = clock()
@@ -147,18 +167,18 @@ class Transcript:
 
     def given(self, event: Json) -> None:
         """Record an event already in the log before the scenario starts."""
-        validate("events.schema.json", event, f"given {event.get('type')}")
+        self._spec.validate_event(event, f"given {event.get('type')}")
         self._steps.append(Step(at=self._at(), given=event))
 
     def app(
         self, method: str, path: str, headers: dict[str, str] | None = None, body: object = None
     ) -> None:
-        template, operation = operation_for(method, path)
+        template, operation = self._spec.operation(method, path)
         where = ("paths", template, method.lower(), "requestBody")
         holder = cast("Json | None", operation.get("requestBody"))
-        at = None if holder is None else schema_at(where, holder, "requestBodies")
+        at = None if holder is None else self._spec.body_schema(where, holder, "requestBodies")
         if at is not None and body is not None:
-            validate(at, body, f"{method} {path} request")
+            self._spec.validate(at, body, f"{method} {path} request")
         self._asked = (template, method.lower(), operation)
         request = Request(method=method, path=path, headers=headers or None, body=body)
         self._steps.append(Step(at=self._at(), app=request))
@@ -176,14 +196,15 @@ class Transcript:
         if holder is None:
             message = f"{what}, which the spec doesn't list"
             raise OffSpecError(message)
-        at = schema_at(("paths", template, method, "responses", str(status)), holder, "responses")
+        where = ("paths", template, method, "responses", str(status))
+        at = self._spec.body_schema(where, holder, "responses")
         if at is not None and body is not None:
-            validate(at, body, what)
+            self._spec.validate(at, body, what)
         response = Response(status=status, headers=headers or None, body=body)
         self._steps.append(Step(at=self._at(), server=response))
 
     def event(self, event: Json) -> None:
-        validate("events.schema.json", event, f"event {event.get('type')}")
+        self._spec.validate_event(event, f"event {event.get('type')}")
         self._steps.append(Step(at=self._at(), event=event))
 
     def recording(self) -> Recording:
@@ -276,6 +297,7 @@ __all__ = [
     "About",
     "OffSpecError",
     "Recording",
+    "Spec",
     "Transcript",
     "about",
     "check",

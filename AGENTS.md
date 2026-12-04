@@ -20,10 +20,9 @@ request per slice into it; `main` holds the TypeScript server that runs today.
 
 ## Protocol and transcripts
 
-- Change `protocol/` first. A change to what the app sees is agreed with Divy and listed in the pull
-  request.
-- Read the spec with `support.spec` (YAML 1.2), never `yaml.safe_load`, which turns `on` and `off`
-  into booleans.
+- The API is defined in code: FastAPI routes and Pydantic models are the source, and the OpenAPI
+  document is generated from them. A change to what the app sees is agreed with Divy and listed in
+  the pull request.
 - Never run `--update-transcripts` to make a test pass. Say which transcripts changed and why.
 
 ## Code

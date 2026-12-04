@@ -435,13 +435,13 @@ You need [uv](https://docs.astral.sh/uv/). It installs Python 3.14 and the locke
 
 ```sh
 uv sync                                  # once, and after pulling
-uv run pytest                            # spec checks, golden transcripts and the tests
+uv run pytest                            # golden transcripts and the tests
 uv run ruff check . && uv run ruff format --check . && uv run pyright
 uv run pytest --update-transcripts       # accept what scenarios recorded, then review the diff
 ```
 
-Scenarios record what crosses the wire into `protocol/transcripts/` as pretty JSON, checked against
-the spec, and fail when it changes.
+Scenarios record what crosses the wire as pretty JSON, checked against the spec the server
+generates, and fail when it changes.
 
 ## Licence
 

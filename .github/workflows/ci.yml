@@ -54,6 +54,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/python
-      - name: Spec checks, golden transcripts and the server's tests
+      - name: Golden transcripts and the server's tests
         run: uv run --frozen pytest
 

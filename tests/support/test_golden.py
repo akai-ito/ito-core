@@ -1,7 +1,7 @@
 """The golden-transcript recorder, tried on a tiny stand-in server.
 
-There's no Ito server yet, so a hand-written ASGI app answers discovery the way the spec says, or
-breaks it on request, and the transcripts go to a temporary folder rather than protocol/.
+There's no Ito server yet, so a hand-written ASGI app answers discovery the way a tiny stand-in spec
+says, or breaks it on request, and the transcripts go to a temporary folder rather than protocol/.
 """
 
 import json
@@ -14,6 +14,7 @@ import pytest
 
 from support.golden import (
     OffSpecError,
+    Spec,
     Transcript,
     about,
     check,
@@ -25,6 +26,46 @@ from support.golden import (
 type Scope = MutableMapping[str, Any]
 type Receive = Callable[[], Awaitable[MutableMapping[str, Any]]]
 type Send = Callable[[MutableMapping[str, Any]], Awaitable[None]]
+
+spec = Spec(
+    {
+        "openapi": "3.1.0",
+        "info": {"title": "A stand-in for Ito", "version": "0"},
+        "paths": {
+            "/.well-known/ito": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "The protocols spoken",
+                            "content": {
+                                "application/json": {
+                                    "schema": {"$ref": "#/components/schemas/Discovery"}
+                                }
+                            },
+                        }
+                    }
+                }
+            }
+        },
+        "components": {
+            "schemas": {
+                "Discovery": {
+                    "type": "object",
+                    "required": ["product", "protocol"],
+                    "properties": {
+                        "product": {"const": "ito"},
+                        "protocol": {"type": "array", "items": {"type": "string"}},
+                    },
+                },
+                "Event": {
+                    "type": "object",
+                    "required": ["type", "id"],
+                    "properties": {"type": {"type": "string"}, "id": {"type": "string"}},
+                },
+            }
+        },
+    }
+)
 
 
 class FakeClock:
@@ -57,7 +98,7 @@ def discovery(
 async def record(request: pytest.FixtureRequest, body: dict[str, object]) -> Transcript:
     clock = FakeClock()
     placeholders = {"0.21": "{protocol}", "0.21.0": "{version}"}
-    transcript = Transcript(about(request.node, request.function), clock, placeholders)
+    transcript = Transcript(about(request.node, request.function), spec, clock, placeholders)
     transport = httpx.ASGITransport(app=discovery(body, clock))
     hooks = recording_hooks(transcript)
     async with httpx.AsyncClient(
@@ -138,6 +179,14 @@ async def test_an_answer_off_the_spec_fails(request: pytest.FixtureRequest) -> N
 
 def test_a_path_not_in_the_spec_fails(request: pytest.FixtureRequest) -> None:
     """A path that isn't in the spec."""
-    transcript = Transcript(about(request.node, request.function), FakeClock(), {})
+    transcript = Transcript(about(request.node, request.function), spec, FakeClock(), {})
     with pytest.raises(OffSpecError, match="isn't an operation"):
         transcript.app("GET", "/v0/nowhere")
+
+
+def test_an_event_off_the_spec_fails(request: pytest.FixtureRequest) -> None:
+    """An event the spec doesn't allow."""
+    transcript = Transcript(about(request.node, request.function), spec, FakeClock(), {})
+    transcript.event({"type": "hello", "id": "c1"})
+    with pytest.raises(OffSpecError, match="id"):
+        transcript.event({"type": "hello"})

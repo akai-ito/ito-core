@@ -20,10 +20,7 @@ build-backend = "uv_build"
 dev = [
   "httpx>=0.29.0",
   "jsonschema>=4.26.0",
-  "openapi-spec-validator>=0.9.0",
   "pyright>=1.1.414",
-  "pyyaml>=6.0.3",
-  "types-pyyaml>=6.0.12",
   "pytest>=9.2.0",
   "pytest-asyncio>=1.5.0",
   "ruff>=0.17.6",
@@ -66,9 +63,6 @@ runtime-evaluated-base-classes = ["pydantic.BaseModel", "ito.protocol.base.Proto
   "S101",    # assert is how pytest checks
   "TC",      # import placement for type hints only matters for the server's start-up time
 ]
-"tests/support/spec.py" = [
-  "S506", # Yaml12Loader is a SafeLoader with YAML 1.2's booleans, which the rule can't see
-]
 "tools/**" = [
   "INP001", # scripts run by path, not imported as a package
   "T201",   # print is how a script talks
@@ -97,15 +91,8 @@ xfail_strict = true
 filterwarnings = ["error"]
 
 
-# jsonschema, referencing and PyYAML leave parts of their hints unknown. The spec checks call them a
-# lot and only read the answers, so "partially unknown" is allowed there and nowhere else.
-[[tool.pyright.executionEnvironments]]
-root = "tests/protocol"
-extraPaths = ["tests"]
-reportUnknownMemberType = "none"
-reportUnknownArgumentType = "none"
-reportUnknownVariableType = "none"
-
+# jsonschema and referencing leave parts of their hints unknown. The recorder calls them a lot and
+# only reads the answers, so "partially unknown" is allowed there and nowhere else.
 [[tool.pyright.executionEnvironments]]
 root = "tests/support"
 extraPaths = ["tests"]
