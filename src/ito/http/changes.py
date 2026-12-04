@@ -1,0 +1,76 @@
+"""GET /v1/changes: the live stream of everything that changes, resumable from a cursor."""
+
+from collections.abc import AsyncIterator
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Query
+from fastapi.sse import EventSourceResponse
+from pydantic import Field, TypeAdapter
+
+from ito.core.models import Model
+from ito.http.auth import Authorized
+from ito.http.deps import StoreDep
+from ito.http.problems import problems
+from ito.settings.models import SettingsChange
+from ito.store import changes
+
+router = APIRouter(tags=["changes"])
+
+page = 500
+
+
+class Reset(Model):
+    """Your cursor can't be followed: fetch state again.
+
+    It's older than the changes kept, or from another database. Follow the changes again from the
+    cursor that comes with fresh state.
+    """
+
+    kind: Literal["reset"] = "reset"
+    newest: int
+
+
+type Change = Annotated[SettingsChange | Reset, Field(discriminator="kind")]
+
+_change: TypeAdapter[Change] = TypeAdapter(Change)
+
+
+@router.get(
+    "/v1/changes",
+    response_class=EventSourceResponse,
+    dependencies=[Authorized],
+    responses=problems(401, 422),
+)
+async def follow(
+    db: StoreDep,
+    after: Annotated[int, Query(ge=0, description="The cursor from your last read or change.")],
+) -> AsyncIterator[Change]:
+    """Every change after `after`, oldest first, then each new one as it's committed.
+
+    Each server-sent event's data is one change: `put` (the item's new value), `delete` or
+    `append`. A `reset` instead means the cursor can't be followed: fetch state again. A comment
+    line is sent after 15 quiet seconds, so the connection is known to be alive.
+    """
+    # Listen before reading the backlog, so nothing committed in between is missed; anything
+    # heard twice is skipped by its id.
+    async with db.hub.listen() as live:
+        kept = await db.read(changes.bounds)
+        gone = after < kept.newest and (kept.oldest is None or after < kept.oldest - 1)
+        if after > kept.newest or gone:
+            yield Reset(newest=kept.newest)
+            return
+        sent = after
+        while bodies := await db.read(changes.after, sent, page):
+            for body in bodies:
+                change = _change.validate_json(body)
+                if isinstance(change, Reset):
+                    continue
+                yield change
+                sent = change.id
+            if len(bodies) < page:
+                break
+        async for heard in live:
+            change = _change.validate_python(heard)
+            if not isinstance(change, Reset) and change.id > sent:
+                yield change
+                sent = change.id
