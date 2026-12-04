@@ -244,6 +244,7 @@ paths:
                 version: 0.9.0
                 protocol: "0.9"
                 lead: { name: Kumo }
+                time_zone: Europe/London
                 agent:
                   model: gpt-6.1-sol
                   effort: low

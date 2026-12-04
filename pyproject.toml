@@ -1,0 +1,105 @@
+[project]
+name = "ito"
+version = "0.21.0"
+description = "Ito's server: commands in, one resumable event stream out."
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+license = "PolyForm-Noncommercial-1.0.0 OR PolyForm-Small-Business-1.0.0"
+license-files = ["LICENSE.md", "LICENSES/*.md"]
+authors = [{ name = "Divy Bramhecha" }]
+dependencies = ["pydantic>=2.14.4", "typer>=0.29.3"]
+
+[project.scripts]
+ito = "ito.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+  "httpx>=0.29.0",
+  "jsonschema>=4.26.0",
+  "pyright>=1.1.414",
+  "pytest>=9.2.0",
+  "pytest-asyncio>=1.5.0",
+  "ruff>=0.17.6",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+# The capabilities (browser, reports, sample) and their SDK join as members when they're ported.
+[tool.uv.workspace]
+members = []
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+extend-exclude = ["voice"]
+
+[tool.ruff.lint]
+# Every rule is on; each one ignored here says why. A rule that's wrong for one file is ignored for
+# that file below, never with a noqa comment.
+select = ["ALL"]
+ignore = [
+  "COM812", # trailing commas are the formatter's job, and this rule fights it
+  "CPY",    # no copyright header per file; LICENSE.md covers the repository
+  "D1",     # a docstring on every module and function is noise; comments say why where it isn't obvious
+  "D203",   # conflicts with D211 (no blank line before a class docstring), which we keep
+  "D213",   # conflicts with D212 (summary on the first line), which we keep
+  "TC003",  # moving standard-library imports used only in hints behind TYPE_CHECKING saves nothing
+  "TD",     # the format of TODO comments; FIX (no TODO left in code at all) stays on
+]
+
+[tool.ruff.lint.flake8-type-checking]
+# Pydantic reads a model's annotations when the program runs, so their imports must stay real.
+runtime-evaluated-base-classes = ["pydantic.BaseModel", "ito.protocol.base.ProtocolModel"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+  "INP001",  # tests are collected by pytest's importlib mode, not imported as a package
+  "PLR2004", # a test compares against the literal it expects
+  "S101",    # assert is how pytest checks
+  "TC",      # import placement for type hints only matters for the server's start-up time
+]
+"tools/**" = [
+  "INP001", # scripts run by path, not imported as a package
+  "T201",   # print is how a script talks
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"
+
+[tool.pyright]
+include = ["src", "tests", "tools"]
+exclude = ["voice", "**/.venv", "**/__pycache__"]
+extraPaths = ["tests"]
+pythonVersion = "3.14"
+typeCheckingMode = "strict"
+reportMissingTypeStubs = "error"
+reportImportCycles = "error"
+reportUnnecessaryTypeIgnoreComment = "error"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = ["--import-mode=importlib", "-ra", "--strict-config", "--strict-markers"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+xfail_strict = true
+filterwarnings = ["error"]
+
+
+# jsonschema and referencing leave parts of their hints unknown. The recorder calls them a lot and
+# only reads the answers, so "partially unknown" is allowed there and nowhere else.
+[[tool.pyright.executionEnvironments]]
+root = "tests/support"
+extraPaths = ["tests"]
+reportUnknownMemberType = "none"
+reportUnknownArgumentType = "none"
+reportUnknownVariableType = "none"
+
+[[tool.pyright.executionEnvironments]]
+root = "."
+extraPaths = ["tests"]
