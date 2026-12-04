@@ -6,8 +6,8 @@
 
 > [!NOTE]
 > This branch is rebuilding the server in Python, a slice at a time, and the rest of this README
-> still describes the TypeScript server on `main`, which is what runs today. Each slice's design is
-> explained in [docs/architecture](docs/architecture/); [Tests](#tests) says how to work on it.
+> still describes the TypeScript server on `main`, which is what runs today. [Tests](#tests) says
+> how to work on it.
 
 Life is scattered across mail, calendars, places and your own head, and it needs following up
 long after any one conversation ends. Ito is an agent that lives with it. Kumo, the agent, reads
@@ -441,8 +441,8 @@ uv run datamodel-codegen                 # after changing protocol/: regenerate 
 uv run pytest --update-transcripts       # accept what scenarios recorded, then review the diff
 ```
 
-Scenarios record what crosses the wire into `protocol/transcripts/` as pretty JSON and fail when it
-changes; [the foundation guide](docs/architecture/00-foundation.md#golden-transcripts) explains how.
+Scenarios record what crosses the wire into `protocol/transcripts/` as pretty JSON, checked against
+the spec, and fail when it changes.
 
 ## Licence
 
