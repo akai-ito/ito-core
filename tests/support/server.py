@@ -19,8 +19,10 @@ from ito.store.database import Store
 from support.fakes import FakeClock
 from support.golden import Transcript, recording_hooks
 
-# A fictional token, so transcripts carry the same Authorization every run.
-token = "ito_example_not_a_real_token_0000000000000000000000000"
+# Why: fictional tokens, so transcripts carry the same Authorization every run. The phone's is the
+# usual one and left out of transcripts; the Mac's shows, so you can tell who sent what.
+token = "ito_example_phone_token_00000000000000000000000000000"
+mac_token = "ito_example_mac_token_0000000000000000000000000000000"
 
 
 class Running:
@@ -46,7 +48,8 @@ async def running(home: Path, clock: FakeClock) -> AsyncGenerator[Running]:
     while not server.started:
         await asyncio.sleep(0.005)
     port = server.servers[0].sockets[0].getsockname()[1]
-    await store.write(auth.add, token, "tests")
+    await store.write(auth.add, token, "phone")
+    await store.write(auth.add, mac_token, "mac")
     try:
         yield Running(f"http://127.0.0.1:{port}", clock, store, app.openapi())
     finally:

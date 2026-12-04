@@ -1,7 +1,7 @@
 {
   "scenario": {
-    "title": "Renaming the lead",
-    "summary": "The app reads the settings with a cursor and follows the changes from it. A new name for Kumo arrives as a put of the settings, and reading again shows it."
+    "title": "Kumo renamed on the Mac",
+    "summary": "The phone reads the settings and follows the changes from their cursor. Kumo is renamed on the Mac, and the phone hears the new name without asking."
   },
   "steps": [
     {
@@ -49,6 +49,7 @@
         "method": "PUT",
         "path": "/v1/settings",
         "headers": {
+          "Authorization": "Bearer ito_example_mac_token_0000000000000000000000000000000",
           "Content-Type": "application/json"
         },
         "body": {
@@ -81,29 +82,6 @@
         "value": {
           "lead_name": "Mira",
           "time_zone": "Europe/London"
-        }
-      }
-    },
-    {
-      "at": 0,
-      "app": {
-        "method": "GET",
-        "path": "/v1/settings"
-      }
-    },
-    {
-      "at": 0,
-      "server": {
-        "status": 200,
-        "headers": {
-          "Content-Type": "application/json"
-        },
-        "body": {
-          "settings": {
-            "lead_name": "Mira",
-            "time_zone": "Europe/London"
-          },
-          "cursor": 1
         }
       }
     }

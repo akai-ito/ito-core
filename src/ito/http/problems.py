@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
-from ito.core.problems import ItoError, Problem
+from ito.core.problems import ItoError, Problem, ProblemCode
 
 media = "application/problem+json"
 _reasons = {
@@ -47,14 +47,17 @@ async def _invalid(_: Request, error: Exception) -> JSONResponse:
         for issue in error.errors()
     )
     return _answer(
-        Problem(title="The request isn't valid.", status=422, detail=where, code="invalid")
+        Problem(
+            title="The request isn't valid.", status=422, detail=where, code=ProblemCode.INVALID
+        )
     )
 
 
 async def _http(_: Request, error: Exception) -> JSONResponse:
     if not isinstance(error, HTTPException):
         raise error
-    code = {404: "not_found", 405: "method_not_allowed"}.get(error.status_code, "http")
+    codes = {404: ProblemCode.NOT_FOUND, 405: ProblemCode.METHOD_NOT_ALLOWED}
+    code = codes.get(error.status_code, ProblemCode.BAD_REQUEST)
     # Keep the exception's headers: a 405 must say which methods are allowed (RFC 9110).
     problem = Problem(title=str(error.detail), status=error.status_code, code=code)
     return _answer(problem, error.headers)

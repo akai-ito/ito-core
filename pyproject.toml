@@ -75,6 +75,9 @@ ignore = [
   "S105",    # the tokens in tests are fictional
   "S106",    # ...including where they're passed by name
 ]
+"src/ito/core/problems.py" = [
+  "S105", # problem codes named after tokens (token_missing) aren't secrets
+]
 "tests/support/server.py" = [
   "ASYNC110", # uvicorn only says it has started with a flag, so it's polled
 ]

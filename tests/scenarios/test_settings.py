@@ -1,21 +1,20 @@
-"""Settings: read with a cursor, changed, and heard on the change stream."""
+"""Settings: read with a cursor, changed elsewhere, and heard on the change stream."""
 
-from support.server import Scenario
+from support.server import Scenario, mac_token
 
 
-async def test_renaming_the_lead(scenario: Scenario) -> None:
-    """Renaming the lead.
+async def test_kumo_renamed_on_the_mac(scenario: Scenario) -> None:
+    """Kumo renamed on the Mac.
 
-    The app reads the settings with a cursor and follows the changes from it. A new name for Kumo
-    arrives as a put of the settings, and reading again shows it.
+    The phone reads the settings and follows the changes from their cursor. Kumo is renamed on the
+    Mac, and the phone hears the new name without asking.
     """
-    async with scenario.client() as app:
-        read = (await app.get("/v1/settings")).json()
+    async with scenario.client() as phone, scenario.client(bearer=mac_token) as mac:
+        read = (await phone.get("/v1/settings")).json()
         async with scenario.follow(after=read["cursor"]) as changes:
             new = {"lead_name": "Mira", "time_zone": "Europe/London"}
-            assert (await app.put("/v1/settings", json=new)).status_code == 200
+            assert (await mac.put("/v1/settings", json=new)).status_code == 200
             assert (await changes.next())["value"] == new
-        assert (await app.get("/v1/settings")).json()["settings"] == new
 
 
 async def test_an_unknown_time_zone(scenario: Scenario) -> None:

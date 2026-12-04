@@ -1,25 +1,39 @@
 """Errors as RFC 9457 Problem Details, with Ito's own stable `code` for the app to switch on."""
 
+from enum import StrEnum
 from typing import ClassVar
 
 from ito.core.models import Model
 
 
+class ProblemCode(StrEnum):
+    """What went wrong, for the app to switch on. Apps must accept codes they don't know yet."""
+
+    TOKEN_MISSING = "token_missing"
+    TOKEN_REJECTED = "token_rejected"
+    NOT_FOUND = "not_found"
+    METHOD_NOT_ALLOWED = "method_not_allowed"
+    BAD_REQUEST = "bad_request"
+    INVALID = "invalid"
+    UNAVAILABLE = "unavailable"
+    INTERNAL = "internal"
+
+
 class Problem(Model):
-    """What went wrong, as `application/problem+json`."""
+    """What went wrong, as `application/problem+json` (RFC 9457)."""
 
     type: str = "about:blank"
     title: str
     status: int
     detail: str | None = None
-    code: str
+    code: ProblemCode
 
 
 class ItoError(Exception):
     """A failure the app should hear about; each kind has its HTTP status and stable code."""
 
     status: ClassVar[int] = 500
-    code: ClassVar[str] = "internal"
+    code: ClassVar[ProblemCode] = ProblemCode.INTERNAL
 
     def __init__(self, title: str, detail: str | None = None) -> None:
         super().__init__(title)
@@ -32,24 +46,24 @@ class ItoError(Exception):
 
 class MissingTokenError(ItoError):
     status = 401
-    code = "token_missing"
+    code = ProblemCode.TOKEN_MISSING
 
 
 class RejectedTokenError(ItoError):
     status = 401
-    code = "token_rejected"
+    code = ProblemCode.TOKEN_REJECTED
 
 
 class NotFoundError(ItoError):
     status = 404
-    code = "not_found"
+    code = ProblemCode.NOT_FOUND
 
 
 class InvalidError(ItoError):
     status = 422
-    code = "invalid"
+    code = ProblemCode.INVALID
 
 
 class UnavailableError(ItoError):
     status = 503
-    code = "unavailable"
+    code = ProblemCode.UNAVAILABLE

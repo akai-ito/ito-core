@@ -385,8 +385,7 @@
             "title": "Detail"
           },
           "code": {
-            "type": "string",
-            "title": "Code"
+            "$ref": "#/components/schemas/ProblemCode"
           }
         },
         "type": "object",
@@ -396,7 +395,22 @@
           "code"
         ],
         "title": "Problem",
-        "description": "What went wrong, as `application/problem+json`."
+        "description": "What went wrong, as `application/problem+json` (RFC 9457)."
+      },
+      "ProblemCode": {
+        "type": "string",
+        "enum": [
+          "token_missing",
+          "token_rejected",
+          "not_found",
+          "method_not_allowed",
+          "bad_request",
+          "invalid",
+          "unavailable",
+          "internal"
+        ],
+        "title": "ProblemCode",
+        "description": "What went wrong, for the app to switch on. Apps must accept codes they don't know yet."
       },
       "Ready": {
         "properties": {
