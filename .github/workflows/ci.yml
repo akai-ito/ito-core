@@ -20,3 +20,54 @@ jobs:
   workflows:
     name: Workflows and scripts
     uses: akai-ito/.github/.github/workflows/workflows.yml@main
+
+  lint:
+    name: Ruff lints
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/python
+      - name: Lint
+        run: uv run --frozen ruff check --output-format=github .
+
+  format:
+    name: Ruff formatting
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/python
+      - name: Check formatting
+        run: uv run --frozen ruff format --check .
+
+  types:
+    name: Pyright (strict)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/python
+      - name: Type-check
+        run: uv run --frozen pyright
+
+  tests:
+    name: Tests pass
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/python
+      - name: Spec checks, models, golden transcripts and the server's tests
+        run: uv run --frozen pytest
+
+  models:
+    name: Generated models are current
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/python
+      - name: Generate the models from protocol/ again
+        run: uv run --frozen python -W ignore::UserWarning -m datamodel_code_generator
+      - name: Compare with the committed models
+        run: |
+          if ! git diff --exit-code -- src/ito/protocol/models.py; then
+            echo "::error title=Stale models::Run uv run datamodel-codegen and commit src/ito/protocol/models.py."
+            exit 1
+          fi
