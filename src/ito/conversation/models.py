@@ -1,0 +1,188 @@
+from enum import StrEnum
+from typing import Annotated, Literal
+
+from pydantic import Field, JsonValue
+
+from ito.core.models import Model, Moment
+from ito.engine.events import MessageKind, StepKind
+
+main = "main"
+
+
+class Role(StrEnum):
+    YOU = "you"
+    KUMO = "kumo"
+
+
+class Outcome(StrEnum):
+    """How a turn or message ended. Stopped is by you; interrupted is by a server restart."""
+
+    COMPLETED = "completed"
+    STOPPED = "stopped"
+    INTERRUPTED = "interrupted"
+    FAILED = "failed"
+
+
+class StartedBy(StrEnum):
+    """What started a turn. Apps show a starter they don't know as Kumo acting on its own."""
+
+    YOU = "you"
+
+
+class ThreadState(StrEnum):
+    OPEN = "open"
+    DONE = "done"
+
+
+class TurnState(StrEnum):
+    RUNNING = "running"
+    STOPPING = "stopping"
+    ENDED = "ended"
+
+
+class StepState(StrEnum):
+    RUNNING = "running"
+    DONE = "done"
+    FAILED = "failed"
+
+
+class Thread(Model):
+    """A conversation: the main chat (id `main`), or a side thread about one subject."""
+
+    id: str
+    title: str
+    state: ThreadState
+    started_at: Moment
+
+
+class Message(Model):
+    """Something you or Kumo said. Kumo's say whether they're a note or a reply."""
+
+    id: str
+    thread: str
+    turn: str | None
+    role: Role
+    kind: MessageKind | None
+    text: str
+    at: Moment
+    position: int
+    outcome: Outcome | None
+
+
+class Turn(Model):
+    """Kumo working on something, with what it's doing now and how it ended."""
+
+    id: str
+    thread: str
+    started_by: StartedBy
+    inputs: tuple[str, ...]
+    state: TurnState
+    status: str | None
+    outcome: Outcome | None
+    error: str | None
+    started_at: Moment
+    ended_at: Moment | None
+
+
+class Step(Model):
+    """One thing Kumo did while working on a turn."""
+
+    id: str
+    thread: str
+    turn: str
+    kind: StepKind
+    title: str
+    detail: str | None
+    facts: dict[str, JsonValue]
+    state: StepState
+    position: int
+    at: Moment
+
+
+class NewMessage(Model):
+    id: Annotated[
+        str,
+        Field(
+            min_length=1,
+            max_length=64,
+            description="Made by the app, so sending the same message again changes nothing.",
+        ),
+    ]
+    thread: str = main
+    text: Annotated[str, Field(min_length=1, max_length=20_000)]
+
+
+class NewThread(Model):
+    title: Annotated[str, Field(min_length=1, max_length=80)]
+
+
+class ThreadEdit(Model):
+    # Why: FastAPI validates a body after parsing its JSON, where strict mode wants an enum member,
+    # not the string JSON carries.
+    state: Annotated[ThreadState, Field(strict=False)]
+
+
+class ThreadsRead(Model):
+    threads: tuple[Thread, ...]
+    cursor: int
+
+
+class MessagesRead(Model):
+    """A page of a thread, newest last, with the turns and steps of its messages."""
+
+    messages: tuple[Message, ...]
+    turns: tuple[Turn, ...]
+    steps: tuple[Step, ...]
+    more: bool
+    cursor: int
+
+
+class ThreadChange(Model):
+    id: int
+    at: Moment
+    kind: Literal["thread"] = "thread"
+    op: Literal["put"] = "put"
+    key: str
+    value: Thread
+
+
+class MessagePut(Model):
+    id: int
+    at: Moment
+    kind: Literal["message"] = "message"
+    op: Literal["put"] = "put"
+    key: str
+    value: Message
+
+
+class MessageAppend(Model):
+    """Streamed text added to a message at `offset` (characters already there)."""
+
+    id: int
+    at: Moment
+    kind: Literal["message"] = "message"
+    op: Literal["append"] = "append"
+    key: str
+    offset: int
+    text: str
+
+
+type MessageChange = Annotated[MessagePut | MessageAppend, Field(discriminator="op")]
+
+
+class TurnChange(Model):
+    id: int
+    at: Moment
+    kind: Literal["turn"] = "turn"
+    op: Literal["put"] = "put"
+    key: str
+    value: Turn
+
+
+class StepChange(Model):
+    id: int
+    at: Moment
+    kind: Literal["step"] = "step"
+    op: Literal["put"] = "put"
+    key: str
+    value: Step

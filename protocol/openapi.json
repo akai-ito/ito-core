@@ -221,6 +221,506 @@
         ]
       }
     },
+    "/v1/messages": {
+      "post": {
+        "tags": [
+          "conversation"
+        ],
+        "summary": "Send",
+        "description": "Send a message. Kumo starts a turn on it, or takes it into the turn it's working on.",
+        "operationId": "send_v1_messages_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMessage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/threads": {
+      "get": {
+        "tags": [
+          "conversation"
+        ],
+        "summary": "List Threads",
+        "description": "Every thread: the main chat and the side threads.",
+        "operationId": "list_threads_v1_threads_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThreadsRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "conversation"
+        ],
+        "summary": "Start Thread",
+        "description": "Start a side thread of your own.",
+        "operationId": "start_thread_v1_threads_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewThread"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Thread"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/threads/{thread}": {
+      "patch": {
+        "tags": [
+          "conversation"
+        ],
+        "summary": "Edit Thread",
+        "description": "Mark a side thread done, or open it again.",
+        "operationId": "edit_thread_v1_threads__thread__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "thread",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Thread"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ThreadEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Thread"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/threads/{thread}/messages": {
+      "get": {
+        "tags": [
+          "conversation"
+        ],
+        "summary": "Read Messages",
+        "description": "Read a page of a thread's messages, newest last, with their turns and steps.",
+        "operationId": "read_messages_v1_threads__thread__messages_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "thread",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Thread"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A position: the messages before it.",
+              "title": "Before"
+            },
+            "description": "A position: the messages before it."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagesRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/turns/{turn}/stop": {
+      "post": {
+        "tags": [
+          "conversation"
+        ],
+        "summary": "Stop",
+        "description": "Stop a turn. It ends within five seconds, however the engine is doing.",
+        "operationId": "stop_v1_turns__turn__stop_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "turn",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Turn"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Turn"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/turns/{turn}/retry": {
+      "post": {
+        "tags": [
+          "conversation"
+        ],
+        "summary": "Retry",
+        "description": "Try a failed turn again, as a new turn on the same messages.",
+        "operationId": "retry_v1_turns__turn__retry_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "turn",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Turn"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Turn"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "That can't happen now: the detail says why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/changes": {
       "get": {
         "tags": [
@@ -313,14 +813,30 @@
             "$ref": "#/components/schemas/SettingsChange"
           },
           {
+            "$ref": "#/components/schemas/ThreadChange"
+          },
+          {
+            "$ref": "#/components/schemas/MessageChange"
+          },
+          {
+            "$ref": "#/components/schemas/TurnChange"
+          },
+          {
+            "$ref": "#/components/schemas/StepChange"
+          },
+          {
             "$ref": "#/components/schemas/Reset"
           }
         ],
         "discriminator": {
           "propertyName": "kind",
           "mapping": {
+            "message": "#/components/schemas/MessageChange",
             "reset": "#/components/schemas/Reset",
-            "settings": "#/components/schemas/SettingsChange"
+            "settings": "#/components/schemas/SettingsChange",
+            "step": "#/components/schemas/StepChange",
+            "thread": "#/components/schemas/ThreadChange",
+            "turn": "#/components/schemas/TurnChange"
           }
         }
       },
@@ -346,6 +862,20 @@
         ],
         "title": "Discovery"
       },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "JsonValue": {},
       "Live": {
         "properties": {
           "status": {
@@ -357,6 +887,286 @@
         },
         "type": "object",
         "title": "Live"
+      },
+      "Message": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "thread": {
+            "type": "string",
+            "title": "Thread"
+          },
+          "turn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Outcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "thread",
+          "turn",
+          "role",
+          "kind",
+          "text",
+          "at",
+          "position",
+          "outcome"
+        ],
+        "title": "Message",
+        "description": "Something you or Kumo said. Kumo's say whether they're a note or a reply."
+      },
+      "MessageAppend": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment"
+          },
+          "kind": {
+            "type": "string",
+            "const": "message",
+            "title": "Kind",
+            "default": "message"
+          },
+          "op": {
+            "type": "string",
+            "const": "append",
+            "title": "Op",
+            "default": "append"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key",
+          "offset",
+          "text"
+        ],
+        "title": "MessageAppend",
+        "description": "Streamed text added to a message at `offset` (characters already there)."
+      },
+      "MessageChange": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/MessagePut"
+          },
+          {
+            "$ref": "#/components/schemas/MessageAppend"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "op",
+          "mapping": {
+            "append": "#/components/schemas/MessageAppend",
+            "put": "#/components/schemas/MessagePut"
+          }
+        }
+      },
+      "MessageKind": {
+        "type": "string",
+        "enum": [
+          "note",
+          "reply"
+        ],
+        "title": "MessageKind",
+        "description": "A note is a line Kumo writes while working; a reply is its answer."
+      },
+      "MessagePut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment"
+          },
+          "kind": {
+            "type": "string",
+            "const": "message",
+            "title": "Kind",
+            "default": "message"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key",
+          "value"
+        ],
+        "title": "MessagePut"
+      },
+      "MessagesRead": {
+        "properties": {
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "type": "array",
+            "title": "Messages"
+          },
+          "turns": {
+            "items": {
+              "$ref": "#/components/schemas/Turn"
+            },
+            "type": "array",
+            "title": "Turns"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "more": {
+            "type": "boolean",
+            "title": "More"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "messages",
+          "turns",
+          "steps",
+          "more",
+          "cursor"
+        ],
+        "title": "MessagesRead",
+        "description": "A page of a thread, newest last, with the turns and steps of its messages."
+      },
+      "Moment": {
+        "type": "string"
+      },
+      "NewMessage": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Id",
+            "description": "Made by the app, so sending the same message again changes nothing."
+          },
+          "thread": {
+            "type": "string",
+            "title": "Thread",
+            "default": "main"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "text"
+        ],
+        "title": "NewMessage"
+      },
+      "NewThread": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "NewThread"
+      },
+      "Outcome": {
+        "type": "string",
+        "enum": [
+          "completed",
+          "stopped",
+          "interrupted",
+          "failed"
+        ],
+        "title": "Outcome",
+        "description": "How a turn or message ended. Stopped is by you; interrupted is by a server restart."
       },
       "Problem": {
         "properties": {
@@ -404,6 +1214,7 @@
           "token_rejected",
           "not_found",
           "method_not_allowed",
+          "conflict",
           "bad_request",
           "invalid",
           "unavailable",
@@ -443,6 +1254,14 @@
         ],
         "title": "Reset",
         "description": "Your cursor can't be followed: fetch state again.\n\nIt's older than the changes kept, or from another database. Follow the changes again from the\ncursor that comes with fresh state."
+      },
+      "Role": {
+        "type": "string",
+        "enum": [
+          "you",
+          "kumo"
+        ],
+        "title": "Role"
       },
       "ServerInfo": {
         "properties": {
@@ -495,9 +1314,7 @@
             "title": "Id"
           },
           "at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "At"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -548,6 +1365,249 @@
         ],
         "title": "SettingsRead"
       },
+      "StartedBy": {
+        "type": "string",
+        "enum": [
+          "you"
+        ],
+        "title": "StartedBy",
+        "description": "What started a turn. Apps show a starter they don't know as Kumo acting on its own."
+      },
+      "Step": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "thread": {
+            "type": "string",
+            "title": "Thread"
+          },
+          "turn": {
+            "type": "string",
+            "title": "Turn"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/StepKind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "facts": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "Facts"
+          },
+          "state": {
+            "$ref": "#/components/schemas/StepState"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "thread",
+          "turn",
+          "kind",
+          "title",
+          "detail",
+          "facts",
+          "state",
+          "position",
+          "at"
+        ],
+        "title": "Step",
+        "description": "One thing Kumo did while working on a turn."
+      },
+      "StepChange": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment"
+          },
+          "kind": {
+            "type": "string",
+            "const": "step",
+            "title": "Kind",
+            "default": "step"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Step"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key",
+          "value"
+        ],
+        "title": "StepChange"
+      },
+      "StepKind": {
+        "type": "string",
+        "enum": [
+          "thinking",
+          "web_search",
+          "command",
+          "file_change",
+          "tool",
+          "plan",
+          "wait",
+          "image_view",
+          "compacting"
+        ],
+        "title": "StepKind",
+        "description": "What Kumo did while working. Apps show the title of a kind they don't know."
+      },
+      "StepState": {
+        "type": "string",
+        "enum": [
+          "running",
+          "done",
+          "failed"
+        ],
+        "title": "StepState"
+      },
+      "Thread": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ThreadState"
+          },
+          "started_at": {
+            "$ref": "#/components/schemas/Moment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "state",
+          "started_at"
+        ],
+        "title": "Thread",
+        "description": "A conversation: the main chat (id `main`), or a side thread about one subject."
+      },
+      "ThreadChange": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment"
+          },
+          "kind": {
+            "type": "string",
+            "const": "thread",
+            "title": "Kind",
+            "default": "thread"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Thread"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key",
+          "value"
+        ],
+        "title": "ThreadChange"
+      },
+      "ThreadEdit": {
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/ThreadState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "ThreadEdit"
+      },
+      "ThreadState": {
+        "type": "string",
+        "enum": [
+          "open",
+          "done"
+        ],
+        "title": "ThreadState"
+      },
+      "ThreadsRead": {
+        "properties": {
+          "threads": {
+            "items": {
+              "$ref": "#/components/schemas/Thread"
+            },
+            "type": "array",
+            "title": "Threads"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "threads",
+          "cursor"
+        ],
+        "title": "ThreadsRead"
+      },
       "TimeZoneName": {
         "type": "string",
         "format": "iana-time-zone",
@@ -556,6 +1616,178 @@
           "Europe/London",
           "Asia/Kolkata"
         ]
+      },
+      "Turn": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "thread": {
+            "type": "string",
+            "title": "Thread"
+          },
+          "started_by": {
+            "$ref": "#/components/schemas/StartedBy"
+          },
+          "inputs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Inputs"
+          },
+          "state": {
+            "$ref": "#/components/schemas/TurnState"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Outcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "started_at": {
+            "$ref": "#/components/schemas/Moment"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "thread",
+          "started_by",
+          "inputs",
+          "state",
+          "status",
+          "outcome",
+          "error",
+          "started_at",
+          "ended_at"
+        ],
+        "title": "Turn",
+        "description": "Kumo working on something, with what it's doing now and how it ended."
+      },
+      "TurnChange": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment"
+          },
+          "kind": {
+            "type": "string",
+            "const": "turn",
+            "title": "Kind",
+            "default": "turn"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Turn"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key",
+          "value"
+        ],
+        "title": "TurnChange"
+      },
+      "TurnState": {
+        "type": "string",
+        "enum": [
+          "running",
+          "stopping",
+          "ended"
+        ],
+        "title": "TurnState"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
       }
     },
     "securitySchemes": {

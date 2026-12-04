@@ -7,6 +7,8 @@ from ito import __version__
 from ito.core import logs
 from ito.core.clock import SystemClock
 from ito.core.config import Config
+from ito.core.ids import RandomIds
+from ito.engine.none import NoEngine
 from ito.http import auth
 from ito.http.app import create_app
 from ito.store.database import Store
@@ -39,7 +41,8 @@ def serve() -> None:
     listener = logs.start(config.logs)
     clock = SystemClock()
     try:
-        server = create_app(config, clock, Store(config.database, clock))
+        store = Store(config.database, clock)
+        server = create_app(config, clock, store, NoEngine(), RandomIds())
         uvicorn.run(server, host=config.host, port=config.port, log_config=None)
     finally:
         listener.stop()
