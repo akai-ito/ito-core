@@ -8,13 +8,20 @@ license = "PolyForm-Noncommercial-1.0.0 OR PolyForm-Small-Business-1.0.0"
 license-files = ["LICENSE.md", "LICENSES/*.md"]
 authors = [{ name = "Divy Bramhecha" }]
 dependencies = [
+    "aiosmtplib>=4.0",
     "alembic>=1.16",
     "fastapi>=0.165.1",
+    "fastembed>=0.7",
+    "httpx[http2]>=0.28",
+    "icalendar>=6.1",
+    "inscriptis>=2.5",
     "jinja2>=3.1",
     "mcp>=1.20",
     "openai-codex>=0.174",
+    "pillow>=11.3",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.10",
+    "pyjwt[crypto]>=2.10",
     "sqlalchemy>=2.0.40",
     "typer>=0.29.3",
     "uvicorn[standard]>=0.38",
@@ -79,6 +86,32 @@ ignore = [
 ]
 "src/ito/conversation/turns.py" = [
   "BLE001", # any failure of the engine must end the turn as failed, never crash the lane
+  "C901",   # the run loop handles every way an engine can end a turn in one place
+]
+"src/ito/conversation/store.py" = [
+  "PLR0913", # a message from background work is written whole in one transaction
+  "PLR0917",
+]
+"src/ito/core/clock.py" = [
+  "ASYNC110", # the wall clock can't signal an event; a capped sleep is how it's watched
+]
+"src/ito/{kumo/services,background/runs,wakeups/wakeups,http/app}.py" = [
+  "PLR0913", # services get their dependencies in __init__, each by name
+  "PLR0917",
+]
+"src/ito/desk/desk.py" = [
+  "BLE001", # background follow-up of any kind that fails is written in Done, not lost
+]
+"src/ito/push/notifier.py" = [
+  "FBT001", # listeners are called positionally, with whether Kumo marked it urgent
+]
+"src/ito/tools/server.py" = [
+  "C901",    # one function registers a group of tools; each tool is simple
+  "PLR0915",
+  "PLR0913", # a tool's parameters are the schema the model fills in, by name
+  "PLR0917",
+  "FBT001",
+  "FBT002",
 ]
 "src/ito/engine/codex_events.py" = [
   "PLR0911", # one return per Codex item kind in a match reads better than a lookup table

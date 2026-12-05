@@ -1,0 +1,298 @@
+{
+  "scenario": {
+    "title": "Kumo moves a wake-up when now is the wrong time",
+    "summary": "The event a wake-up was for has moved to tomorrow. When it comes due, Kumo moves it instead of messaging, and Done says where to."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/changes?after=0"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/event-stream; charset=utf-8"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-1",
+          "text": "Technical ends at five"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 202,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "you",
+          "kind": null,
+          "text": "Technical ends at five",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 1,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "msg-1",
+        "value": {
+          "id": "msg-1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "you",
+          "kind": null,
+          "text": "Technical ends at five",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 2,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_1",
+        "value": {
+          "id": "t_1",
+          "thread": "main",
+          "started_by": "you",
+          "inputs": [
+            "msg-1"
+          ],
+          "state": "running",
+          "status": null,
+          "outcome": null,
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 3,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "wake_up",
+        "op": "put",
+        "key": "w_1",
+        "value": {
+          "id": "w_1",
+          "at": "2026-12-04T17:00:00.000Z",
+          "title": "Ask how the technical went",
+          "what": "Ask how the Halcyon technical went and note what to work on",
+          "why": "They were nervous about the system design part.",
+          "repeat": null,
+          "by": "kumo",
+          "source": {
+            "kind": "chat",
+            "title": "Halcyon technical on Friday",
+            "mail": null,
+            "event": null
+          },
+          "motion": null,
+          "set_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 4,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_1",
+        "value": {
+          "id": "m_1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 2,
+          "outcome": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 5,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "append",
+        "key": "m_1",
+        "offset": 0,
+        "text": "Ok."
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 6,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_1",
+        "value": {
+          "id": "m_1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "Ok.",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 2,
+          "outcome": "completed"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 7,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_1",
+        "value": {
+          "id": "t_1",
+          "thread": "main",
+          "started_by": "you",
+          "inputs": [
+            "msg-1"
+          ],
+          "state": "ended",
+          "status": null,
+          "outcome": "completed",
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/wake-ups"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "wake_ups": [
+            {
+              "id": "w_1",
+              "at": "2026-12-04T17:00:00.000Z",
+              "title": "Ask how the technical went",
+              "what": "Ask how the Halcyon technical went and note what to work on",
+              "why": "They were nervous about the system design part.",
+              "repeat": null,
+              "by": "kumo",
+              "source": {
+                "kind": "chat",
+                "title": "Halcyon technical on Friday",
+                "mail": null,
+                "event": null
+              },
+              "motion": null,
+              "set_at": "2026-12-04T09:00:00.000Z"
+            }
+          ],
+          "cursor": 7
+        }
+      }
+    },
+    {
+      "at": 28800000,
+      "event": {
+        "id": 8,
+        "at": "2026-12-04T17:00:00.000Z",
+        "kind": "wake_up",
+        "op": "put",
+        "key": "w_1",
+        "value": {
+          "id": "w_1",
+          "at": "2026-12-05T17:00:00.000Z",
+          "title": "Ask how the technical went",
+          "what": "Ask how the Halcyon technical went and note what to work on",
+          "why": "They were nervous about the system design part.",
+          "repeat": null,
+          "by": "kumo",
+          "source": {
+            "kind": "chat",
+            "title": "Halcyon technical on Friday",
+            "mail": null,
+            "event": null
+          },
+          "motion": null,
+          "set_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 28800000,
+      "event": {
+        "id": 9,
+        "at": "2026-12-04T17:00:00.000Z",
+        "kind": "done",
+        "op": "put",
+        "key": "d_1",
+        "value": {
+          "id": "d_1",
+          "at": "2026-12-04T17:00:00.000Z",
+          "text": "Moved “Ask how the technical went” to Sat 5 Dec, 17:00",
+          "reason": "The technical moved to Saturday, so I'll ask then.",
+          "quiet": false,
+          "undo": false,
+          "undone_at": null,
+          "wrong_at": null,
+          "mail": null,
+          "event": null,
+          "motion": null,
+          "track": null,
+          "dream": null
+        }
+      }
+    }
+  ]
+}

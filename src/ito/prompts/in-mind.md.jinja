@@ -1,5 +1,7 @@
-{# used by: every turn, as a developer message sent again only when it changes
-   filled with: thread (the side thread this turn is in, or none), side_threads (open ones) #}
+{# used by: every turn (sent again only when it changes) and every piece of background work, as a
+   developer message
+   filled with: thread (the side thread this turn is in, or none), side_threads (open ones),
+   sections (each part's own text, already written, such as wake-ups or the Desk) #}
 {% if thread %}
 You're in a side thread with them, "{{ thread.title }}" ({{ thread.id }}), {{ "marked done" if thread.state == "done" else "open" }}.
 {% endif %}
@@ -9,3 +11,7 @@ Their open side threads, each a conversation of its own:
 - {{ side.title }} ({{ side.id }})
 {% endfor %}
 {% endif %}
+{% for section in sections %}
+
+{{ section }}
+{% endfor %}

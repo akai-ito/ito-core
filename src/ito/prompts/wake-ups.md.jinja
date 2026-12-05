@@ -1,0 +1,8 @@
+{# used by: what's in mind, every turn and every piece of background work, while any are set
+   filled with: wake_ups (each described in a line) #}
+<wake_ups>
+Your wake-ups, soonest first, by their titles; they can move or cancel them in Ito too:
+{% for line in wake_ups %}
+{{ line }}
+{% endfor %}
+</wake_ups>

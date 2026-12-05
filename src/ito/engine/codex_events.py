@@ -1,6 +1,7 @@
 from openai_codex.generated.v2_all import (
     AgentMessageDeltaNotification,
     AgentMessageThreadItem,
+    CodexErrorInfoValue,
     CommandExecutionThreadItem,
     ContextCompactionThreadItem,
     FileChangeThreadItem,
@@ -61,7 +62,11 @@ class CodexTranslator:
                     return [Stopped()]
                 if turn.status is TurnStatus.failed:
                     message = turn.error.message if turn.error else "The engine failed."
-                    return [Failed(error=message)]
+                    info = turn.error.codex_error_info if turn.error else None
+                    limited = (
+                        info is not None and info.root == CodexErrorInfoValue.usage_limit_exceeded
+                    )
+                    return [Failed(error=message, limited=limited)]
                 return []
             case _:
                 return []

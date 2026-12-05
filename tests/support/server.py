@@ -18,7 +18,12 @@ from ito.conversation.turns import Conversation
 from ito.core.config import Config
 from ito.http import auth
 from ito.http.app import create_app
+from ito.kumo.services import Kumo
+from ito.push.apns import Apns
+from ito.push.models import Environment
 from ito.store.database import Store
+from ito.tools.callers import Caller
+from support.apple import FakeApple, fake_key
 from support.engine import ScriptedEngine
 from support.fakes import FakeClock, SequentialIds
 from support.golden import Transcript, recording_hooks
@@ -39,10 +44,13 @@ class Running(BaseModel):
     store: Store
     engine: ScriptedEngine
     conversation: Conversation
+    kumo: Kumo
+    apple: FakeApple
     spec: dict[str, Any]
 
     def tools(self, thread: str) -> str:
-        return f"{self.url}/tools/{self.conversation.tool_token(thread)}/mcp"
+        token = self.kumo.callers.token(Caller(thread=thread))
+        return f"{self.url}/tools/{token}/mcp"
 
 
 @asynccontextmanager
@@ -61,34 +69,43 @@ async def on_a_port(app: ASGIApp) -> AsyncGenerator[str]:
 
 @asynccontextmanager
 async def running(home: Path, clock: FakeClock) -> AsyncGenerator[Running]:
-    config = Config(home=home, name="studio")
-    store = Store(config.database, clock)
-    engine = ScriptedEngine(clock)
-    app = create_app(config, clock, store, engine, SequentialIds())
-    settings = uvicorn.Config(
-        app, host="127.0.0.1", port=0, log_config=None, timeout_graceful_shutdown=1
-    )
-    server = uvicorn.Server(settings)
-    serving = asyncio.create_task(server.serve())
-    while not server.started:
-        await asyncio.sleep(0.005)
-    port = server.servers[0].sockets[0].getsockname()[1]
-    await store.write(auth.add, token, "phone")
-    await store.write(auth.add, mac_token, "mac")
-    try:
-        conversation: Conversation = app.state.conversation
-        url = f"http://127.0.0.1:{port}"
-        yield Running(
-            url=url,
-            clock=clock,
-            store=store,
-            engine=engine,
-            conversation=conversation,
-            spec=app.openapi(),
+    apple = FakeApple()
+    async with on_a_port(apple.app) as apple_url:
+        hosts = dict.fromkeys(Environment, apple_url)
+        config = Config(home=home, name="studio", port=0)
+        store = Store(config.database, clock)
+        engine = ScriptedEngine(clock)
+        apns = Apns(fake_key(), hosts)
+        app = create_app(config, clock, store, engine, SequentialIds(), apns)
+        settings = uvicorn.Config(
+            app, host="127.0.0.1", port=0, log_config=None, timeout_graceful_shutdown=1
         )
-    finally:
-        server.should_exit = True
-        await serving
+        server = uvicorn.Server(settings)
+        serving = asyncio.create_task(server.serve())
+        while not server.started:
+            await asyncio.sleep(0.005)
+        port = server.servers[0].sockets[0].getsockname()[1]
+        kumo: Kumo = app.state.kumo
+        # Why: the tools' address carries the port, known only once the server is up.
+        kumo.config = config.model_copy(update={"port": port})
+        await store.write(auth.add, token, "phone")
+        await store.write(auth.add, mac_token, "mac")
+        try:
+            conversation: Conversation = app.state.conversation
+            url = f"http://127.0.0.1:{port}"
+            yield Running(
+                url=url,
+                clock=clock,
+                store=store,
+                engine=engine,
+                conversation=conversation,
+                kumo=kumo,
+                apple=apple,
+                spec=app.openapi(),
+            )
+        finally:
+            server.should_exit = True
+            await serving
 
 
 class Following:

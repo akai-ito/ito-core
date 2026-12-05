@@ -1,5 +1,6 @@
 """Stand-ins for the world: a clock that moves only when a test says so."""
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 
 epoch = datetime(2026, 12, 4, 9, 0, tzinfo=UTC)
@@ -8,12 +9,25 @@ epoch = datetime(2026, 12, 4, 9, 0, tzinfo=UTC)
 class FakeClock:
     def __init__(self, start: datetime = epoch) -> None:
         self._now = start
+        self._moved: set[asyncio.Event] = set()
 
     def now(self) -> datetime:
         return self._now
 
     def advance(self, by: timedelta) -> None:
         self._now += by
+        for moved in self._moved:
+            moved.set()
+
+    async def sleep_until(self, at: datetime) -> None:
+        moved = asyncio.Event()
+        self._moved.add(moved)
+        try:
+            while self._now < at:
+                await moved.wait()
+                moved.clear()
+        finally:
+            self._moved.discard(moved)
 
     def ms(self) -> int:
         """Milliseconds since the fake epoch, for a transcript's `at`."""

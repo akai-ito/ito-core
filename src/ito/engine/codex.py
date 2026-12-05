@@ -1,19 +1,21 @@
 import asyncio
 import os
 from collections.abc import AsyncIterator, Callable, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 
 from openai_codex.async_client import AsyncCodexClient
 from openai_codex.client import CodexConfig
 from openai_codex.generated.v2_all import (
     ChatgptDeviceCodeLoginAccountResponse,
+    GetAccountRateLimitsResponse,
     ThreadInjectItemsResponse,
 )
 from openai_codex.models import JsonObject, JsonValue
 
 from ito.engine import store as engine_store
 from ito.engine.codex_events import CodexTranslator
-from ito.engine.events import Effort, EngineEvent, Input, ModelOption, TurnContext
+from ito.engine.events import Effort, EngineEvent, Failed, Input, ModelOption, TurnContext
 from ito.store.database import Store
 
 
@@ -63,17 +65,61 @@ class CodexEngine:
         config: JsonObject = {"sandbox_workspace_write": {"network_access": True}}
         if context.tools is not None:
             config["mcp_servers"] = {"ito": {"url": context.tools}}
+        if context.compact_limit is not None:
+            config["model_auto_compact_token_limit"] = context.compact_limit
         params: JsonObject = {
             "baseInstructions": context.instructions,
             "cwd": str(self.workspace),
             # Why: Codex never asks for approval; an Ito tool that needs their OK asks in the chat.
             "approvalPolicy": "never",
-            "sandbox": "workspace-write",
+            "sandbox": "danger-full-access" if context.full_access else "workspace-write",
             "config": config,
         }
         if context.model is not None:
             params["model"] = context.model
         return params
+
+    def _turn_params(self, context: TurnContext) -> JsonObject:
+        # Why: access is read as each turn starts, so turning it on or off applies from the next.
+        sandbox: JsonObject = (
+            {"type": "dangerFullAccess"}
+            if context.full_access
+            else {"type": "workspaceWrite", "networkAccess": True}
+        )
+        params: JsonObject = {"sandboxPolicy": sandbox}
+        if context.model is not None:
+            params["model"] = context.model
+        if context.effort is not None:
+            params["effort"] = context.effort.value
+        return params
+
+    async def _limit_resets(self, codex: AsyncCodexClient) -> datetime | None:
+        try:
+            read = await codex.request(
+                "account/rateLimits/read", None, response_model=GetAccountRateLimitsResponse
+            )
+        except Exception:
+            return None
+        windows = [read.rate_limits.primary, read.rate_limits.secondary]
+        resets = [w.resets_at for w in windows if w is not None and w.resets_at is not None]
+        return datetime.fromtimestamp(max(resets), UTC) if resets else None
+
+    async def _follow(
+        self, codex: AsyncCodexClient, turn: str, engine_thread: str, engine_turn: str
+    ) -> AsyncIterator[EngineEvent]:
+        self._turns[turn] = (engine_thread, engine_turn)
+        translator = CodexTranslator()
+        try:
+            while not translator.done:
+                for event in translator.take(await codex.next_turn_notification(engine_turn)):
+                    if isinstance(event, Failed) and event.limited:
+                        yield event.model_copy(
+                            update={"resets_at": await self._limit_resets(codex)}
+                        )
+                    else:
+                        yield event
+        finally:
+            self._turns.pop(turn, None)
 
     async def _thread(self, codex: AsyncCodexClient, thread: str, context: TurnContext) -> str:
         if thread in self._threads:
@@ -105,22 +151,34 @@ class CodexEngine:
         await codex.request(
             "thread/inject_items", injected, response_model=ThreadInjectItemsResponse
         )
-        params: JsonObject = {}
-        if context.model is not None:
-            params["model"] = context.model
-        if context.effort is not None:
-            params["effort"] = context.effort.value
         texts: list[JsonObject] = [{"type": "text", "text": given.text} for given in inputs]
-        started = await codex.turn_start(engine_thread, texts, params)
-        engine_turn = started.turn.id
-        self._turns[turn] = (engine_thread, engine_turn)
-        translator = CodexTranslator()
-        try:
-            while not translator.done:
-                for event in translator.take(await codex.next_turn_notification(engine_turn)):
-                    yield event
-        finally:
-            self._turns.pop(turn, None)
+        started = await codex.turn_start(engine_thread, texts, self._turn_params(context))
+        async for event in self._follow(codex, turn, engine_thread, started.turn.id):
+            yield event
+
+    async def work(self, run: str, prompt: str, context: TurnContext) -> AsyncIterator[EngineEvent]:
+        codex = await self._codex()
+        params = self._thread_params(context) | {"ephemeral": True}
+        engine_thread = (await codex.thread_start(params)).thread.id
+        items: list[JsonValue] = [_developer(context.in_mind), _developer(context.now)]
+        injected: JsonObject = {"threadId": engine_thread, "items": items}
+        await codex.request(
+            "thread/inject_items", injected, response_model=ThreadInjectItemsResponse
+        )
+        texts: list[JsonObject] = [{"type": "text", "text": prompt}]
+        started = await codex.turn_start(engine_thread, texts, self._turn_params(context))
+        async for event in self._follow(codex, run, engine_thread, started.turn.id):
+            yield event
+
+    async def compact(self, thread: str) -> bool:
+        known = self._threads.get(thread)
+        if known is None:
+            found = await self._store.read(engine_store.find, thread)
+            known = None if found is None else found[0]
+        if known is None:
+            return False
+        await (await self._codex()).thread_compact(known)
+        return True
 
     async def steer(self, turn: str, given: Input) -> bool:
         if turn not in self._turns or self._client is None:

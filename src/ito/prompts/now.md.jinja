@@ -1,3 +1,11 @@
-{# used by: every turn, as its own short developer line
-   filled with: now (the time where they are, written out), time_zone #}
+{# used by: every turn and every piece of background work, as its own short developer message
+   filled with: now (the time where they are, written out), time_zone, posts (messages Kumo sent
+   in this thread from background work since its last turn here, each with when and text) #}
 <now>{{ now }}, {{ time_zone }}</now>
+{% if posts %}
+
+Since you last spoke in this thread, you messaged them from your background work:
+{% for post in posts %}
+- {{ post.when }}: {{ post.text }}
+{% endfor %}
+{% endif %}

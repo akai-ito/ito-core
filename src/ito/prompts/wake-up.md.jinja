@@ -1,0 +1,29 @@
+{# used by: a wake-up coming due, as the background work's prompt
+   filled with: now (spoken), wake_up, asked, source (in words), event (a line about its calendar
+   event, or none), repeat (in words, or none), last (whether this is its last time) #}
+It's {{ now }}. A wake-up you set has come due: “{{ wake_up.title }}”.
+What you meant to do: {{ wake_up.what }}
+Why: {{ wake_up.why }}
+{{ "They asked for it" if asked else "You set it yourself" }}, from {{ source }}.
+{% if event %}
+{{ event }}
+{% endif %}
+{% if wake_up.motion %}
+It's about {{ wake_up.motion }}: read it first.
+{% endif %}
+{% if repeat %}
+{% if last %}
+It repeats {{ repeat }}, and this is its last time.
+{% else %}
+It repeats {{ repeat }} and comes back by itself; move it only if this time is wrong.
+{% endif %}
+{% endif %}
+
+Look first at what's changed since you set it: today so far, the calendar and your memory. If they've
+already answered it, or you've already checked in on it today, don't ask again.
+Then do what fits:
+- Message them with post if it's useful now.
+- If now is the wrong time, such as the event moving or them being asleep, move it with move_wake_up ({{ wake_up.id }}).
+- If it's moot, such as the event being cancelled or it already being done, drop it with drop_wake_up.
+- When nothing is worth their attention, say nothing.
+End with one line saying what you did and why, for their Done list.

@@ -1,27 +1,341 @@
+from datetime import datetime
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import Context, MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
 from starlette.requests import Request
 
 from ito.conversation import store
-from ito.conversation.models import ThreadState
-from ito.conversation.turns import Conversation
+from ito.conversation.models import StartedBy, ThreadState, main
+from ito.core import times
 from ito.core.problems import ItoError
+from ito.desk import store as desk_store
+from ito.desk.models import CardAnswer, CardKind, CardOption, NewCard, NewDone, Slot
+from ito.kumo.services import Kumo
+from ito.settings.store import current
+from ito.tools.callers import Caller
+from ito.wakeups.models import Repeat, SourceKind, SourceMail, WakeUpEdit, WakeUpSource
+from ito.wakeups.wakeups import SetWakeUp
 
 
-def _thread(conversation: Conversation, context: Context) -> str:
+def _caller(kumo: Kumo, context: Context) -> Caller:
     request = context.request_context.request
     token = request.path_params.get("token", "") if isinstance(request, Request) else ""
-    thread = conversation.thread_for(token)
+    caller = kumo.callers.find(token)
+    if caller is None:
+        message = "This tool address doesn't belong to a conversation or a piece of work."
+        raise ToolError(message)
+    return caller
+
+
+def _thread(kumo: Kumo, context: Context) -> str:
+    thread = _caller(kumo, context).thread
     if thread is None:
-        message = "This tool address doesn't belong to a conversation."
-        raise PermissionError(message)
+        message = "This tool is for the chat."
+        raise ToolError(message)
     return thread
 
 
-def build(conversation: Conversation) -> MCPServer:
+async def _waiting_now(kumo: Kumo) -> str:
+    cards = await kumo.store.read(desk_store.waiting)
+    if not cards:
+        return "Nothing waits on them now."
+    listed = ", ".join(f"{card.title} ({card.id})" for card in cards)
+    return f"{len(cards)} wait{'s' if len(cards) == 1 else ''} on them now: {listed}."
+
+
+# Why: a thread's title stays a few words, to read at a glance in the list.
+longest_title = 5
+
+type RepeatInput = Annotated[
+    Repeat | None,
+    Field(
+        description="For one that comes back, such as weekdays at 09:00, on their local clock "
+        "wherever they are. left: how many times are left, counting the next, when you know. "
+        "until: its last day, YYYY-MM-DD, when you know."
+    ),
+]
+
+
+class SourceInput(WakeUpSource):
+    account: Annotated[str | None, Field(description="mail: the account.")] = None
+    message_id: Annotated[str | None, Field(description="mail: its Message-ID.")] = None
+    event_uid: Annotated[str | None, Field(description="calendar: the event's uid.")] = None
+
+
+def _source(given: SourceInput) -> WakeUpSource:
+    mail = None
+    if given.kind is SourceKind.MAIL and given.message_id:
+        mail = SourceMail(account=given.account, message_id=given.message_id)
+    event = given.event_uid if given.kind is SourceKind.CALENDAR else None
+    return WakeUpSource(
+        kind=given.kind, title=" ".join(given.title.split()), mail=mail, event=event
+    )
+
+
+def _shared(kumo: Kumo, tools: MCPServer) -> None:
+    @tools.tool()
+    async def set_wake_up(
+        title: Annotated[
+            str,
+            Field(
+                description="What it is in a few plain words, as they'd say it, for their plans: "
+                "such as “Ask how the technical went”. No notes to yourself."
+            ),
+        ],
+        what: Annotated[str, Field(description="What you'll do when you wake, in a line.")],
+        why: Annotated[
+            str,
+            Field(description="What you'll want in mind when you wake: why it matters."),
+        ],
+        asked: Annotated[
+            bool, Field(description="True when they asked for it; false when you set it yourself.")
+        ],
+        source: Annotated[SourceInput, Field(description="Where it came from.")],
+        at: Annotated[
+            datetime | None,
+            Field(
+                description="When, as an instant with its offset, such as 2026-11-12T15:30:00Z. "
+                "Leave out for a repeating one to start at its next time."
+            ),
+        ] = None,
+        repeat: RepeatInput = None,
+        motion: Annotated[
+            str | None, Field(description="The thing in motion it's about, by id.")
+        ] = None,
+    ) -> str:
+        """Set a time to wake up and look at something, one-off or repeating.
+
+        At a concrete time you've worked out, such as when the interview ends. When it comes due
+        you look first, then message them, move it or drop it. Setting one is quiet: it shows in
+        your plans on their Desk by its title, where they can move or cancel it. Something that
+        comes round is one wake-up with a repeat, never one per day, with its end when you know
+        it; when <wake_ups> already has one for this, move it instead.
+        """
+        given = SetWakeUp(
+            title=title,
+            what=what,
+            why=why,
+            at=at,
+            repeat=repeat,
+            asked=asked,
+            source=_source(source),
+            motion=motion,
+        )
+        try:
+            made = await kumo.wake_ups.set(given)
+        except ItoError as failed:
+            raise ToolError(failed.title) from failed
+        return f"Set {made.id} for {times.when(made.at, await kumo.zone())}."
+
+    @tools.tool()
+    async def move_wake_up(
+        wake_up: Annotated[str, Field(description="Its id, such as w_…")],
+        at: Annotated[
+            datetime | None, Field(description="The new time, an instant with its offset.")
+        ] = None,
+        repeat: RepeatInput = None,
+        one_off: Annotated[bool, Field(description="True to stop it repeating.")] = False,
+        title: str | None = None,
+        what: str | None = None,
+        why: str | None = None,
+    ) -> str:
+        """Move one of your wake-ups, or change how it repeats, its title or what it's for.
+
+        When life moves, such as the event it's for moving, them travelling, or now being the
+        wrong moment. For a repeating one, at moves only its next time.
+        """
+        edit = WakeUpEdit(at=at, repeat=repeat, one_off=one_off, title=title, what=what, why=why)
+        try:
+            moved = await kumo.wake_ups.change(wake_up, edit)
+        except ItoError as failed:
+            raise ToolError(failed.title) from failed
+        return f"{moved.title} is at {times.when(moved.at, await kumo.zone())} now."
+
+    @tools.tool()
+    async def drop_wake_up(
+        wake_up: Annotated[str, Field(description="Its id, such as w_…")],
+        reason: Annotated[str, Field(description="Why, in a line.")],
+    ) -> str:
+        """Drop one of your wake-ups by its id, when it's moot or they no longer want it."""
+        del reason
+        try:
+            dropped = await kumo.wake_ups.drop(wake_up)
+        except ItoError as failed:
+            raise ToolError(failed.title) from failed
+        return f"Dropped {dropped.title}."
+
+    @tools.tool()
+    async def add_card(
+        kind: Literal["question", "offer", "times"],
+        title: Annotated[str, Field(description="One line, such as “Binned a Revolut mail”.")],
+        text: Annotated[
+            str | None, Field(description="question and offer: what you ask or offer.")
+        ] = None,
+        options: list[CardOption] | None = None,
+        allows_text: bool = False,
+        purpose: Annotated[
+            str | None, Field(description="times: such as “A first call with Clara at Northwind”.")
+        ] = None,
+        slots: list[Slot] | None = None,
+        until: Annotated[
+            datetime | None,
+            Field(
+                description="When it stops mattering, as a time with its offset: it leaves the "
+                "Desk by itself then. Leave it out for a card that waits however long it takes."
+            ),
+        ] = None,
+    ) -> str:
+        """Put a card in Waiting on you on their Desk.
+
+        A `question` when you're not sure, an `offer` of something you'd take on, or `times` for
+        them to check against their work calendar.
+        """
+        card = NewCard(
+            kind=CardKind(kind),
+            title=title,
+            text=text,
+            options=tuple(options or ()),
+            allows_text=allows_text,
+            purpose=purpose,
+            slots=tuple(slots or ()),
+            until=until,
+        )
+        added = await kumo.desk.add_card(card)
+        return f"Put {added.title} on the Desk as {added.id}. {await _waiting_now(kumo)}"
+
+    @tools.tool()
+    async def change_card(
+        card: Annotated[str, Field(description="The card's id, such as k_…")],
+        title: str | None = None,
+        text: str | None = None,
+        options: list[CardOption] | None = None,
+        allows_text: bool | None = None,
+        purpose: str | None = None,
+        slots: list[Slot] | None = None,
+        until: datetime | None = None,
+    ) -> str:
+        """Change a question, offer or times card while it waits; give only what changes.
+
+        It keeps its place, marked changed.
+        """
+        found = await kumo.store.read(desk_store.find_card, card)
+        if found is None:
+            message = f"No card {card} is waiting on them. {await _waiting_now(kumo)}"
+            raise ToolError(message)
+        if found.kind not in {CardKind.QUESTION, CardKind.OFFER, CardKind.TIMES}:
+            message = f"{found.title} is Ito's own: answer it for them, or clear it."
+            raise ToolError(message)
+        fresh = NewCard(
+            kind=found.kind,
+            title=title or found.title,
+            text=text if text is not None else found.text,
+            options=tuple(options) if options is not None else found.options,
+            allows_text=found.allows_text if allows_text is None else allows_text,
+            purpose=purpose if purpose is not None else found.purpose,
+            slots=tuple(slots) if slots is not None else found.slots,
+            until=until if until is not None else found.until,
+            motion=found.motion,
+        )
+        try:
+            changed = await kumo.desk.change_card(card, fresh)
+        except ItoError as failed:
+            raise ToolError(failed.title) from failed
+        return f"It shows {changed.title} now."
+
+    @tools.tool()
+    async def answer_card(
+        card: Annotated[str, Field(description="The card's id, such as k_…")],
+        option: Annotated[
+            str | None, Field(description="The label of the option they chose.")
+        ] = None,
+        slots: Annotated[
+            list[int] | None,
+            Field(description="times: the indexes of the times that are clear, from 0."),
+        ] = None,
+        text: Annotated[
+            str | None, Field(description="Their answer in a line, when no option fits.")
+        ] = None,
+    ) -> str:
+        """Answer a card on their Desk for them, once they've settled it with you in the chat.
+
+        Only ever their own answer, never your guess. A draft or an invite is acted on as their
+        tap would be; any other card is settled at once and recorded in Done, and acting on it is
+        up to you.
+        """
+        answer = CardAnswer(option=option, slots=slots, text=text)
+        try:
+            working = await kumo.desk.answer(card, answer, by_kumo=True)
+        except ItoError as failed:
+            raise ToolError(failed.title) from failed
+        if working is not None:
+            return (
+                f"Answered {working.title} for them; it's being acted on as their tap would be, "
+                "and leaves the Desk once that's done."
+            )
+        return (
+            "Answered it for them and took it off the Desk. Nothing else acts on it, so do what "
+            f"follows yourself. {await _waiting_now(kumo)}"
+        )
+
+    @tools.tool()
+    async def clear_card(
+        card: Annotated[str, Field(description="The card's id, such as k_…")],
+        reason: Annotated[str, Field(description="Why it's settled, in a line.")],
+    ) -> str:
+        """Take a card off Waiting on you once it's settled or can't help any more.
+
+        It's recorded in their Done list with the reason. It only leaves the Desk: nothing is sent
+        or deleted.
+        """
+        try:
+            cleared = await kumo.desk.clear(card, " ".join(reason.split()) or None)
+        except ItoError as failed:
+            raise ToolError(failed.title) from failed
+        return f"Took {cleared.title} off the Desk. {await _waiting_now(kumo)}"
+
+    @tools.tool()
+    async def set_desk_line(
+        text: Annotated[str, Field(description="A sentence or two, at most 140 characters.")],
+        mood: Annotated[
+            str, Field(description="One word, such as bright, calm, cosy, focused, drowsy, proud.")
+        ],
+    ) -> str:
+        """Set your line under your face on their Desk, the first thing they read, with your mood.
+
+        Something for them about now, in your own voice: encouragement before something real, a
+        thought about their day, a fitting quote, or something fun. Never a status report or a
+        count. Change it when its moment passes. Empty text clears it. It never notifies.
+        """
+        try:
+            shown = await kumo.desk.set_line(text, mood)
+        except ItoError as failed:
+            raise ToolError(failed.title) from failed
+        return "Cleared your line." if shown is None else "It's at the top of their Desk."
+
+    @tools.tool()
+    async def update_thread(
+        state: Literal["open", "done"],
+        context: Context,
+        thread: Annotated[str | None, Field(description="Left out, the thread you're in.")] = None,
+    ) -> str:
+        """Mark a side thread done once its subject is settled, or open it again."""
+        target = thread or _caller(kumo, context).thread
+        if target is None:
+            message = "Say which thread."
+            raise ToolError(message)
+        updated = await kumo.store.write(store.edit_thread, target, ThreadState(state))
+        if updated is None:
+            message = "There's no such thread."
+            raise ToolError(message)
+        return f"{updated.title} is {state}."
+
+
+def build_chat(kumo: Kumo) -> MCPServer:
     tools = MCPServer("ito")
+    _shared(kumo, tools)
+    conversation = kumo.conversation
 
     @tools.tool()
     async def ask(
@@ -32,11 +346,11 @@ def build(conversation: Conversation) -> MCPServer:
         context: Context,
     ) -> str:
         """Ask them and wait for their answer: whatever they send next in this thread."""
-        thread = _thread(conversation, context)
+        thread = _thread(kumo, context)
         try:
             answer = await conversation.ask(thread, question, options)
         except ItoError as problem:
-            return problem.title
+            raise ToolError(problem.title) from problem
         return "They stopped before answering." if answer is None else f"They answered: {answer}"
 
     @tools.tool()
@@ -48,22 +362,96 @@ def build(conversation: Conversation) -> MCPServer:
 
         Call it before you say anything; this turn ends and the side thread takes over.
         """
-        thread = _thread(conversation, context)
+        thread = _thread(kumo, context)
         try:
             side = await conversation.branch(thread, title)
         except ItoError as problem:
-            return problem.title
+            raise ToolError(problem.title) from problem
         return f'Moved into the side thread "{side.title}" ({side.id}); you answer there.'
 
     @tools.tool()
-    async def update_thread(
-        state: Literal["open", "done"],
+    async def compact_conversation(context: Context) -> str:
+        """Compact this conversation once this turn ends: older turns become a summary.
+
+        When it has grown long and its early detail no longer matters, before it slows you down.
+        """
+        thread = _thread(kumo, context)
+        settings = await kumo.store.read(current)
+        if not settings.compaction.allowed:
+            message = "They've turned off compacting in Settings."
+            raise ToolError(message)
+        kumo.compact_after.add(thread)
+        return "It's compacted once this turn ends."
+
+    return tools
+
+
+def build_work(kumo: Kumo) -> MCPServer:
+    tools = MCPServer("ito-work")
+    _shared(kumo, tools)
+
+    @tools.tool()
+    async def post(
+        text: Annotated[str, Field(description="One or two lines, plain words.")],
         context: Context,
-        thread: Annotated[str | None, Field(description="Left out, the thread you're in.")] = None,
+        thread: Annotated[
+            str | None, Field(description="The id of the open thread it's about.")
+        ] = None,
+        new_thread: Annotated[
+            str | None,
+            Field(description="Start a thread for it with this title, of one to five words."),
+        ] = None,
+        urgent: Annotated[
+            bool,
+            Field(
+                description="Only for what truly can't wait, such as a same-day change or "
+                "something blocked on them with a deadline: it breaks through their Focus."
+            ),
+        ] = False,
     ) -> str:
-        """Mark a side thread done once its subject is settled, or open it again."""
-        target = thread or _thread(conversation, context)
-        updated = await conversation.store.write(store.edit_thread, target, ThreadState(state))
-        return "There's no such thread." if updated is None else f"{updated.title} is {state}."
+        """Message them: it notifies their phone at once.
+
+        One message per thing, in plain words; say nothing when nothing's worth their attention.
+        What's about one of their open threads goes in that thread; something new that will need
+        its own back-and-forth can start a thread. Everything else goes in the main chat.
+        """
+        caller = _caller(kumo, context)
+        if not text.strip():
+            message = "Give the message's text."
+            raise ToolError(message)
+        if thread and new_thread:
+            message = "Post in a thread, or start one: not both."
+            raise ToolError(message)
+        title = None if new_thread is None else " ".join(new_thread.split())
+        if title is not None and len(title.split()) > longest_title:
+            message = "A thread's title is one to five words."
+            raise ToolError(message)
+        by = caller.by if caller.by is not StartedBy.YOU else StartedBy.WORK
+        sent = await kumo.post(
+            text.strip(), by, urgent=urgent, thread=thread or main, new_thread=title
+        )
+        if sent is None:
+            message = f"There's no thread {thread}."
+            raise ToolError(message)
+        if caller.run is not None:
+            kumo.background.posted(caller.run)
+        where = "" if sent.thread == main else f", in {sent.thread}"
+        return f"Sent as {sent.id}{where}."
+
+    @tools.tool()
+    async def done(
+        text: Annotated[str, Field(description="What you did, in a line.")],
+        reason: Annotated[str | None, Field(description="Why, in a line.")] = None,
+    ) -> str:
+        """Record one thing you did without them, for their Done list, with why in a line.
+
+        So they can see it and tell you when you got it wrong.
+        """
+        line = " ".join(text.split())
+        if not line:
+            message = "Say what you did."
+            raise ToolError(message)
+        entry = await kumo.desk.add_done(NewDone(text=line, reason=reason))
+        return f"Recorded {entry.id}."
 
     return tools

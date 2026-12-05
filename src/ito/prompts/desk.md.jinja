@@ -1,0 +1,22 @@
+{# used by: what's in mind, every turn and every piece of background work
+   filled with: cards (each described in a line), line (Kumo's line on the Desk, or none), set
+   (when the line was set, spoken) #}
+{% if cards %}
+<desk>
+Waiting on them on their Desk, oldest first: the same cards they see, and they can answer or talk
+about any of them with you in the chat. Keep it true as soon as one is settled: answer it for them
+with answer_card, change it with change_card, or take it off with clear_card.
+{% for card in cards %}
+{{ card }}
+{% endfor %}
+</desk>
+{% endif %}
+<desk_line>
+{% if line %}
+Your line on their Desk, set {{ set }}: “{{ line.text }}” ({{ line.mood }}). Change it once its
+moment has passed.
+{% else %}
+Your line under your face on their Desk is empty, so their home screen has nothing from you. Set one
+with set_desk_line whenever you have something for them about now.
+{% endif %}
+</desk_line>

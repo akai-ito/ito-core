@@ -24,9 +24,15 @@ class Outcome(StrEnum):
 
 
 class StartedBy(StrEnum):
-    """What started a turn. Apps show a starter they don't know as Kumo acting on its own."""
+    """What started a turn. Apps show a starter they don't know as Kumo acting on its own.
+
+    A turn started by anything but you is a message Kumo sent from its background work.
+    """
 
     YOU = "you"
+    WAKE_UP = "wake_up"
+    MAIL = "mail"
+    WORK = "work"
 
 
 class ThreadState(StrEnum):

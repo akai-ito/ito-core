@@ -1,0 +1,98 @@
+from pathlib import Path
+
+from ito.background.runs import Background
+from ito.conversation.models import Message, Outcome, StartedBy, Turn
+from ito.conversation.turns import Conversation
+from ito.core.clock import Clock
+from ito.core.config import Config
+from ito.core.ids import Ids
+from ito.desk.desk import Desk
+from ito.engine.engine import Engine
+from ito.engine.events import Failed
+from ito.health.issues import Issues
+from ito.kumo.mind import Mind
+from ito.push.apns import Apns, load_key
+from ito.push.notifier import Notifier
+from ito.settings.store import current
+from ito.store.database import Store
+from ito.tools.callers import Caller, Callers
+from ito.wakeups.wakeups import WakeUps
+
+
+# Why: one place builds Kumo's parts and joins them, so each part gets what it needs in __init__
+# and nothing reaches for a global.
+class Kumo:
+    def __init__(
+        self,
+        config: Config,
+        db: Store,
+        clock: Clock,
+        engine: Engine,
+        ids: Ids,
+        apns: Apns | None = None,
+    ) -> None:
+        self.config = config
+        self.store = db
+        self.clock = clock
+        self.engine = engine
+        self.ids = ids
+        self.callers = Callers()
+        self.issues = Issues(db, clock)
+        self.mind = Mind(db, clock, self.address, Path(__file__).parents[3])
+        self.conversation = Conversation(db, engine, clock, ids)
+        self.conversation.contexts = self.mind.context
+        self.background = Background(
+            db, engine, clock, ids, self.issues, self.mind.context, self._post, self.zone
+        )
+        self.desk = Desk(db, clock, ids, self.zone)
+        self.desk.work = self.background.work
+        self.wake_ups = WakeUps(db, clock, ids, self.background, self.desk, self.zone)
+        self.background.held = self.wake_ups
+        self.notifier = Notifier(db, clock, apns or Apns(load_key(config.home)), self.issues)
+        self.mind.sections += [self.wake_ups.in_mind, self._desk_in_mind]
+        self.conversation.ended += [self.notifier.turn_ended, self._turn_ended]
+        self.conversation.asked.append(self.notifier.asked)
+        self.conversation.posted.append(self.notifier.posted)
+        self.issues.raised.append(self.notifier.issue_raised)
+        self.compact_after: set[str] = set()
+
+    def address(self, caller: Caller) -> str:
+        door = "tools" if caller.thread is not None else "work"
+        return f"http://127.0.0.1:{self.config.port}/{door}/{self.callers.token(caller)}/mcp"
+
+    async def zone(self) -> str:
+        return (await self.store.read(current)).time_zone
+
+    async def _desk_in_mind(self) -> str:
+        return await self.desk.in_mind(self.clock.now())
+
+    async def _post(self, text: str, by: StartedBy) -> None:
+        await self.conversation.post(text, by)
+
+    async def post(
+        self, text: str, by: StartedBy, *, urgent: bool, thread: str, new_thread: str | None
+    ) -> Message | None:
+        return await self.conversation.post(
+            text, by, urgent=urgent, thread=thread, new_thread=new_thread
+        )
+
+    async def _turn_ended(self, turn: Turn, failure: Failed | None) -> None:
+        if failure is not None and failure.limited:
+            await self.background.limit_reached(failure.resets_at)
+        elif turn.outcome is Outcome.COMPLETED:
+            await self.background.answered()
+        if turn.thread in self.compact_after:
+            self.compact_after.discard(turn.thread)
+            await self.engine.compact(turn.thread)
+
+    async def open(self) -> None:
+        await self.conversation.open()
+        await self.background.open()
+        await self.notifier.open()
+
+    async def close(self) -> None:
+        await self.conversation.close()
+        await self.wake_ups.close()
+        await self.desk.close()
+        await self.background.close()
+        await self.notifier.close()

@@ -1,12 +1,12 @@
 import asyncio
 import contextlib
-import secrets
-from collections.abc import Callable, Sequence
+import logging
+from collections.abc import Awaitable, Callable, Sequence
 from datetime import timedelta
-from zoneinfo import ZoneInfo
 
 from ito.conversation import store
 from ito.conversation.models import (
+    Ask,
     Message,
     NewMessage,
     Outcome,
@@ -15,7 +15,6 @@ from ito.conversation.models import (
     Turn,
     main,
 )
-from ito.core import prompts
 from ito.core.clock import Clock
 from ito.core.ids import Ids
 from ito.core.problems import ConflictError, NotFoundError
@@ -35,6 +34,9 @@ from ito.engine.events import (
     TurnContext,
 )
 from ito.store.database import Store
+from ito.tools.callers import Caller
+
+log = logging.getLogger(__name__)
 
 # Why: streamed text goes out in pieces at most this often, so a long reply isn't a write per word.
 coalesce = timedelta(milliseconds=100)
@@ -104,45 +106,48 @@ class _Writer:
                 pass
 
 
+type Contexts = Callable[[Caller], Awaitable[TurnContext]]
+type TurnEnded = Callable[[Turn, Failed | None], Awaitable[None]]
+
+
 class Conversation:
-    def __init__(
-        self,
-        db: Store,
-        engine: Engine,
-        clock: Clock,
-        ids: Ids,
-        tools: Callable[[str], str | None] = lambda _: None,
-    ) -> None:
+    def __init__(self, db: Store, engine: Engine, clock: Clock, ids: Ids) -> None:
         self.store = db
         self.engine = engine
         self.clock = clock
         self.ids = ids
-        self._tools = tools
+        self.contexts: Contexts | None = None
+        self.ended: list[TurnEnded] = []
+        self.asked: list[Callable[[Ask], Awaitable[None]]] = []
+        self.posted: list[Callable[[Message, bool], Awaitable[None]]] = []
         self._lanes: dict[str, _Lane] = {}
-        self._tokens: dict[str, str] = {}
-
-    def tool_token(self, thread: str) -> str:
-        if thread not in self._tokens:
-            self._tokens[thread] = secrets.token_urlsafe(16)
-        return self._tokens[thread]
-
-    def thread_for(self, token: str) -> str | None:
-        return next((thread for thread, known in self._tokens.items() if known == token), None)
 
     async def context(self, thread: str) -> TurnContext:
-        settings, here, sides = await self.store.read(store.read_context, thread)
-        local = self.clock.now().astimezone(ZoneInfo(settings.time_zone))
-        now = f"{local:%A} {local.day} {local:%B %Y}, {local:%H:%M}"
-        return TurnContext(
-            instructions=prompts.render("kumo.md.jinja", lead_name=settings.lead_name),
-            in_mind=prompts.render(
-                "in-mind.md.jinja", thread=None if here.id == main else here, side_threads=sides
-            ),
-            now=prompts.render("now.md.jinja", now=now, time_zone=settings.time_zone),
-            model=settings.model,
-            effort=settings.effort,
-            tools=self._tools(thread),
-        )
+        if self.contexts is None:
+            message = "the conversation has no way to build Kumo's context"
+            raise RuntimeError(message)
+        return await self.contexts(Caller(thread=thread))
+
+    def working(self, thread: str) -> str | None:
+        lane = self._lanes.get(thread)
+        return None if lane is None else lane.turn
+
+    async def post(
+        self,
+        text: str,
+        by: StartedBy,
+        *,
+        urgent: bool = False,
+        thread: str = main,
+        new_thread: str | None = None,
+    ) -> Message | None:
+        ids = (self.ids.new("t"), self.ids.new("m"))
+        side = None if new_thread is None else (self.ids.new("th"), new_thread)
+        posted = await self.store.write(store.post, ids, thread, text, by, side)
+        if posted is not None:
+            for listener in self.posted:
+                await listener(posted, urgent)
+        return posted
 
     async def open(self) -> None:
         await self.store.write(store.ensure_main)
@@ -210,7 +215,9 @@ class Conversation:
         if lane is None or lane.turn is None:
             raise ConflictError("Kumo isn't working in this thread.")
         ask_id = self.ids.new("a")
-        await self.store.write(store.open_ask, ask_id, lane.turn, question, options)
+        opened = await self.store.write(store.open_ask, ask_id, lane.turn, question, options)
+        for listener in self.asked:
+            await listener(opened)
         await self.store.write(store.set_status, lane.turn, "Waiting for you")
         waiting: asyncio.Future[str | None] = asyncio.get_running_loop().create_future()
         lane.ask = (ask_id, waiting)
@@ -287,7 +294,7 @@ class Conversation:
 
     async def _run(self, thread: str, lane: _Lane, turn: str, inputs: Sequence[Input]) -> None:
         writer = _Writer(self, thread, turn)
-        outcome, error = Outcome.COMPLETED, None
+        outcome, error, failure = Outcome.COMPLETED, None, None
         events = aiter(self.engine.start(turn, thread, inputs, await self.context(thread)))
         pending: asyncio.Task[EngineEvent] | None = None
         try:
@@ -308,7 +315,7 @@ class Conversation:
                     outcome = lane.ending
                     break
                 if isinstance(event, Failed):
-                    outcome, error = Outcome.FAILED, event.error
+                    outcome, error, failure = Outcome.FAILED, event.error, event
                     break
                 await writer.take(event)
         except asyncio.CancelledError:
@@ -321,8 +328,13 @@ class Conversation:
             if pending is not None and not pending.done():
                 pending.cancel()
         await writer.end_text(outcome)
-        await self.store.write(store.end_turn, turn, outcome, error)
+        ended = await self.store.write(store.end_turn, turn, outcome, error)
         lane.turn, lane.task = None, None
+        for listener in self.ended:
+            try:
+                await listener(ended, failure)
+            except Exception:
+                log.exception("A listener to a turn's end failed")
         if lane.waiting and outcome is not Outcome.INTERRUPTED:
             waiting, lane.waiting = lane.waiting, []
             await self._start(thread, lane, waiting)

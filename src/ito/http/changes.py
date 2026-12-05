@@ -5,6 +5,8 @@ from fastapi import APIRouter, Query
 from fastapi.sse import EventSourceResponse
 from pydantic import Field, TypeAdapter
 
+from ito.access.models import AccessChange
+from ito.background.models import PauseChange
 from ito.conversation.models import (
     AskChange,
     MessageChange,
@@ -13,11 +15,15 @@ from ito.conversation.models import (
     TurnChange,
 )
 from ito.core.models import Model
+from ito.desk.models import CardChange, DeskLineChange, DoneChange
+from ito.health.models import IssueChange
 from ito.http.auth import Authorized
 from ito.http.deps import StoreDep
 from ito.http.problems import problems
+from ito.push.models import DeviceChange
 from ito.settings.models import SettingsChange
 from ito.store import changes
+from ito.wakeups.models import WakeUpChange
 
 router = APIRouter(tags=["changes"])
 
@@ -36,7 +42,21 @@ class Reset(Model):
 
 
 type Change = Annotated[
-    SettingsChange | ThreadChange | MessageChange | TurnChange | StepChange | AskChange | Reset,
+    SettingsChange
+    | ThreadChange
+    | MessageChange
+    | TurnChange
+    | StepChange
+    | AskChange
+    | DoneChange
+    | CardChange
+    | DeskLineChange
+    | WakeUpChange
+    | IssueChange
+    | AccessChange
+    | DeviceChange
+    | PauseChange
+    | Reset,
     Field(discriminator="kind"),
 ]
 

@@ -160,7 +160,7 @@
           "settings"
         ],
         "summary": "Put Settings",
-        "description": "Replace your settings. Everyone following the change feed hears the new ones.",
+        "description": "Replace your settings. Everyone following the change feed hears the new ones.\n\nA new time zone moves each repeating wake-up to its time where you are now.",
         "operationId": "put_settings_v1_settings_put",
         "requestBody": {
           "content": {
@@ -758,6 +758,911 @@
         ]
       }
     },
+    "/v1/desk": {
+      "get": {
+        "tags": [
+          "desk"
+        ],
+        "summary": "Read Desk",
+        "description": "Your Desk as it is now, and the cursor to follow its changes from.",
+        "operationId": "read_desk_v1_desk_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeskRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/done": {
+      "get": {
+        "tags": [
+          "desk"
+        ],
+        "summary": "Read Done",
+        "description": "Read what Kumo did on a day, newest first.",
+        "operationId": "read_done_v1_done_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "day",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A day on your local clock, YYYY-MM-DD; left out, today.",
+              "format": "date",
+              "title": "Day"
+            },
+            "description": "A day on your local clock, YYYY-MM-DD; left out, today."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneDay"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/done/{entry}/undo": {
+      "post": {
+        "tags": [
+          "desk"
+        ],
+        "summary": "Undo",
+        "description": "Undo something Kumo did, while it can still be undone.",
+        "operationId": "undo_v1_done__entry__undo_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneEntry"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "That can't happen now: the detail says why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/done/{entry}/wrong": {
+      "post": {
+        "tags": [
+          "desk"
+        ],
+        "summary": "Wrong",
+        "description": "Tell Kumo something it did was wrong: undone where it can be, and learnt from.",
+        "operationId": "wrong_v1_done__entry__wrong_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Wrong"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cards/{card}/answer": {
+      "post": {
+        "tags": [
+          "desk"
+        ],
+        "summary": "Answer Card",
+        "description": "Answer a card on your Desk. Kumo acts on it; the card leaves once that's done.",
+        "operationId": "answer_card_v1_cards__card__answer_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "card",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Card"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Card"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Answer Card V1 Cards  Card  Answer Post"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "That can't happen now: the detail says why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/wake-ups": {
+      "get": {
+        "tags": [
+          "wake-ups"
+        ],
+        "summary": "List Wake Ups",
+        "description": "Every wake-up, soonest first.",
+        "operationId": "list_wake_ups_v1_wake_ups_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WakeUpsRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/wake-ups/{wake_up}": {
+      "patch": {
+        "tags": [
+          "wake-ups"
+        ],
+        "summary": "Change",
+        "description": "Move a wake-up, change how it repeats, or what it's for.",
+        "operationId": "change_v1_wake_ups__wake_up__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "wake_up",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Wake Up"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WakeUpEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WakeUp"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "wake-ups"
+        ],
+        "summary": "Cancel",
+        "description": "Cancel a wake-up; a repeating one with every time to come.",
+        "operationId": "cancel_v1_wake_ups__wake_up__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "wake_up",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Wake Up"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/wake-ups/{wake_up}/skip": {
+      "post": {
+        "tags": [
+          "wake-ups"
+        ],
+        "summary": "Skip",
+        "description": "Skip a repeating wake-up's next time; it comes back at the one after, or goes.",
+        "operationId": "skip_v1_wake_ups__wake_up__skip_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "wake_up",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Wake Up"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Skipped"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/access": {
+      "get": {
+        "tags": [
+          "access"
+        ],
+        "summary": "Get Access",
+        "description": "How much of the machine Kumo can change.",
+        "operationId": "get_access_v1_access_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Access"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "access"
+        ],
+        "summary": "Put Access",
+        "description": "Give Kumo full access, or put it back in its sandbox, from its next turn.\n\nEach change is noted in Kumo's work. Apps ask for Face ID before turning it on.",
+        "operationId": "put_access_v1_access_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Access"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/devices/{device}": {
+      "put": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Register",
+        "description": "Register this device's push token, or replace it; the device id is the app's own.",
+        "operationId": "register_v1_devices__device__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "device",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceRegistration"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Device"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Forget",
+        "description": "Stop notifying this device.",
+        "operationId": "forget_v1_devices__device__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "device",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/issues": {
+      "get": {
+        "tags": [
+          "issues"
+        ],
+        "summary": "List Issues",
+        "description": "What's wrong now and needs you, each with what to do about it.",
+        "operationId": "list_issues_v1_issues_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuesRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/changes": {
       "get": {
         "tags": [
@@ -842,8 +1747,122 @@
       }
     }
   },
+  "webhooks": {
+    "push": {
+      "post": {
+        "summary": "Push",
+        "description": "Notify a device through Apple: `aps` shows the text; `ito` says what it's about.",
+        "operationId": "pushpush_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Push"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
   "components": {
     "schemas": {
+      "Access": {
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/Mode"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "Access",
+        "description": "How much of the machine Kumo can change. A change applies from Kumo's next turn."
+      },
+      "AccessChange": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "access",
+            "title": "Kind",
+            "default": "access"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "const": "access",
+            "title": "Key",
+            "default": "access"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Access"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "value"
+        ],
+        "title": "AccessChange"
+      },
+      "AccessEdit": {
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/Mode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "AccessEdit",
+        "description": "Apps ask for Face ID before turning full access on."
+      },
       "Ask": {
         "properties": {
           "id": {
@@ -884,7 +1903,7 @@
             "title": "Answer"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment"
+            "$ref": "#/components/schemas/Moment-Output"
           }
         },
         "type": "object",
@@ -908,7 +1927,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment"
+            "$ref": "#/components/schemas/Moment-Output"
           },
           "kind": {
             "type": "string",
@@ -948,6 +1967,323 @@
         ],
         "title": "AskState"
       },
+      "Card": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CardKind"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Output"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "It leaves by itself then."
+          },
+          "changed_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/CardOption"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "allows_text": {
+            "type": "boolean",
+            "title": "Allows Text"
+          },
+          "state": {
+            "$ref": "#/components/schemas/CardState"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "motion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motion"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text",
+            "description": "question and offer: what Kumo asks or offers."
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose",
+            "description": "times: what the times are for."
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/Slot"
+            },
+            "type": "array",
+            "title": "Slots"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail",
+            "description": "draft, invite and commit: what the card is about, by kind."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "at",
+          "until",
+          "changed_at",
+          "title",
+          "options",
+          "allows_text",
+          "state",
+          "answer",
+          "motion",
+          "text",
+          "purpose",
+          "slots",
+          "detail"
+        ],
+        "title": "Card",
+        "description": "Something waiting on you on your Desk: a draft, an invite, times, a question or an offer."
+      },
+      "CardAnswer": {
+        "properties": {
+          "option": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Option"
+          },
+          "slots": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer",
+                  "minimum": 0.0
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slots"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "title": "CardAnswer",
+        "description": "Your answer to a card: one of its options, the times that are clear, or words."
+      },
+      "CardChange": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/CardPut"
+          },
+          {
+            "$ref": "#/components/schemas/CardDelete"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "op",
+          "mapping": {
+            "delete": "#/components/schemas/CardDelete",
+            "put": "#/components/schemas/CardPut"
+          }
+        }
+      },
+      "CardDelete": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "card",
+            "title": "Kind",
+            "default": "card"
+          },
+          "op": {
+            "type": "string",
+            "const": "delete",
+            "title": "Op",
+            "default": "delete"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key"
+        ],
+        "title": "CardDelete"
+      },
+      "CardKind": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "invite",
+          "times",
+          "question",
+          "offer",
+          "commit"
+        ],
+        "title": "CardKind",
+        "description": "What a card on your Desk asks. Apps show the title of a kind they don't know."
+      },
+      "CardOption": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "acts": {
+            "type": "boolean",
+            "title": "Acts",
+            "description": "Choosing it makes Kumo act at once.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "label"
+        ],
+        "title": "CardOption"
+      },
+      "CardPut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "card",
+            "title": "Kind",
+            "default": "card"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Card"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key",
+          "value"
+        ],
+        "title": "CardPut"
+      },
+      "CardState": {
+        "type": "string",
+        "enum": [
+          "waiting",
+          "working"
+        ],
+        "title": "CardState",
+        "description": "Waiting on you, or being acted on with your answer."
+      },
       "Change": {
         "oneOf": [
           {
@@ -969,21 +2305,334 @@
             "$ref": "#/components/schemas/AskChange"
           },
           {
+            "$ref": "#/components/schemas/DoneChange"
+          },
+          {
+            "$ref": "#/components/schemas/CardChange"
+          },
+          {
+            "$ref": "#/components/schemas/DeskLineChange"
+          },
+          {
+            "$ref": "#/components/schemas/WakeUpChange"
+          },
+          {
+            "$ref": "#/components/schemas/IssueChange"
+          },
+          {
+            "$ref": "#/components/schemas/AccessChange"
+          },
+          {
+            "$ref": "#/components/schemas/DeviceChange"
+          },
+          {
+            "$ref": "#/components/schemas/PauseChange"
+          },
+          {
             "$ref": "#/components/schemas/Reset"
           }
         ],
         "discriminator": {
           "propertyName": "kind",
           "mapping": {
+            "access": "#/components/schemas/AccessChange",
             "ask": "#/components/schemas/AskChange",
+            "card": "#/components/schemas/CardChange",
+            "desk_line": "#/components/schemas/DeskLineChange",
+            "device": "#/components/schemas/DeviceChange",
+            "done": "#/components/schemas/DoneChange",
+            "issue": "#/components/schemas/IssueChange",
             "message": "#/components/schemas/MessageChange",
+            "pause": "#/components/schemas/PauseChange",
             "reset": "#/components/schemas/Reset",
             "settings": "#/components/schemas/SettingsChange",
             "step": "#/components/schemas/StepChange",
             "thread": "#/components/schemas/ThreadChange",
-            "turn": "#/components/schemas/TurnChange"
+            "turn": "#/components/schemas/TurnChange",
+            "wake_up": "#/components/schemas/WakeUpChange"
           }
         }
+      },
+      "ClockTime": {
+        "type": "string",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+        "description": "HH:MM on your local clock."
+      },
+      "Compaction": {
+        "properties": {
+          "allowed": {
+            "type": "boolean",
+            "title": "Allowed",
+            "default": true
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2000000.0,
+                "minimum": 20000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit",
+            "description": "Compact at this many tokens; left out, the engine's own threshold."
+          }
+        },
+        "type": "object",
+        "title": "Compaction",
+        "description": "Whether Kumo may compact a long conversation, and from how many tokens it must."
+      },
+      "Day": {
+        "type": "string",
+        "format": "date"
+      },
+      "DeskLine": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "mood": {
+            "type": "string",
+            "title": "Mood"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "mood",
+          "at"
+        ],
+        "title": "DeskLine",
+        "description": "Kumo's line at the top of your Desk, with its mood. It never notifies."
+      },
+      "DeskLineChange": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "desk_line",
+            "title": "Kind",
+            "default": "desk_line"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "const": "desk_line",
+            "title": "Key",
+            "default": "desk_line"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeskLine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "value"
+        ],
+        "title": "DeskLineChange"
+      },
+      "DeskRead": {
+        "properties": {
+          "line": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeskLine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/WakeUp"
+            },
+            "type": "array",
+            "title": "Plans"
+          },
+          "waiting": {
+            "items": {
+              "$ref": "#/components/schemas/Card"
+            },
+            "type": "array",
+            "title": "Waiting"
+          },
+          "handled": {
+            "type": "integer",
+            "title": "Handled"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "plans",
+          "waiting",
+          "handled",
+          "cursor"
+        ],
+        "title": "DeskRead",
+        "description": "Your Desk: Kumo's line, its plans, what waits on you, and how much it handled today."
+      },
+      "Device": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/Environment"
+          },
+          "registered_at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "environment",
+          "registered_at"
+        ],
+        "title": "Device",
+        "description": "A phone or Mac that gets notifications. Its push token is never shown again."
+      },
+      "DeviceChange": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/DevicePut"
+          },
+          {
+            "$ref": "#/components/schemas/DeviceDelete"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "op",
+          "mapping": {
+            "delete": "#/components/schemas/DeviceDelete",
+            "put": "#/components/schemas/DevicePut"
+          }
+        }
+      },
+      "DeviceDelete": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "device",
+            "title": "Kind",
+            "default": "device"
+          },
+          "op": {
+            "type": "string",
+            "const": "delete",
+            "title": "Op",
+            "default": "delete"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key"
+        ],
+        "title": "DeviceDelete"
+      },
+      "DevicePut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "device",
+            "title": "Kind",
+            "default": "device"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Device"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key",
+          "value"
+        ],
+        "title": "DevicePut"
+      },
+      "DeviceRegistration": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 8,
+            "pattern": "^[0-9a-fA-F]+$",
+            "title": "Token"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/Environment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "environment"
+        ],
+        "title": "DeviceRegistration"
       },
       "Discovery": {
         "properties": {
@@ -1007,6 +2656,239 @@
         ],
         "title": "Discovery"
       },
+      "DoneChange": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "done",
+            "title": "Kind",
+            "default": "done"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "$ref": "#/components/schemas/DoneEntry"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key",
+          "value"
+        ],
+        "title": "DoneChange"
+      },
+      "DoneDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/DoneEntry"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "entries",
+          "cursor"
+        ],
+        "title": "DoneDay",
+        "description": "One day of Kumo's work, newest first."
+      },
+      "DoneEntry": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "quiet": {
+            "type": "boolean",
+            "title": "Quiet"
+          },
+          "undo": {
+            "type": "boolean",
+            "title": "Undo"
+          },
+          "undone_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "wrong_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DoneMail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event",
+            "description": "The calendar event's uid."
+          },
+          "motion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motion"
+          },
+          "track": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track"
+          },
+          "dream": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dream"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "text",
+          "reason",
+          "quiet",
+          "undo",
+          "undone_at",
+          "wrong_at",
+          "mail",
+          "event",
+          "motion",
+          "track",
+          "dream"
+        ],
+        "title": "DoneEntry",
+        "description": "Something Kumo did without you, with why, for your Done list.\n\nQuiet ones are Kumo's own housekeeping, shown only when you look. `undo` says whether Undo\nstill works; `wrong_at` is when you said it was wrong."
+      },
+      "DoneMail": {
+        "properties": {
+          "account": {
+            "type": "string",
+            "title": "Account"
+          },
+          "message_id": {
+            "type": "string",
+            "title": "Message Id"
+          },
+          "sender": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sender"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account",
+          "message_id"
+        ],
+        "title": "DoneMail"
+      },
       "Effort": {
         "type": "string",
         "enum": [
@@ -1022,6 +2904,15 @@
         "title": "Effort",
         "description": "How hard the model thinks before answering, from not at all to as hard as it can."
       },
+      "Environment": {
+        "type": "string",
+        "enum": [
+          "sandbox",
+          "production"
+        ],
+        "title": "Environment",
+        "description": "Which of Apple's push services the app's token belongs to."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1035,7 +2926,171 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "Issue": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "area": {
+            "type": "string",
+            "title": "Area",
+            "examples": [
+              "kumo",
+              "mail",
+              "notifications",
+              "places"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "fix": {
+            "type": "string",
+            "title": "Fix"
+          },
+          "since": {
+            "$ref": "#/components/schemas/Moment-Output"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "area",
+          "title",
+          "detail",
+          "fix",
+          "since"
+        ],
+        "title": "Issue",
+        "description": "Something wrong that needs you, with what to do about it. It goes once it's fixed."
+      },
+      "IssueChange": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/IssuePut"
+          },
+          {
+            "$ref": "#/components/schemas/IssueDelete"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "op",
+          "mapping": {
+            "delete": "#/components/schemas/IssueDelete",
+            "put": "#/components/schemas/IssuePut"
+          }
+        }
+      },
+      "IssueDelete": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "issue",
+            "title": "Kind",
+            "default": "issue"
+          },
+          "op": {
+            "type": "string",
+            "const": "delete",
+            "title": "Op",
+            "default": "delete"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key"
+        ],
+        "title": "IssueDelete"
+      },
+      "IssuePut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "issue",
+            "title": "Kind",
+            "default": "issue"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Issue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key",
+          "value"
+        ],
+        "title": "IssuePut"
+      },
+      "IssuesRead": {
+        "properties": {
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "issues",
+          "cursor"
+        ],
+        "title": "IssuesRead"
+      },
       "JsonValue": {},
+      "LevelField": {
+        "type": "string",
+        "enum": [
+          "off",
+          "normal",
+          "urgent"
+        ],
+        "title": "Level",
+        "description": "How a kind of notification reaches you: not at all, as usual, or time-sensitive.\n\nTime-sensitive breaks through Focus. At `normal`, Kumo may still mark a message urgent."
+      },
       "Live": {
         "properties": {
           "status": {
@@ -1087,7 +3142,7 @@
             "title": "Text"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment"
+            "$ref": "#/components/schemas/Moment-Output"
           },
           "position": {
             "type": "integer",
@@ -1126,7 +3181,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment"
+            "$ref": "#/components/schemas/Moment-Output"
           },
           "kind": {
             "type": "string",
@@ -1197,7 +3252,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment"
+            "$ref": "#/components/schemas/Moment-Output"
           },
           "kind": {
             "type": "string",
@@ -1271,6 +3326,15 @@
         "title": "MessagesRead",
         "description": "A page of a thread, newest last, with the turns and steps of its messages."
       },
+      "Mode": {
+        "type": "string",
+        "enum": [
+          "sandboxed",
+          "full"
+        ],
+        "title": "Mode",
+        "description": "In its sandbox, or with full access to the machine."
+      },
       "ModelOption": {
         "properties": {
           "id": {
@@ -1328,7 +3392,11 @@
         ],
         "title": "ModelsRead"
       },
-      "Moment": {
+      "Moment-Input": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "Moment-Output": {
         "type": "string"
       },
       "NewMessage": {
@@ -1374,6 +3442,38 @@
         ],
         "title": "NewThread"
       },
+      "Notifications": {
+        "properties": {
+          "messages": {
+            "$ref": "#/components/schemas/LevelField",
+            "description": "Kumo's replies and messages.",
+            "default": "normal"
+          },
+          "mail_sent": {
+            "$ref": "#/components/schemas/LevelField",
+            "description": "Mail Kumo sends for you.",
+            "default": "normal"
+          },
+          "asks": {
+            "$ref": "#/components/schemas/LevelField",
+            "description": "Kumo asking you something.",
+            "default": "normal"
+          },
+          "dream": {
+            "$ref": "#/components/schemas/LevelField",
+            "description": "Last night's dream.",
+            "default": "normal"
+          },
+          "issues": {
+            "$ref": "#/components/schemas/LevelField",
+            "description": "Something's wrong.",
+            "default": "normal"
+          }
+        },
+        "type": "object",
+        "title": "Notifications",
+        "description": "How each kind of notification reaches your phone."
+      },
       "Outcome": {
         "type": "string",
         "enum": [
@@ -1384,6 +3484,74 @@
         ],
         "title": "Outcome",
         "description": "How a turn or message ended. Stopped is by you; interrupted is by a server restart."
+      },
+      "Pause": {
+        "properties": {
+          "since": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "until": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "known": {
+            "type": "boolean",
+            "title": "Known"
+          }
+        },
+        "type": "object",
+        "required": [
+          "since",
+          "until",
+          "known"
+        ],
+        "title": "Pause",
+        "description": "Kumo's model reached its plan's usage limit: background work waits until `until`.\n\n`known` says whether the provider said when the limit resets; when it didn't, Kumo looks again\nafter an hour. Kumo catches up once, after."
+      },
+      "PauseChange": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "pause",
+            "title": "Kind",
+            "default": "pause"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "const": "pause",
+            "title": "Key",
+            "default": "pause"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Pause"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "value"
+        ],
+        "title": "PauseChange"
       },
       "Problem": {
         "properties": {
@@ -1440,6 +3608,125 @@
         "title": "ProblemCode",
         "description": "What went wrong, for the app to switch on. Apps must accept codes they don't know yet."
       },
+      "Push": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/PushKind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "thread": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread"
+          },
+          "thread_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Title"
+          },
+          "turn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "ask": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PushAsk"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "issue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "Push",
+        "description": "What a notification carries under `ito`, beside Apple's `aps` with the text to show.\n\n`aps.alert.body` is the text itself, in plain words; `aps.interruption-level` is\n`time-sensitive` for what may break through Focus."
+      },
+      "PushAsk": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Options"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "options"
+        ],
+        "title": "PushAsk"
+      },
+      "PushKind": {
+        "type": "string",
+        "enum": [
+          "reply",
+          "failed",
+          "ask",
+          "post",
+          "takeover",
+          "mail_sent",
+          "dream",
+          "issue"
+        ],
+        "title": "PushKind",
+        "description": "Why the server pushed. Apps show the text of a kind they don't know."
+      },
       "Ready": {
         "properties": {
           "status": {
@@ -1451,6 +3738,53 @@
         },
         "type": "object",
         "title": "Ready"
+      },
+      "Repeat": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/Weekday"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "minItems": 1,
+            "title": "Days"
+          },
+          "time": {
+            "$ref": "#/components/schemas/ClockTime"
+          },
+          "left": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left",
+            "description": "How many more times it comes round, counting the next."
+          },
+          "until": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Day"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its last day; it ends after that day."
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "time"
+        ],
+        "title": "Repeat",
+        "description": "When a wake-up comes back, on your local clock wherever you are, and when it ends."
       },
       "Reset": {
         "properties": {
@@ -1503,6 +3837,15 @@
         ],
         "title": "ServerInfo"
       },
+      "SetBy": {
+        "type": "string",
+        "enum": [
+          "you",
+          "kumo"
+        ],
+        "title": "SetBy",
+        "description": "Whether you asked for it, or Kumo set it itself."
+      },
       "Settings": {
         "properties": {
           "lead_name": {
@@ -1540,11 +3883,38 @@
                 "type": "null"
               }
             ]
+          },
+          "notifications": {
+            "$ref": "#/components/schemas/Notifications",
+            "default": {
+              "messages": "normal",
+              "mail_sent": "normal",
+              "asks": "normal",
+              "dream": "normal",
+              "issues": "normal"
+            }
+          },
+          "auto_send": {
+            "type": "boolean",
+            "title": "Auto Send",
+            "description": "Kumo may send low-stakes mail for you, each after two minutes to undo. Apps ask for Face ID before changing it.",
+            "default": false
+          },
+          "compaction": {
+            "$ref": "#/components/schemas/Compaction",
+            "default": {
+              "allowed": true
+            }
+          },
+          "dream_at": {
+            "$ref": "#/components/schemas/ClockTime",
+            "description": "When Kumo dreams each night.",
+            "default": "04:00"
           }
         },
         "type": "object",
         "title": "Settings",
-        "description": "What you've told Ito: the name its lead goes by, and the time zone you live in."
+        "description": "What you've told Ito: who its lead is, where you live, and how Kumo works and reaches you."
       },
       "SettingsChange": {
         "properties": {
@@ -1553,7 +3923,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment"
+            "$ref": "#/components/schemas/Moment-Output"
           },
           "kind": {
             "type": "string",
@@ -1604,13 +3974,97 @@
         ],
         "title": "SettingsRead"
       },
+      "Skipped": {
+        "properties": {
+          "wake_up": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WakeUp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "wake_up"
+        ],
+        "title": "Skipped",
+        "description": "A repeating wake-up's next time was skipped: here it is at the one after, or gone."
+      },
+      "Slot": {
+        "properties": {
+          "start": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "end": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "Slot"
+      },
+      "SourceKind": {
+        "type": "string",
+        "enum": [
+          "chat",
+          "mail",
+          "calendar",
+          "wake_up"
+        ],
+        "title": "SourceKind"
+      },
+      "SourceMail": {
+        "properties": {
+          "account": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account"
+          },
+          "message_id": {
+            "type": "string",
+            "title": "Message Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message_id"
+        ],
+        "title": "SourceMail"
+      },
       "StartedBy": {
         "type": "string",
         "enum": [
-          "you"
+          "you",
+          "wake_up",
+          "mail",
+          "work"
         ],
         "title": "StartedBy",
-        "description": "What started a turn. Apps show a starter they don't know as Kumo acting on its own."
+        "description": "What started a turn. Apps show a starter they don't know as Kumo acting on its own.\n\nA turn started by anything but you is a message Kumo sent from its background work."
       },
       "Step": {
         "properties": {
@@ -1659,7 +4113,7 @@
             "title": "Position"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment"
+            "$ref": "#/components/schemas/Moment-Output"
           }
         },
         "type": "object",
@@ -1685,7 +4139,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment"
+            "$ref": "#/components/schemas/Moment-Output"
           },
           "kind": {
             "type": "string",
@@ -1755,7 +4209,7 @@
             "$ref": "#/components/schemas/ThreadState"
           },
           "started_at": {
-            "$ref": "#/components/schemas/Moment"
+            "$ref": "#/components/schemas/Moment-Output"
           }
         },
         "type": "object",
@@ -1775,7 +4229,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment"
+            "$ref": "#/components/schemas/Moment-Output"
           },
           "kind": {
             "type": "string",
@@ -1912,12 +4366,12 @@
             "title": "Error"
           },
           "started_at": {
-            "$ref": "#/components/schemas/Moment"
+            "$ref": "#/components/schemas/Moment-Output"
           },
           "ended_at": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment"
+                "$ref": "#/components/schemas/Moment-Output"
               },
               {
                 "type": "null"
@@ -1948,7 +4402,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment"
+            "$ref": "#/components/schemas/Moment-Output"
           },
           "kind": {
             "type": "string",
@@ -2027,6 +4481,322 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WakeUp": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "what": {
+            "type": "string",
+            "title": "What"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "repeat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Repeat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "by": {
+            "$ref": "#/components/schemas/SetBy"
+          },
+          "source": {
+            "$ref": "#/components/schemas/WakeUpSource"
+          },
+          "motion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motion"
+          },
+          "set_at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "title",
+          "what",
+          "why",
+          "repeat",
+          "by",
+          "source",
+          "motion",
+          "set_at"
+        ],
+        "title": "WakeUp",
+        "description": "A time Kumo will wake and look at something, one-off or repeating.\n\nWhen it comes due Kumo looks first, then messages you, moves it or drops it, and Done says\nwhich. Kumo's own show in its plans on the Desk."
+      },
+      "WakeUpChange": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/WakeUpPut"
+          },
+          {
+            "$ref": "#/components/schemas/WakeUpDelete"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "op",
+          "mapping": {
+            "delete": "#/components/schemas/WakeUpDelete",
+            "put": "#/components/schemas/WakeUpPut"
+          }
+        }
+      },
+      "WakeUpDelete": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "wake_up",
+            "title": "Kind",
+            "default": "wake_up"
+          },
+          "op": {
+            "type": "string",
+            "const": "delete",
+            "title": "Op",
+            "default": "delete"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key"
+        ],
+        "title": "WakeUpDelete"
+      },
+      "WakeUpEdit": {
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "repeat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Repeat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "one_off": {
+            "type": "boolean",
+            "title": "One Off",
+            "default": false
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "what": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "What"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          }
+        },
+        "type": "object",
+        "title": "WakeUpEdit",
+        "description": "A change from you: a new time, how it repeats (or `one_off`), or new words."
+      },
+      "WakeUpPut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "wake_up",
+            "title": "Kind",
+            "default": "wake_up"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "$ref": "#/components/schemas/WakeUp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key",
+          "value"
+        ],
+        "title": "WakeUpPut"
+      },
+      "WakeUpSource": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/SourceKind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "mail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceMail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event",
+            "description": "calendar: the event's uid."
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "title"
+        ],
+        "title": "WakeUpSource",
+        "description": "Where a wake-up came from: your chat, a mail, a calendar event or an earlier wake-up."
+      },
+      "WakeUpsRead": {
+        "properties": {
+          "wake_ups": {
+            "items": {
+              "$ref": "#/components/schemas/WakeUp"
+            },
+            "type": "array",
+            "title": "Wake Ups"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wake_ups",
+          "cursor"
+        ],
+        "title": "WakeUpsRead"
+      },
+      "Weekday": {
+        "type": "string",
+        "enum": [
+          "mon",
+          "tue",
+          "wed",
+          "thu",
+          "fri",
+          "sat",
+          "sun"
+        ],
+        "title": "Weekday"
+      },
+      "Wrong": {
+        "properties": {
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text",
+            "description": "What was wrong, if you say."
+          }
+        },
+        "type": "object",
+        "title": "Wrong"
       }
     },
     "securitySchemes": {

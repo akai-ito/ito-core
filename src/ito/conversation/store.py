@@ -1,5 +1,6 @@
 import json
 from collections.abc import Sequence
+from datetime import datetime
 
 from sqlalchemy import Connection, Row, func, insert, select, update
 from sqlalchemy.dialects.sqlite import insert as insert_or
@@ -30,8 +31,6 @@ from ito.conversation.models import (
 )
 from ito.conversation.tables import asks, messages, steps, threads, turns
 from ito.engine.events import Input, MessageKind, StepKind, StepStarted, StepUpdated
-from ito.settings.models import Settings
-from ito.settings.store import current
 from ito.store.database import Tx, cursor
 
 page = 50
@@ -353,17 +352,90 @@ def end_step(tx: Tx, id_: str, *, failed: bool) -> None:
     _put_step(tx, id_)
 
 
+def post(
+    tx: Tx,
+    ids: tuple[str, str],
+    thread: str,
+    text: str,
+    by: StartedBy,
+    new_thread: tuple[str, str] | None,
+) -> Message | None:
+    turn, message = ids
+    if new_thread is not None:
+        start_thread(tx, *new_thread)
+        thread = new_thread[0]
+    elif tx.execute(select(threads.c.id).where(threads.c.id == thread)).first() is None:
+        return None
+    _insert_turn(tx, turn, thread, [], by)
+    tx.execute(
+        insert(messages).values(
+            id=message,
+            thread=thread,
+            turn=turn,
+            role=Role.KUMO,
+            kind=MessageKind.REPLY,
+            text=text,
+            at=tx.now,
+            position=_position(tx, thread),
+            outcome=Outcome.COMPLETED,
+        )
+    )
+    posted = _put_message(tx, message)
+    end_turn(tx, turn, Outcome.COMPLETED, None)
+    return posted
+
+
+def hear(tx: Tx, thread: str) -> list[Message]:
+    heard = tx.execute(select(threads.c.heard).where(threads.c.id == thread)).scalar_one()
+    unheard = (
+        (messages.c.thread == thread)
+        & (messages.c.position >= heard)
+        & (turns.c.started_by != StartedBy.YOU)
+    )
+    rows = tx.execute(
+        select(messages)
+        .join(turns, turns.c.id == messages.c.turn)
+        .where(unheard)
+        .order_by(messages.c.position)
+    )
+    found = [_message(row) for row in rows]
+    tx.execute(update(threads).where(threads.c.id == thread).values(heard=threads.c.next_position))
+    return found
+
+
+def last_reply(connection: Connection, turn: str) -> Message | None:
+    replies = (messages.c.turn == turn) & (messages.c.kind == MessageKind.REPLY)
+    query = select(messages).where(replies).order_by(messages.c.position.desc()).limit(1)
+    row = connection.execute(query).first()
+    return None if row is None else _message(row)
+
+
+def read_thread(connection: Connection, id_: str) -> Thread | None:
+    row = connection.execute(select(threads).where(threads.c.id == id_)).first()
+    return None if row is None else _thread(row)
+
+
+def today_lines(connection: Connection, since: datetime, limit: int = 40) -> list[Message]:
+    query = (
+        select(messages)
+        .where((messages.c.thread == main) & (messages.c.at >= since))
+        .where((messages.c.role == Role.YOU) | (messages.c.kind == MessageKind.REPLY))
+        .order_by(messages.c.position.desc())
+        .limit(limit)
+    )
+    return [_message(row) for row in reversed(list(connection.execute(query)))]
+
+
 def read_inputs(connection: Connection, ids: Sequence[str]) -> list[Input]:
     rows = connection.execute(select(messages.c.id, messages.c.text).where(messages.c.id.in_(ids)))
     texts = {row.id: row.text for row in rows}
     return [Input(message=id_, text=texts[id_]) for id_ in ids if id_ in texts]
 
 
-def read_context(connection: Connection, thread: str) -> tuple[Settings, Thread, list[Thread]]:
-    here = _thread(connection.execute(select(threads).where(threads.c.id == thread)).one())
+def open_sides(connection: Connection) -> list[Thread]:
     open_threads = (threads.c.id != main) & (threads.c.state == ThreadState.OPEN)
     sides = connection.execute(select(threads).where(open_threads).order_by(threads.c.started_at))
-    return current(connection), here, [_thread(row) for row in sides]
+    return [_thread(row) for row in sides]
 
 
 def read_turn(connection: Connection, id_: str) -> Turn | None:

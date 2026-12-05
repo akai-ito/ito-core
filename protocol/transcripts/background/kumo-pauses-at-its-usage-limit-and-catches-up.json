@@ -1,0 +1,128 @@
+{
+  "scenario": {
+    "title": "Kumo pauses at its usage limit, then catches up",
+    "summary": "Kumo's model reaches its plan's limit during background work. Ito shows Kumo is paused until the limit resets; when it does, Kumo catches up once on what it missed and says so in one message."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/changes?after=0"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/event-stream; charset=utf-8"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 1,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "pause",
+        "op": "put",
+        "key": "pause",
+        "value": {
+          "since": "2026-12-04T09:00:00.000Z",
+          "until": "2026-12-04T12:00:00.000Z",
+          "known": true
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 2,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "issue",
+        "op": "put",
+        "key": "kumo:paused",
+        "value": {
+          "id": "kumo:paused",
+          "area": "kumo",
+          "title": "Kumo is paused",
+          "detail": "Its plan's usage limit was reached, so nothing runs in the background until Fri 4 Dec, 12:00.",
+          "fix": "Nothing to do: Kumo catches up once, after.",
+          "since": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/issues"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "issues": [
+            {
+              "id": "kumo:paused",
+              "area": "kumo",
+              "title": "Kumo is paused",
+              "detail": "Its plan's usage limit was reached, so nothing runs in the background until Fri 4 Dec, 12:00.",
+              "fix": "Nothing to do: Kumo catches up once, after.",
+              "since": "2026-12-04T09:00:00.000Z"
+            }
+          ],
+          "cursor": 2
+        }
+      }
+    },
+    {
+      "at": 10800000,
+      "event": {
+        "id": 3,
+        "at": "2026-12-04T12:00:00.000Z",
+        "kind": "pause",
+        "op": "put",
+        "key": "pause",
+        "value": null
+      }
+    },
+    {
+      "at": 10800000,
+      "event": {
+        "id": 4,
+        "at": "2026-12-04T12:00:00.000Z",
+        "kind": "issue",
+        "op": "delete",
+        "key": "kumo:paused"
+      }
+    },
+    {
+      "at": 10800000,
+      "event": {
+        "id": 5,
+        "at": "2026-12-04T12:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_1",
+        "value": {
+          "id": "m_1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "While I was paused, one new mail came: nothing that needs you.",
+          "at": "2026-12-04T12:00:00.000Z",
+          "position": 1,
+          "outcome": "completed"
+        }
+      }
+    }
+  ]
+}

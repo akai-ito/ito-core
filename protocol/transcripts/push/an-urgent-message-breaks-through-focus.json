@@ -1,0 +1,131 @@
+{
+  "scenario": {
+    "title": "An urgent message breaks through Focus",
+    "summary": "In the background, Kumo finds your train is cancelled and marks its message urgent: it arrives time-sensitive. Mail Kumo sends is set to off, so nothing else comes."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "PUT",
+        "path": "/v1/devices/phone-1",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+          "environment": "sandbox"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "phone-1",
+          "environment": "sandbox",
+          "registered_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/settings"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "settings": {
+            "lead_name": "Kumo",
+            "time_zone": "UTC",
+            "model": null,
+            "effort": null,
+            "notifications": {
+              "messages": "normal",
+              "mail_sent": "normal",
+              "asks": "normal",
+              "dream": "normal",
+              "issues": "normal"
+            },
+            "auto_send": false,
+            "compaction": {
+              "allowed": true,
+              "limit": null
+            },
+            "dream_at": "04:00"
+          },
+          "cursor": 1
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "PUT",
+        "path": "/v1/settings",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "lead_name": "Kumo",
+          "time_zone": "UTC",
+          "model": null,
+          "effort": null,
+          "notifications": {
+            "messages": "normal",
+            "mail_sent": "off",
+            "asks": "normal",
+            "dream": "normal",
+            "issues": "normal"
+          },
+          "auto_send": false,
+          "compaction": {
+            "allowed": true,
+            "limit": null
+          },
+          "dream_at": "04:00"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "lead_name": "Kumo",
+          "time_zone": "UTC",
+          "model": null,
+          "effort": null,
+          "notifications": {
+            "messages": "normal",
+            "mail_sent": "off",
+            "asks": "normal",
+            "dream": "normal",
+            "issues": "normal"
+          },
+          "auto_send": false,
+          "compaction": {
+            "allowed": true,
+            "limit": null
+          },
+          "dream_at": "04:00"
+        }
+      }
+    }
+  ]
+}

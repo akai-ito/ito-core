@@ -1,10 +1,27 @@
+from ito.access import tables as _access
+from ito.background import tables as _background
 from ito.conversation import tables as _conversation
+from ito.desk import tables as _desk
 from ito.engine import tables as _engine
+from ito.health import tables as _health
 from ito.http import tables as _http
+from ito.push import tables as _push
 from ito.settings import tables as _settings
 from ito.store.tables import metadata
+from ito.wakeups import tables as _wakeups
 
 __all__ = ["metadata"]
 
 # Why: importing each domain's tables module is what declares its tables on the registry.
-_ = (_conversation, _engine, _http, _settings)
+_ = (
+    _access,
+    _background,
+    _conversation,
+    _desk,
+    _engine,
+    _health,
+    _http,
+    _push,
+    _settings,
+    _wakeups,
+)

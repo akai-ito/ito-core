@@ -1,4 +1,4 @@
-from sqlalchemy import Column, ForeignKey, Index, Integer, String, Table
+from sqlalchemy import Column, ForeignKey, Index, Integer, String, Table, text
 
 from ito.core.sqltypes import UtcDateTime
 from ito.store.tables import metadata
@@ -12,6 +12,9 @@ threads = Table(
     Column("started_at", UtcDateTime, nullable=False),
     # Why: messages and steps share one order per thread; the writer thread hands positions out.
     Column("next_position", Integer, nullable=False),
+    # Why: messages Kumo sent from background work after this position aren't yet known to the
+    # thread's engine conversation; the next turn tells it.
+    Column("heard", Integer, nullable=False, server_default=text("0")),
 )
 
 messages = Table(

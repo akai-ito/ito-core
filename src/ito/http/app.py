@@ -8,21 +8,28 @@ from contextlib import asynccontextmanager
 from datetime import timedelta
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
 from ito import __version__
+from ito.access import routes as access_routes
 from ito.conversation import routes as conversation_routes
-from ito.conversation.turns import Conversation
 from ito.core.clock import Clock, SystemClock
 from ito.core.config import Config
 from ito.core.ids import Ids, RandomIds
+from ito.desk import routes as desk_routes
 from ito.engine import routes as engine_routes
 from ito.engine.engine import Engine
 from ito.engine.none import NoEngine
+from ito.health import routes as health_routes
 from ito.http import changes, problems, routes
+from ito.http.deps import known_query
+from ito.kumo.services import Kumo
+from ito.push import routes as push_routes
+from ito.push.apns import Apns
 from ito.settings import routes as settings
 from ito.store.database import Store, prune
-from ito.tools.server import build as build_tools
+from ito.tools.server import build_chat, build_work
+from ito.wakeups import routes as wake_up_routes
 
 log = logging.getLogger(__name__)
 
@@ -49,27 +56,40 @@ async def _watch_the_loop() -> None:
             log.warning("The event loop was held for %.0f ms", late)
 
 
-def create_app(config: Config, clock: Clock, store: Store, engine: Engine, ids: Ids) -> FastAPI:
-    def tools_address(thread: str) -> str:
-        return f"http://127.0.0.1:{config.port}/tools/{conversation.tool_token(thread)}/mcp"
-
-    conversation = Conversation(store, engine, clock, ids, tools_address)
-    tools = build_tools(conversation)
-    tools_app = tools.streamable_http_app(stateless_http=True, json_response=True)
+def create_app(
+    config: Config,
+    clock: Clock,
+    store: Store,
+    engine: Engine,
+    ids: Ids,
+    apns: Apns | None = None,
+) -> FastAPI:
+    kumo = Kumo(config, store, clock, engine, ids, apns)
+    chat_tools = build_chat(kumo)
+    work_tools = build_work(kumo)
+    chat_app = chat_tools.streamable_http_app(stateless_http=True, json_response=True)
+    work_app = work_tools.streamable_http_app(stateless_http=True, json_response=True)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
         await store.open()
-        await conversation.open()
-        async with tools.session_manager.run(), asyncio.TaskGroup() as group:
+        await kumo.open()
+        async with (
+            chat_tools.session_manager.run(),
+            work_tools.session_manager.run(),
+            asyncio.TaskGroup() as group,
+        ):
             tasks = [
                 group.create_task(_prune_forever(store, clock)),
                 group.create_task(_watch_the_loop()),
+                group.create_task(kumo.wake_ups.schedule_forever()),
+                group.create_task(kumo.desk.retire_forever()),
+                group.create_task(kumo.issues.watch()),
             ]
             try:
                 yield
             finally:
-                await conversation.close()
+                await kumo.close()
                 for task in tasks:
                     task.cancel()
         with contextlib.suppress(Exception):
@@ -80,6 +100,7 @@ def create_app(config: Config, clock: Clock, store: Store, engine: Engine, ids: 
         version=__version__,
         summary="Commands in, one resumable stream of changes out.",
         lifespan=lifespan,
+        dependencies=[Depends(known_query)],
         docs_url=None,
         redoc_url=None,
         # Why: Ito keeps its own logs and health, and FastAPI's OpenTelemetry hooks break against
@@ -91,20 +112,31 @@ def create_app(config: Config, clock: Clock, store: Store, engine: Engine, ids: 
     app.state.config = config
     app.state.clock = clock
     app.state.store = store
-    app.state.conversation = conversation
+    app.state.kumo = kumo
+    app.state.conversation = kumo.conversation
     app.state.engine = engine
+    app.state.desk = kumo.desk
+    app.state.wake_ups = kumo.wake_ups
     problems.install(app)
     routers = (
         routes.router,
         settings.router,
         conversation_routes.router,
         engine_routes.router,
+        desk_routes.router,
+        wake_up_routes.router,
+        access_routes.router,
+        push_routes.router,
+        health_routes.router,
         changes.router,
     )
     for router in routers:
         app.include_router(router)
-    # Why: each thread's tools have their own address, so a tool knows which conversation called it.
-    app.mount("/tools/{token}", tools_app)
+    push_routes.describe_push(app)
+    # Why: each thread and each run of background work has its own tool address, so a tool knows
+    # who called it.
+    app.mount("/tools/{token}", chat_app)
+    app.mount("/work/{token}", work_app)
     return app
 
 

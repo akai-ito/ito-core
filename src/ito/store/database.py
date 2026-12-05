@@ -41,6 +41,10 @@ class Tx:
         self.now = now
         self.recorded: list[Model] = []
 
+    @property
+    def connection(self) -> Connection:
+        return self._connection
+
     def execute(self, statement: Executable) -> CursorResult[Any]:
         return self._connection.execute(statement)
 
