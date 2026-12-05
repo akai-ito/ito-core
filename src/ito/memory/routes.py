@@ -6,6 +6,7 @@ from ito.http.auth import Authorized
 from ito.http.deps import StoreDep
 from ito.http.problems import problems
 from ito.memory import store
+from ito.memory.backup import Backup, Backups
 from ito.memory.memory import Memory
 from ito.memory.models import (
     ChaptersRead,
@@ -82,6 +83,13 @@ async def change(change: str, request: Request) -> MemoryChangeDetail:
 async def chapters(request: Request) -> ChaptersRead:
     """List the chapters of your life, newest first."""
     return ChaptersRead(chapters=tuple(await _memory(request).chapters()))
+
+
+@router.get("/backup", responses=problems(401))
+async def backup(request: Request) -> Backup:
+    """Read where memory is backed up, and when it last went."""
+    backups: Backups = request.app.state.kumo.backups
+    return await backups.read()
 
 
 @router.get("/learnt", responses=problems(401))

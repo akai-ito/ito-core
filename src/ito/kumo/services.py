@@ -27,6 +27,7 @@ from ito.made.made import MadePages
 from ito.mail.accounts import account_for
 from ito.mail.imap import ImapMailbox, Mailbox, Servers
 from ito.mail.mail import Mails
+from ito.memory.backup import Backups
 from ito.memory.memory import Memory
 from ito.memory.thread import Thread
 from ito.memory.vectors import Embedder, FastEmbedder
@@ -86,6 +87,7 @@ class Kumo:
             Thread(config.home / "thread", clock),
             embedder or FastEmbedder(config.home / "models"),
         )
+        self.backups = Backups(self.memory.thread, clock, self.issues)
         self.motions = Motions(db, ids)
         self.made = MadePages(db, ids)
         self.wake_ups.is_motion = self.motions.exists

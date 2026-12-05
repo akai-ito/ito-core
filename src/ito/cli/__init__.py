@@ -15,8 +15,11 @@ from ito.core.ids import RandomIds
 from ito.demo import DemoEngine
 from ito.demo import seed as seed_demo
 from ito.engine.codex import CodexEngine
+from ito.health.issues import Issues
 from ito.http import auth
 from ito.http.app import create_app
+from ito.memory.backup import Backups
+from ito.memory.thread import Thread
 from ito.store.database import Store
 
 app = typer.Typer(
@@ -27,6 +30,8 @@ app = typer.Typer(
 )
 token = typer.Typer(help="The tokens apps connect with.", no_args_is_help=True)
 app.add_typer(token, name="token")
+memory = typer.Typer(help="Memory's backup.", no_args_is_help=True)
+app.add_typer(memory, name="memory")
 
 
 @app.callback()
@@ -102,6 +107,43 @@ def login() -> None:
             await engine.close()
 
     asyncio.run(sign_in())
+
+
+def _backups(config: Config, store: Store) -> Backups:
+    clock = SystemClock()
+    return Backups(Thread(config.home / "thread", clock), clock, Issues(store, clock))
+
+
+@memory.command("backup")
+def memory_backup(
+    url: Annotated[
+        str, typer.Argument(help="A private git remote, such as git@github.com:you/thread.git.")
+    ],
+) -> None:
+    """Back memory up to a private git remote; the server pushes to it every hour."""
+    config = Config()
+
+    async def go() -> None:
+        store = Store(config.database, SystemClock(), readers=1)
+        await store.open()
+        try:
+            backups = _backups(config, store)
+            await backups.set(url)
+            await backups.push()
+            shown = await backups.read()
+        finally:
+            await store.close()
+        typer.echo(shown.problem or f"Memory is backed up to {url}.")
+
+    asyncio.run(go())
+
+
+@memory.command("pull")
+def memory_pull() -> None:
+    """Bring memory up to date from its backup, such as on a new machine."""
+    config = Config()
+    store = Store(config.database, SystemClock(), readers=1)
+    typer.echo(asyncio.run(_backups(config, store).pull()))
 
 
 @token.command("new")

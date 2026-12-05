@@ -2008,6 +2008,43 @@
         ]
       }
     },
+    "/v1/memory/backup": {
+      "get": {
+        "tags": [
+          "memory"
+        ],
+        "summary": "Backup",
+        "description": "Read where memory is backed up, and when it last went.",
+        "operationId": "backup_v1_memory_backup_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Backup"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/memory/learnt": {
       "get": {
         "tags": [
@@ -6324,6 +6361,50 @@
           "attachment"
         ],
         "title": "AttachmentRead"
+      },
+      "Backup": {
+        "properties": {
+          "remote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remote"
+          },
+          "pushed_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "remote",
+          "pushed_at",
+          "problem"
+        ],
+        "title": "Backup",
+        "description": "Where memory is backed up, when it last went, and what's wrong if it didn't."
       },
       "Batch": {
         "properties": {
