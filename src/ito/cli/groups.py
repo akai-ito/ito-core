@@ -5,13 +5,14 @@ from typing import cast
 
 import typer
 from mcp.client.client import Client
-from mcp.types import TextContent, Tool
+from mcp.types import ImageContent, TextContent, Tool
 
 from ito.core.models import Model
 
 groups = {
     "mail": "Their mail: search, read, file, draft, send (with auto-send), raw .eml.",
     "contacts": "Their iCloud Contacts: search, read, add, update, propose merges and deletes.",
+    "browser": "Kumo's own browser: open, read, act, take screenshots, ask before committing.",
 }
 
 
@@ -83,6 +84,8 @@ async def _run(group: str, operation: str | None, args: list[str]) -> int:
             for t in listed.tools
             if t.name.startswith(f"{group}_")
         }
+        if not tools:
+            return await _capability(client, group, operation, args)
         if operation is None or operation in {"--help", "commands", "help"}:
             for name, tool in tools.items():
                 flags = " ".join("--" + k.replace("_", "-") for k in _schema(tool))
@@ -101,6 +104,42 @@ async def _run(group: str, operation: str | None, args: list[str]) -> int:
             if isinstance(part, TextContent):
                 typer.echo(part.text)
         return 1 if result.is_error else 0
+
+
+async def _capability(client: Client, group: str, operation: str | None, args: list[str]) -> int:
+    found = await client.call_tool("capability_operations", {"capability": group})
+    text = next((p.text for p in found.content if isinstance(p, TextContent)), "")
+    if found.is_error:
+        typer.echo(text)
+        return 1
+    manifest = cast("dict[str, object]", json.loads(text))
+    operations = {
+        str(o["name"]): o for o in cast("list[dict[str, object]]", manifest.get("operations", []))
+    }
+    if operation is None or operation in {"--help", "commands", "help"}:
+        for name, spec in operations.items():
+            schema = cast("dict[str, object]", spec["input"])
+            flags = " ".join(
+                "--" + k.replace("_", "-")
+                for k in cast("dict[str, object]", schema.get("properties", {}))
+            )
+            typer.echo(f"ito {group} {name} {flags}\n    {spec['description']}\n")
+        return 0
+    if operation not in operations:
+        typer.echo(f"There's no ito {group} {operation}: {', '.join(operations)}.")
+        return 2
+    schema = cast("dict[str, object]", operations[operation]["input"])
+    pretend = Tool(name=operation, input_schema=schema)
+    result = await client.call_tool(
+        "capability_call",
+        {"capability": group, "operation": operation, "params": parse(pretend, args)},
+    )
+    for part in result.content:
+        if isinstance(part, TextContent):
+            typer.echo(part.text)
+        elif isinstance(part, ImageContent):
+            typer.echo("(a screenshot came back with this)")
+    return 1 if result.is_error else 0
 
 
 def run(group: str, operation: str | None, args: list[str]) -> None:

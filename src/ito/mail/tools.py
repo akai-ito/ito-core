@@ -26,9 +26,7 @@ def register(tools: MCPServer, mails: Mails) -> None:
         folder: Annotated[
             str | None, Field(description="inbox, archive, sent, bin or a name.")
         ] = None,
-        sender: Annotated[
-            str | None, Field(alias="from", description="A name, address or domain.")
-        ] = None,
+        sender: Annotated[str | None, Field(description="A name, address or domain.")] = None,
         to: str | None = None,
         subject: str | None = None,
         words: str | None = None,

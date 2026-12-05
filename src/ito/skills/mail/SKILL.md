@@ -25,7 +25,7 @@ These commands are for when they bring mail up, or when a conversation needs it.
 ## Finding and reading
 
 - Search by sender, subject, words, date or folder, newest first. For a company, search its
-  domain, such as `--from acme.com`. Search a few ways before you say something isn't there.
+  domain, such as `--sender acme.com`. Search a few ways before you say something isn't there.
 - `--folder` keeps a search to one place: `inbox`, `archive`, `sent`, `bin` or one of the account's
   folders by name. Without it, a search looks everywhere they keep mail.
 - Results come a page at a time, 20 by default (`--limit` up to 50). Each says what it searched,

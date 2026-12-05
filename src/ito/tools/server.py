@@ -1,10 +1,14 @@
+import asyncio
+import base64
 import json
 from datetime import datetime
+from pathlib import Path
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from pydantic import Field
+from mcp.types import CallToolResult, ContentBlock, ImageContent, TextContent
+from pydantic import Field, JsonValue
 
 from ito.calendar import tools as calendar_tools
 from ito.contacts import tools as contacts_tools
@@ -81,7 +85,44 @@ def _source(given: SourceInput) -> WakeUpSource:
     )
 
 
+def _capability_tools(kumo: Kumo, tools: MCPServer) -> None:
+    @tools.tool()
+    async def capability_operations(capability: str) -> str:
+        """List what a capability can do, each operation with what it takes, as JSON."""
+        try:
+            manifest = kumo.host.operations(capability)
+        except ItoError as failed:
+            raise ToolError(failed.title) from failed
+        return manifest.model_dump_json()
+
+    @tools.tool()
+    async def capability_call(
+        capability: str,
+        operation: str,
+        context: Context,
+        params: Annotated[
+            dict[str, JsonValue] | None, Field(description="The operation's input.")
+        ] = None,
+    ) -> CallToolResult:
+        """Run one of a capability's operations with its input."""
+        caller = _caller(kumo, context)
+        try:
+            result = await kumo.host.call(capability, operation, params or {}, caller)
+        except ItoError as failed:
+            raise ToolError(failed.title) from failed
+        content: list[ContentBlock] = [TextContent(type="text", text=result.text)]
+        for path in result.images:
+            data = await asyncio.to_thread(Path(path).read_bytes)
+            content.append(
+                ImageContent(
+                    type="image", data=base64.b64encode(data).decode(), mime_type="image/png"
+                )
+            )
+        return CallToolResult(content=content)
+
+
 def _shared(kumo: Kumo, tools: MCPServer, *, work: bool) -> None:
+    _capability_tools(kumo, tools)
     understanding_tools.register(tools, kumo.understanding)
     dream_tools.register(tools, kumo.dreams, kumo.callers, work=work)
     calendar_tools.register(tools, kumo.calendars)
@@ -447,6 +488,9 @@ def build_chat(kumo: Kumo) -> MCPServer:
 
 def build_cli(kumo: Kumo) -> MCPServer:
     tools = MCPServer("ito-cli")
+
+    _capability_tools(kumo, tools)
+
     mail_tools.register(tools, kumo.mails)
     contacts_tools.register(tools, kumo.contacts)
     return tools

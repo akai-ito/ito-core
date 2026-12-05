@@ -14,6 +14,7 @@ from ito import __version__
 from ito.access import routes as access_routes
 from ito.calendar import routes as calendar_routes
 from ito.calendar.dav import Dav, DavKind, make_dav
+from ito.capabilities import browser_routes
 from ito.capabilities import routes as capability_routes
 from ito.conversation import routes as conversation_routes
 from ito.core.clock import Clock, SystemClock
@@ -152,6 +153,7 @@ def create_app(
     app.state.calendars = kumo.calendars
     app.state.places = kumo.places
     app.state.people = kumo.people
+    app.state.browser = kumo.browser
     problems.install(app)
     routers = (
         routes.router,
@@ -174,6 +176,7 @@ def create_app(
         places_routes.router,
         people_routes.router,
         life.router,
+        browser_routes.router,
         changes.router,
     )
     for router in routers:

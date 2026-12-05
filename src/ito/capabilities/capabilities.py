@@ -13,7 +13,7 @@ from ito.capabilities.models import (
 )
 from ito.capabilities.tables import capabilities
 from ito.core.models import Model
-from ito.core.problems import InvalidError, NotFoundError
+from ito.core.problems import InvalidError, ItoError, NotFoundError
 from ito.store.database import Store, Tx, cursor
 
 
@@ -40,6 +40,12 @@ kinds = (
         title="iCloud",
         summary="Your iCloud mail, calendar and contacts, with an app-specific password.",
         fields=(SetupField(key="apple_id", label="Apple ID email"), _password, _name),
+    ),
+    Kind(
+        id="browser",
+        title="Browser",
+        summary="Kumo's own browser, to act on the web for you; you take over when it needs you.",
+        fields=(),
     ),
     Kind(
         id="gmail",
@@ -94,6 +100,7 @@ class Capabilities:
         self._store = db
         self.connects: dict[str, list[Connect]] = {}
         self.disconnects: dict[str, list[Disconnect]] = {}
+        self.resumes: dict[str, list[Connect]] = {}
 
     def _kind(self, id_: str) -> Kind:
         kind = next((k for k in kinds if k.id == id_), None)
@@ -117,6 +124,19 @@ class Capabilities:
         for connect in self.connects.get(id_, []):
             await connect(cleaned)
         return await self._store.write(_save, kind, CapabilityState.ON, cleaned, None)
+
+    async def resume(self) -> None:
+        for kind in kinds:
+            values = await self._store.read(values_of, kind.id)
+            if values is None:
+                continue
+            for resume in self.resumes.get(kind.id, []):
+                try:
+                    await resume(values)
+                except ItoError as failed:
+                    await self._store.write(
+                        _save, kind, CapabilityState.NEEDS_YOU, values, failed.title
+                    )
 
     async def turn_off(self, id_: str) -> Capability:
         kind = self._kind(id_)

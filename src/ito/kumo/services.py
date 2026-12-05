@@ -7,6 +7,8 @@ from ito.background.runs import Background
 from ito.calendar.calendar import Calendars
 from ito.calendar.dav import Dav, DavKind, make_dav
 from ito.capabilities.capabilities import Capabilities
+from ito.capabilities.hand import BrowserHand
+from ito.capabilities.host import Host
 from ito.contacts.contacts import Contacts
 from ito.conversation.models import Message, Outcome, StartedBy, Turn
 from ito.conversation.turns import Conversation
@@ -116,6 +118,8 @@ class Kumo:
         )
         self.places = Places(db, clock, ids, self.issues, self.zone)
         self.people = People(db, self.memory, self.contacts)
+        self._wire_capabilities(config)
+        self.capabilities.resumes["icloud"] = [self.calendars.connect, self.contacts.connect]
         self.capabilities.connects["icloud"] = [self.calendars.connect, self.contacts.connect]
         self.capabilities.disconnects["icloud"] = [
             self.calendars.disconnect,
@@ -142,6 +146,16 @@ class Kumo:
         self.issues.raised.append(self.notifier.issue_raised)
         self.compact_after: set[str] = set()
 
+    def _wire_capabilities(self, config: Config) -> None:
+        self.host = Host(self.issues, config.home / "capabilities")
+        self.host.ask = self.conversation.ask
+        self.browser = BrowserHand(
+            self.host, self.conversation, self.notifier, self.clock, self.ids
+        )
+        self.capabilities.connects["browser"] = [self._launch_browser]
+        self.capabilities.resumes["browser"] = [self._launch_browser]
+        self.capabilities.disconnects["browser"] = [self._stop_browser]
+
     def address(self, caller: Caller, door: str | None = None) -> str:
         door = door or ("tools" if caller.thread is not None else "work")
         return f"http://127.0.0.1:{self.config.port}/{door}/{self.callers.token(caller)}/mcp"
@@ -167,6 +181,14 @@ class Kumo:
     async def _dreamt(self, dream: Dream) -> None:
         text = dream.headline or "Kumo dreamt"
         await self.notifier.push(Push(kind=PushKind.DREAM, text=text))
+
+    async def _launch_browser(self, values: dict[str, str]) -> None:
+        await self.host.launch(
+            "browser", self.host.python("ito.capabilities.browser"), dict(values)
+        )
+
+    async def _stop_browser(self) -> None:
+        await self.host.stop("browser")
 
     async def follow_zone(self, zone: str) -> None:
         settings = await self.store.read(current)
@@ -210,6 +232,7 @@ class Kumo:
         await self.conversation.open()
         await self.background.open()
         await self.notifier.open()
+        await self.capabilities.resume()
 
     async def close(self) -> None:
         await self.conversation.close()
@@ -222,3 +245,4 @@ class Kumo:
         await self.mails.close()
         await self.calendars.close()
         await self.contacts.close()
+        await self.host.close()
