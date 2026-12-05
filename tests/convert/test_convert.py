@@ -180,6 +180,8 @@ def old_database(home: Path) -> Path:
             ),
         ),
         ("INSERT INTO settings VALUES (?, ?)", ("memory_pushed_at", "2025-12-04T09:00:00Z")),
+        ("INSERT INTO settings VALUES (?, ?)", ("onboarding", json.dumps({"state": "done"}))),
+        ("INSERT INTO settings VALUES (?, ?)", ("onboarding_read", json.dumps(["icloud"]))),
     ]
     for statement, values in rows:
         old.execute(statement, values)
@@ -195,7 +197,7 @@ async def test_everything_comes_across(tmp_path: Path) -> None:
     assert report.skipped == {}
     assert report.carried["messages"] == 3
     assert old.read_bytes() == before
-    async with running(tmp_path / "new", FakeClock()) as server:
+    async with running(tmp_path / "new", FakeClock(), onboarded=False) as server:
         headers = {"Authorization": f"Bearer {token}"}
         async with httpx.AsyncClient(base_url=server.url, headers=headers) as app:
             settings = (await app.get("/v1/settings")).json()["settings"]
@@ -224,6 +226,7 @@ async def test_everything_comes_across(tmp_path: Path) -> None:
             assert backup["state"] == "on"
             assert backup["repository"] == "octo-person/ito-thread"
             assert backup["pushed_at"] == "2025-12-04T09:00:00.000Z"
+            assert (await app.get("/v1/onboarding")).json()["state"] == "done"
         old_token = {"Authorization": "Bearer ito_old_phone"}
         async with httpx.AsyncClient(base_url=server.url, headers=old_token) as old_phone:
             assert (await old_phone.get("/v1/server")).status_code == 200

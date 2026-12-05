@@ -39,6 +39,11 @@ poll_every = timedelta(minutes=1)
 undo_window = timedelta(minutes=2)
 page_size = 20
 newest_batch = 25
+catch_up_days = 90
+catch_up_part = 100
+# Why: thirty recent sent mails show how they write; a long one says no more past its start.
+sent_sample = 30
+sent_text = 2000
 names = {"icloud": "iCloud", "gmail": "Gmail", "outlook": "Outlook"}
 # Why: these providers file what goes out over SMTP in Sent themselves; others need a copy.
 files_sent = {"gmail", "outlook"}
@@ -79,6 +84,7 @@ class Mails:
         self._folders: dict[str, list[Folder]] = {}
         self._sending = asyncio.Event()
         self.sent: list[Callable[[str], Awaitable[None]]] = []
+        self.connected: list[Callable[[], None]] = []
         self.token_kept: Callable[[str, str], Awaitable[None]] | None = None
         self.outlook = outlook_flow("https://login.microsoftonline.com/consumers/oauth2/v2.0")
         desk.undoers["mail.send"] = self._undo_send
@@ -102,6 +108,8 @@ class Mails:
             await old.close()
         self._boxes[account.id] = box
         self._folders.pop(account.id, None)
+        for heard in self.connected:
+            heard()
         return ready
 
     async def remove_account(self, id_: str) -> None:
@@ -258,6 +266,92 @@ class Mails:
             return
         except ItoError as failed:
             log.info("New mail couldn't be looked at: %s", failed.title)
+
+    async def _recent(self, account: Account, since: str) -> list[Mail]:
+        found: list[Mail] = []
+        for role in ("inbox", "archive"):
+            try:
+                name = await self._folder(account, role)
+            except NotFoundError:
+                continue
+            uids = await self._call(account, lambda box, n=name: box.search(n, ["SINCE", since]))
+            heads = await self._call(account, lambda box, n=name, u=uids: box.headers(n, u))
+            found += [parse(raw, account.id, name, uid, flags) for uid, raw, flags in heads]
+        await self._remember(account, found)
+        return found
+
+    async def _sent_lately(self, accounts: list[Account], since: str) -> list[dict[str, str]]:
+        sent: list[Mail] = []
+        for account in accounts:
+            try:
+                name = await self._folder(account, "sent")
+                uids = await self._call(
+                    account, lambda box, n=name: box.search(n, ["SINCE", since])
+                )
+                for uid in sorted(uids)[-sent_sample:]:
+                    fetched = await self._call(account, lambda box, n=name, u=uid: box.fetch(n, u))
+                    if fetched is not None:
+                        sent.append(parse(fetched[0], account.id, name, uid, fetched[1]))
+            except ItoError as failed:
+                log.info("Sent mail couldn't be read for their voice: %s", failed.title)
+        newest = sorted(sent, key=_newest)[:sent_sample]
+        return [
+            {
+                "to": ", ".join(a.address for a in mail.to),
+                "subject": mail.subject,
+                "text": mail.text[:sent_text],
+            }
+            for mail in reversed(newest)
+        ]
+
+    async def catch_up(
+        self, only: list[str], progress: Callable[[int, int], Awaitable[None]]
+    ) -> None:
+        reading = [a for a in await self.accounts() if a.id in only]
+        since = _imap_day((self._clock.now() - timedelta(days=catch_up_days)).date().isoformat())
+        zone = (await self._store.read(current)).time_zone
+        mails: list[Mail] = []
+        failures: list[str] = []
+        for account in reading:
+            try:
+                mails += await self._recent(account, since)
+            except ItoError as failed:
+                failures.append(failed.title)
+        if not reading or len(failures) == len(reading):
+            message = failures[0] if failures else "No mail account is connected."
+            raise UpstreamError(message)
+        lines = [
+            f"- {'' if m.date is None else times.when(m.date, zone)} · {m.sender.shown()} · "
+            f"{m.subject} ({m.account} {m.message_id})"
+            for m in sorted(mails, key=_newest, reverse=True)
+        ]
+        await progress(0, len(lines))
+        parts = [lines[i : i + catch_up_part] for i in range(0, len(lines), catch_up_part)]
+        failed = 0
+        for index, part in enumerate(parts):
+            prompt = prompts.render(
+                "mail-catch-up.md.jinja",
+                days=catch_up_days,
+                part=index + 1,
+                parts=len(parts),
+                lines=part,
+            )
+            try:
+                await self._background.work(prompt)
+            except ItoError as wrong:
+                failed += 1
+                log.info("Part of the catch-up couldn't be read: %s", wrong.title)
+            if index + 1 < len(parts):
+                await progress((index + 1) * catch_up_part, len(lines))
+        if parts and failed == len(parts):
+            message = "Kumo couldn't read any of it."
+            raise UpstreamError(message)
+        sent = await self._sent_lately(reading, since)
+        if sent:
+            try:
+                await self._background.work(prompts.render("mail-voice.md.jinja", mails=sent))
+            except ItoError as wrong:
+                log.info("Kumo couldn't learn how they write: %s", wrong.title)
 
     def render(self, mail: Mail, zone: str) -> str:
         when = "" if mail.date is None else times.when(mail.date, zone)

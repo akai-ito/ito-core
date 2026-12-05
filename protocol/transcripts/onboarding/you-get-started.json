@@ -1,0 +1,340 @@
+{
+  "scenario": {
+    "title": "You get started on a new server",
+    "summary": "As you open the app, Kumo asks its first question. You connect iCloud, and Kumo reads your last 90 days of mail: it puts your flight on the calendar, starts the trip in motion, and learns how you write from what you sent. It shows what it found, and you finish."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/changes?after=0"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/event-stream; charset=utf-8"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 1,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_1",
+        "value": {
+          "id": "m_1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "What would make the next month a good one?",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": "completed",
+          "attachments": []
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 2,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_1",
+        "value": {
+          "id": "t_1",
+          "thread": "main",
+          "started_by": "work",
+          "inputs": [],
+          "state": "ended",
+          "status": null,
+          "outcome": "completed",
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "PUT",
+        "path": "/v1/capabilities/icloud",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "values": {
+            "apple_id": "mira@icloud.example",
+            "app_password": "abcd-efgh-ijkl-mnop",
+            "name": "Mira"
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "icloud",
+          "title": "iCloud",
+          "summary": "Your iCloud mail, calendar and contacts, with an app-specific password.",
+          "state": "on",
+          "signs_in": false,
+          "fields": [
+            {
+              "key": "apple_id",
+              "label": "Apple ID email",
+              "secret": false,
+              "placeholder": null,
+              "optional": false
+            },
+            {
+              "key": "app_password",
+              "label": "App-specific password",
+              "secret": true,
+              "placeholder": "abcd-efgh-ijkl-mnop",
+              "optional": false
+            },
+            {
+              "key": "name",
+              "label": "Your name on mail",
+              "secret": false,
+              "placeholder": "Mira Kestrel",
+              "optional": true
+            }
+          ],
+          "detail": null,
+          "since": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 3,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "capability",
+        "op": "put",
+        "key": "icloud",
+        "value": {
+          "id": "icloud",
+          "title": "iCloud",
+          "summary": "Your iCloud mail, calendar and contacts, with an app-specific password.",
+          "state": "on",
+          "signs_in": false,
+          "fields": [
+            {
+              "key": "apple_id",
+              "label": "Apple ID email",
+              "secret": false,
+              "placeholder": null,
+              "optional": false
+            },
+            {
+              "key": "app_password",
+              "label": "App-specific password",
+              "secret": true,
+              "placeholder": "abcd-efgh-ijkl-mnop",
+              "optional": false
+            },
+            {
+              "key": "name",
+              "label": "Your name on mail",
+              "secret": false,
+              "placeholder": "Mira Kestrel",
+              "optional": true
+            }
+          ],
+          "detail": null,
+          "since": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 4,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "onboarding",
+        "op": "put",
+        "key": "onboarding",
+        "value": {
+          "state": "reading",
+          "progress": {
+            "mails_read": 0,
+            "mails_total": 1
+          },
+          "proposal": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 5,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "calendar",
+        "op": "put",
+        "key": "calendar",
+        "value": "ev_1@ito"
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 6,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "motion",
+        "op": "put",
+        "key": "mo_1",
+        "value": {
+          "id": "mo_1",
+          "kind": "other",
+          "title": "Lisbon in January",
+          "summary": "Flight booked; nowhere to stay yet",
+          "status": "active",
+          "pinned": true,
+          "salience": "normal",
+          "version": 1,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "changed_at": "2026-12-04T09:00:00.000Z",
+          "done_at": null,
+          "outcome": null,
+          "merged_into": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 7,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "onboarding",
+        "op": "put",
+        "key": "onboarding",
+        "value": {
+          "state": "ready",
+          "progress": null,
+          "proposal": {
+            "beliefs": [],
+            "added": [
+              {
+                "uid": "ev_1@ito",
+                "title": "Flight to Lisbon",
+                "start": "2027-01-12T08:10:00.000Z",
+                "end": "2027-01-12T10:40:00.000Z",
+                "all_day": false,
+                "location": null,
+                "calendar": {
+                  "name": "Home",
+                  "color": null,
+                  "kumo": false
+                },
+                "block": null,
+                "guess": null,
+                "motion": null
+              }
+            ],
+            "motions": [
+              "mo_1"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/onboarding"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "state": "ready",
+          "progress": null,
+          "proposal": {
+            "beliefs": [],
+            "added": [
+              {
+                "uid": "ev_1@ito",
+                "title": "Flight to Lisbon",
+                "start": "2027-01-12T08:10:00.000Z",
+                "end": "2027-01-12T10:40:00.000Z",
+                "all_day": false,
+                "location": null,
+                "calendar": {
+                  "name": "Home",
+                  "color": null,
+                  "kumo": false
+                },
+                "block": null,
+                "guess": null,
+                "motion": null
+              }
+            ],
+            "motions": [
+              "mo_1"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/onboarding/done"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "state": "done",
+          "progress": null,
+          "proposal": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 8,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "onboarding",
+        "op": "put",
+        "key": "onboarding",
+        "value": {
+          "state": "done",
+          "progress": null,
+          "proposal": null
+        }
+      }
+    }
+  ]
+}

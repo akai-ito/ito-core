@@ -1,0 +1,348 @@
+{
+  "scenario": {
+    "title": "You run getting started again",
+    "summary": "Nothing is reset. Kumo asks what's changed lately and, with no new mail to read, names what it believes about you from memory. You confirm one and correct the other; Kumo fixes its page, and the belief shows as corrected."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/changes?after=0"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/event-stream; charset=utf-8"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/onboarding/replay"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "state": "reading",
+          "progress": null,
+          "proposal": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 1,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "onboarding",
+        "op": "put",
+        "key": "onboarding",
+        "value": {
+          "state": "reading",
+          "progress": null,
+          "proposal": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 2,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_1",
+        "value": {
+          "id": "m_1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "What's changed lately?",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": "completed",
+          "attachments": []
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 3,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_1",
+        "value": {
+          "id": "t_1",
+          "thread": "main",
+          "started_by": "work",
+          "inputs": [],
+          "state": "ended",
+          "status": null,
+          "outcome": "completed",
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 4,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "onboarding",
+        "op": "put",
+        "key": "onboarding",
+        "value": {
+          "state": "ready",
+          "progress": null,
+          "proposal": {
+            "beliefs": [
+              {
+                "id": "b_1",
+                "text": "You're settling in at Northwind.",
+                "page": "memory:now",
+                "answer": null
+              },
+              {
+                "id": "b_2",
+                "text": "You run with Leo on Saturdays.",
+                "page": "memory:people/leo",
+                "answer": null
+              }
+            ],
+            "added": [],
+            "motions": []
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/onboarding/beliefs/b_1",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {}
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "state": "ready",
+          "progress": null,
+          "proposal": {
+            "beliefs": [
+              {
+                "id": "b_1",
+                "text": "You're settling in at Northwind.",
+                "page": "memory:now",
+                "answer": "true"
+              },
+              {
+                "id": "b_2",
+                "text": "You run with Leo on Saturdays.",
+                "page": "memory:people/leo",
+                "answer": null
+              }
+            ],
+            "added": [],
+            "motions": []
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/onboarding/beliefs/b_2",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "correction": "Sundays now."
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "state": "ready",
+          "progress": null,
+          "proposal": {
+            "beliefs": [
+              {
+                "id": "b_1",
+                "text": "You're settling in at Northwind.",
+                "page": "memory:now",
+                "answer": "true"
+              },
+              {
+                "id": "b_2",
+                "text": "You run with Leo on Saturdays.",
+                "page": "memory:people/leo",
+                "answer": null
+              }
+            ],
+            "added": [],
+            "motions": []
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 5,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "onboarding",
+        "op": "put",
+        "key": "onboarding",
+        "value": {
+          "state": "ready",
+          "progress": null,
+          "proposal": {
+            "beliefs": [
+              {
+                "id": "b_1",
+                "text": "You're settling in at Northwind.",
+                "page": "memory:now",
+                "answer": "true"
+              },
+              {
+                "id": "b_2",
+                "text": "You run with Leo on Saturdays.",
+                "page": "memory:people/leo",
+                "answer": null
+              }
+            ],
+            "added": [],
+            "motions": []
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 6,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "onboarding",
+        "op": "put",
+        "key": "onboarding",
+        "value": {
+          "state": "ready",
+          "progress": null,
+          "proposal": {
+            "beliefs": [
+              {
+                "id": "b_1",
+                "text": "You're settling in at Northwind.",
+                "page": "memory:now",
+                "answer": "true"
+              },
+              {
+                "id": "b_2",
+                "text": "You run with Leo on Saturdays.",
+                "page": "memory:people/leo",
+                "answer": "corrected"
+              }
+            ],
+            "added": [],
+            "motions": []
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/onboarding/beliefs/b_99",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {}
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 404,
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "body": {
+          "type": "about:blank",
+          "title": "There's no belief b_99.",
+          "status": 404,
+          "code": "not_found"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/onboarding/done"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "state": "done",
+          "progress": null,
+          "proposal": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 7,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "onboarding",
+        "op": "put",
+        "key": "onboarding",
+        "value": {
+          "state": "done",
+          "progress": null,
+          "proposal": null
+        }
+      }
+    }
+  ]
+}

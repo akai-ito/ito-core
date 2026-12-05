@@ -31,7 +31,9 @@ from ito.memory.backup import Backups
 from ito.memory.memory import Memory
 from ito.memory.thread import Thread
 from ito.memory.vectors import Embedder, FastEmbedder
+from ito.motion import store as motion_store
 from ito.motion.motion import Motions
+from ito.onboarding.onboarding import GettingStarted
 from ito.people.people import People
 from ito.places.places import Places
 from ito.push.apns import Apns, load_key
@@ -138,6 +140,19 @@ class Kumo:
             self.capabilities.disconnects.setdefault(provider, []).append(
                 self._disconnector(provider)
             )
+        self._wire_mind()
+        self.conversation.ended += [self.notifier.turn_ended, self._turn_ended]
+        self.conversation.asked.append(self.notifier.asked)
+        self.conversation.posted.append(self.notifier.posted)
+        self.issues.raised.append(self.notifier.issue_raised)
+        self.compact_after: set[str] = set()
+
+    def _wire_mind(self) -> None:
+        self.getting_started = GettingStarted(
+            self.store, self.ids, self.background, self.mails, self._active_motions
+        )
+        self.mails.connected.append(self.getting_started.soon)
+        self.calendars.added.append(self.getting_started.calendar_added)
         self.mind.sections += [
             self.memory.in_mind_text,
             self.motions.in_mind,
@@ -147,12 +162,11 @@ class Kumo:
             self.places.in_mind,
             self.wake_ups.in_mind,
             self._desk_in_mind,
+            self.getting_started.in_mind,
         ]
-        self.conversation.ended += [self.notifier.turn_ended, self._turn_ended]
-        self.conversation.asked.append(self.notifier.asked)
-        self.conversation.posted.append(self.notifier.posted)
-        self.issues.raised.append(self.notifier.issue_raised)
-        self.compact_after: set[str] = set()
+
+    async def _active_motions(self) -> list[str]:
+        return [saved.motion.id for saved in await self.store.read(motion_store.active)]
 
     def _wire_capabilities(self, config: Config) -> None:
         self.host = Host(self.issues, config.home / "capabilities")
@@ -250,6 +264,7 @@ class Kumo:
         await self.desk.close()
         await self.background.close()
         await self.notifier.close()
+        await self.getting_started.close()
         await self.backups.close()
         await self.memory.close()
         await self.mails.close()

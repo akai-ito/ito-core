@@ -24,6 +24,7 @@ from ito.made import tools as made_tools
 from ito.mail import tools as mail_tools
 from ito.memory import tools as memory_tools
 from ito.motion import tools as motion_tools
+from ito.onboarding import tools as onboarding_tools
 from ito.places import tools as places_tools
 from ito.settings.store import current
 from ito.tools.callers import Caller, caller_of
@@ -519,6 +520,7 @@ def build_cli(kumo: Kumo) -> MCPServer:
 def build_work(kumo: Kumo) -> MCPServer:
     tools = MCPServer("ito-work")
     _shared(kumo, tools, work=True)
+    onboarding_tools.register(tools, kumo.getting_started)
     memory_tools.register(tools, kumo.memory, None)
     motion_tools.register(tools, kumo.motions, None)
     made_tools.register(tools, kumo.made, None, lambda c: _caller(kumo, c).thread)

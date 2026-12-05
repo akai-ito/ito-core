@@ -20,6 +20,7 @@ from ito.core.config import Config
 from ito.http import auth
 from ito.http.app import create_app
 from ito.kumo.services import Kumo
+from ito.onboarding import onboarding
 from ito.push.apns import Apns
 from ito.push.models import Environment
 from ito.store.database import Store
@@ -78,7 +79,9 @@ async def on_a_port(app: ASGIApp) -> AsyncGenerator[str]:
 
 
 @asynccontextmanager
-async def running(home: Path, clock: FakeClock) -> AsyncGenerator[Running]:
+async def running(
+    home: Path, clock: FakeClock, *, onboarded: bool = True
+) -> AsyncGenerator[Running]:
     apple = FakeApple()
     calendars = FakeDav()
     microsoft = FakeSignIn("ms")
@@ -126,6 +129,9 @@ async def running(home: Path, clock: FakeClock) -> AsyncGenerator[Running]:
         kumo.config = config.model_copy(update={"port": port})
         await store.write(auth.add, token, "phone")
         await store.write(auth.add, mac_token, "mac")
+        if onboarded:
+            # Why: most scenarios are about a server already set up; getting started's own say so.
+            await store.write(onboarding.finished)
         try:
             conversation: Conversation = app.state.conversation
             url = f"http://127.0.0.1:{port}"

@@ -429,6 +429,16 @@ def upgrade() -> None:
     with op.batch_alter_table("messages", schema=None) as batch_op:
         batch_op.create_index(batch_op.f("ix_messages_at"), ["at"], unique=False)
 
+    op.create_table(
+        "onboarding",
+        sa.Column("id", sa.Integer(), nullable=False),
+        sa.Column("shown", sa.String(), nullable=False),
+        sa.Column("asked", sa.Boolean(), server_default=sa.text("0"), nullable=False),
+        sa.Column("read_accounts", sa.String(), server_default=sa.text("'[]'"), nullable=False),
+        sa.Column("replay", sa.Boolean(), server_default=sa.text("0"), nullable=False),
+        sa.CheckConstraint("id = 1", name=op.f("ck_onboarding_one_row")),
+        sa.PrimaryKeyConstraint("id", name=op.f("pk_onboarding")),
+    )
     with op.batch_alter_table("settings", schema=None) as batch_op:
         batch_op.add_column(
             sa.Column("notifications", sa.String(), server_default=sa.text("'{}'"), nullable=False)

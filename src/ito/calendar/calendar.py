@@ -60,6 +60,7 @@ class Calendars:
         self._make_dav = dav
         self._dav: Dav | None = None
         self.base = icloud
+        self.added: list[Callable[[CalendarItem], None]] = []
 
     async def connect(self, values: dict[str, str]) -> None:
         dav = self._make_dav(self.base, values["apple_id"], values["app_password"])
@@ -212,6 +213,8 @@ class Calendars:
         if item is None:
             message = "The event couldn't be read back."
             raise UpstreamError(message)
+        for heard in self.added:
+            heard(item)
         return item
 
     def _event(
@@ -256,6 +259,8 @@ class Calendars:
         if item is None:
             message = "The event couldn't be read back."
             raise UpstreamError(message)
+        for heard in self.added:
+            heard(item)
         return item
 
     async def correct(self, uid: str, activity: Activity | None, text: str | None) -> CalendarItem:
@@ -276,6 +281,8 @@ class Calendars:
         if item is None:
             message = "The event couldn't be read back."
             raise UpstreamError(message)
+        for heard in self.added:
+            heard(item)
         return item
 
     async def delete(self, uid: str) -> None:

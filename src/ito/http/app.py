@@ -36,6 +36,7 @@ from ito.mail.imap import ImapMailbox, Mailbox, Servers
 from ito.memory import routes as memory_routes
 from ito.memory.vectors import Embedder
 from ito.motion import routes as motion_routes
+from ito.onboarding import routes as onboarding_routes
 from ito.people import routes as people_routes
 from ito.places import routes as places_routes
 from ito.push import routes as push_routes
@@ -208,6 +209,7 @@ def create_app(
         life.router,
         browser_routes.router,
         shares_routes.router,
+        onboarding_routes.router,
         changes.router,
     )
     for router in routers:

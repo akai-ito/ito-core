@@ -26,6 +26,7 @@ from ito.mail.accounts import account_for
 from ito.mail.store import save_account
 from ito.memory.tables import memory_backup
 from ito.motion.tables import motion_versions, motions
+from ito.onboarding.onboarding import finished
 from ito.places.tables import places, points, visits
 from ito.push.tables import devices
 from ito.settings.tables import settings
@@ -109,6 +110,7 @@ class Converter:
         self._accounts(tx)
         self._outlook(tx)
         self._memory_backup(tx)
+        self._onboarding(tx)
 
     def _settings_and_access(self, tx: Tx) -> None:
         zone = "UTC"
@@ -654,6 +656,16 @@ class Converter:
         if pushed is not None or "login" in values:
             tx.execute(insert(memory_backup).values(id=1, **values))
             self._count("memory backup")
+
+    def _onboarding(self, tx: Tx) -> None:
+        stored = json.loads(self._settings.get("onboarding", "{}") or "{}")
+        listed = json.loads(self._settings.get("onboarding_read", "[]") or "[]")
+        accounts = tuple(
+            str(a) for a in cast("list[object]", listed if isinstance(listed, list) else [])
+        )
+        if isinstance(stored, dict) and cast("Body", stored).get("state") == "done":
+            finished(tx, accounts)
+            self._count("onboarding")
 
 
 def _token(text: object) -> str | None:

@@ -187,6 +187,7 @@ pythonpath = ["tests"]
 addopts = ["--import-mode=importlib", "-ra", "--strict-config", "--strict-markers"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+markers = ["new_server: start before getting started is done, as a new install does"]
 xfail_strict = true
 filterwarnings = [
   "error",

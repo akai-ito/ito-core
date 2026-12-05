@@ -5976,6 +5976,207 @@
         }
       }
     },
+    "/v1/onboarding": {
+      "get": {
+        "tags": [
+          "onboarding"
+        ],
+        "summary": "Read Onboarding",
+        "description": "Read how getting started is going.\n\nThe catch-up's progress while Kumo reads, then what it found: beliefs to confirm, bookings it\nadded and what it put in motion. Every change comes as an `onboarding` change.",
+        "operationId": "read_onboarding_v1_onboarding_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Onboarding"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/onboarding/done": {
+      "post": {
+        "tags": [
+          "onboarding"
+        ],
+        "summary": "Finish Onboarding",
+        "description": "Finish getting started, once the app has shown what Kumo found; again changes nothing.",
+        "operationId": "finish_onboarding_v1_onboarding_done_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Onboarding"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/onboarding/replay": {
+      "post": {
+        "tags": [
+          "onboarding"
+        ],
+        "summary": "Replay Onboarding",
+        "description": "Run getting started again, to see it.\n\nNothing is wiped: accounts already connected stay connected, and the catch-up reads only an\naccount that connects now. Without one, Kumo names what it believes from memory, and the\nproposal's `motions` is everything in motion now. Kumo asks its first question again. While\ngetting started runs, this changes nothing.",
+        "operationId": "replay_onboarding_v1_onboarding_replay_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Onboarding"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/onboarding/beliefs/{belief}": {
+      "post": {
+        "tags": [
+          "onboarding"
+        ],
+        "summary": "Answer Belief",
+        "description": "Confirm a belief, or correct it in your words.\n\nA correction is Kumo's to make: it fixes its memory in the background, and the belief's\n`answer` follows in an `onboarding` change.",
+        "operationId": "answer_belief_v1_onboarding_beliefs__belief__post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "belief",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^b_[A-Za-z0-9_-]+$",
+              "title": "Belief"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BeliefReply"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Onboarding"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/changes": {
       "get": {
         "tags": [
@@ -6809,6 +7010,69 @@
         ],
         "title": "BatchResult"
       },
+      "Belief": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "page": {
+            "type": "string",
+            "title": "Page"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BeliefAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "text",
+          "page"
+        ],
+        "title": "Belief",
+        "description": "Something Kumo believes about you from memory, with the page it's on, to confirm."
+      },
+      "BeliefAnswer": {
+        "type": "string",
+        "enum": [
+          "true",
+          "corrected"
+        ],
+        "title": "BeliefAnswer",
+        "description": "`true`: you confirmed it. `corrected`: Kumo fixed its memory from your correction."
+      },
+      "BeliefReply": {
+        "properties": {
+          "correction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correction"
+          }
+        },
+        "type": "object",
+        "title": "BeliefReply",
+        "description": "Confirm a belief with no `correction`, or correct it in your words."
+      },
       "BlockKind": {
         "type": "string",
         "enum": [
@@ -7601,6 +7865,9 @@
             "$ref": "#/components/schemas/BackupChange"
           },
           {
+            "$ref": "#/components/schemas/OnboardingChange"
+          },
+          {
             "$ref": "#/components/schemas/Reset"
           }
         ],
@@ -7624,6 +7891,7 @@
             "made": "#/components/schemas/MadeChange",
             "message": "#/components/schemas/MessageChange",
             "motion": "#/components/schemas/MotionChange",
+            "onboarding": "#/components/schemas/OnboardingChange",
             "page": "#/components/schemas/PageChange",
             "pause": "#/components/schemas/PauseChange",
             "place": "#/components/schemas/PlacePut",
@@ -10731,6 +10999,88 @@
         "title": "Notifications",
         "description": "How each kind of notification reaches your phone."
       },
+      "Onboarding": {
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/OnboardingState"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Progress"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Proposal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "Onboarding",
+        "description": "Getting started: Kumo reads your recent mail and talks with you, then shows what it found.\n\n`progress` while `reading`; `proposal` once `ready`. The short talk is the conversation's\nfirst messages: Kumo asks in ordinary messages, and you answer with `POST /v1/messages`."
+      },
+      "OnboardingChange": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment"
+          },
+          "kind": {
+            "type": "string",
+            "const": "onboarding",
+            "title": "Kind",
+            "default": "onboarding"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "const": "onboarding",
+            "title": "Key",
+            "default": "onboarding"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Onboarding"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "value"
+        ],
+        "title": "OnboardingChange"
+      },
+      "OnboardingState": {
+        "type": "string",
+        "enum": [
+          "reading",
+          "ready",
+          "done"
+        ],
+        "title": "OnboardingState",
+        "description": "Where getting started stands.\n\n`reading` while the catch-up runs, `ready` when what Kumo found is there, `done` once you've\nfinished getting started."
+      },
       "Outcome": {
         "type": "string",
         "enum": [
@@ -11604,6 +11954,58 @@
         ],
         "title": "ProblemCode",
         "description": "What went wrong, for the app to switch on. Apps must accept codes they don't know yet."
+      },
+      "Progress": {
+        "properties": {
+          "mails_read": {
+            "type": "integer",
+            "title": "Mails Read"
+          },
+          "mails_total": {
+            "type": "integer",
+            "title": "Mails Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mails_read",
+          "mails_total"
+        ],
+        "title": "Progress",
+        "description": "How far the catch-up is through your recent mail."
+      },
+      "Proposal": {
+        "properties": {
+          "beliefs": {
+            "items": {
+              "$ref": "#/components/schemas/Belief"
+            },
+            "type": "array",
+            "title": "Beliefs"
+          },
+          "added": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarItem"
+            },
+            "type": "array",
+            "title": "Added"
+          },
+          "motions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Motions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "beliefs",
+          "added",
+          "motions"
+        ],
+        "title": "Proposal",
+        "description": "What getting started found.\n\n`beliefs`: with memory from before, a few to confirm (\"Here's what I know. Still true?\").\n`added`: future bookings the catch-up put on your calendar. `motions`: what it put in motion;\nwhen getting started runs again, everything in motion now."
       },
       "Push": {
         "properties": {
