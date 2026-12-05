@@ -1,4 +1,14 @@
-from sqlalchemy import Column, Index, Integer, LargeBinary, String, Table
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Column,
+    Index,
+    Integer,
+    LargeBinary,
+    String,
+    Table,
+    text,
+)
 
 from ito.core.sqltypes import UtcDateTime
 from ito.store.tables import metadata
@@ -23,4 +33,20 @@ learnt = Table(
     Column("address", String, nullable=True),
     Column("version", String, nullable=True),
     Index(None, "at"),
+)
+
+# Why: who signed in to Ito Memory, the repository it found or made, and its renewable token: the
+# backup carries on by itself after a restart.
+memory_backup = Table(
+    "memory_backup",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("login", String, nullable=True),
+    Column("user_id", Integer, nullable=True),
+    Column("repository_id", Integer, nullable=True),
+    Column("created", Boolean, nullable=False, server_default=text("0")),
+    Column("is_on", Boolean, nullable=False, server_default=text("0")),
+    Column("token", String, nullable=True),
+    Column("pushed_at", UtcDateTime, nullable=True),
+    CheckConstraint("id = 1", name="one_row"),
 )

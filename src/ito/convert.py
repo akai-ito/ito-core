@@ -10,6 +10,7 @@ from pydantic import JsonValue, ValidationError
 from sqlalchemy import insert, update
 
 from ito.access.tables import access
+from ito.capabilities.device import Token
 from ito.capabilities.tables import capabilities
 from ito.conversation.models import main
 from ito.conversation.tables import messages, steps, threads, turns
@@ -23,6 +24,7 @@ from ito.http.tables import tokens
 from ito.made.tables import made
 from ito.mail.accounts import account_for
 from ito.mail.store import save_account
+from ito.memory.tables import memory_backup
 from ito.motion.tables import motion_versions, motions
 from ito.places.tables import places, points, visits
 from ito.push.tables import devices
@@ -105,6 +107,8 @@ class Converter:
         self._kumo(tx)
         self._places(tx)
         self._accounts(tx)
+        self._outlook(tx)
+        self._memory_backup(tx)
 
     def _settings_and_access(self, tx: Tx) -> None:
         zone = "UTC"
@@ -607,6 +611,73 @@ class Converter:
             )
             save_account(tx, account_for(provider, given))
             self._count("accounts")
+
+    def _outlook(self, tx: Tx) -> None:
+        values = json.loads(self._settings.get("capability:outlook:values", "{}") or "{}")
+        switched = self._settings.get("capability:outlook:on", "false")
+        if not isinstance(values, dict) or switched not in {"true", "1"}:
+            return
+        found = cast("Body", values)
+        token = _token(found.get("token"))
+        address = found.get("address")
+        if token is None or not isinstance(address, str) or not address:
+            self._skip("accounts", "outlook: no address or sign-in to carry")
+            return
+        given = {"address": address, "token": token}
+        if isinstance(name := found.get("name"), str) and name:
+            given["name"] = name
+        tx.execute(
+            insert(capabilities).values(
+                id="outlook", state="on", values=json.dumps(given), detail=None, since=tx.now
+            )
+        )
+        save_account(tx, account_for("outlook", given))
+        self._count("accounts")
+
+    def _memory_backup(self, tx: Tx) -> None:
+        link = json.loads(self._settings.get("memory_backup", "{}") or "{}")
+        token = _token(self._settings.get("memory_backup_token"))
+        pushed = self._settings.get("memory_pushed_at") or None
+        values: dict[str, object] = {"pushed_at": None if pushed is None else _when(pushed)}
+        if isinstance(link, dict) and token is not None:
+            found = cast("Body", link)
+            login, user, repository = found.get("login"), found.get("user"), found.get("repository")
+            if isinstance(login, str) and isinstance(user, int):
+                values |= {
+                    "login": login,
+                    "user_id": user,
+                    "repository_id": repository if isinstance(repository, int) else None,
+                    "created": found.get("created") is True,
+                    "is_on": found.get("isOn") is True,
+                    "token": token,
+                }
+        if pushed is not None or "login" in values:
+            tx.execute(insert(memory_backup).values(id=1, **values))
+            self._count("memory backup")
+
+
+def _token(text: object) -> str | None:
+    if not isinstance(text, str) or not text:
+        return None
+    try:
+        found: object = json.loads(text)
+    except json.JSONDecodeError:
+        return Token(access=text).stored()
+    if not isinstance(found, dict):
+        return None
+    given = cast("Body", found)
+    access, refresh, expires = (
+        given.get("access_token"),
+        given.get("refresh_token"),
+        given.get("expires_at"),
+    )
+    if not isinstance(access, str) or not access:
+        return None
+    return Token(
+        access=access,
+        refresh=refresh if isinstance(refresh, str) and refresh else None,
+        expires_at=_when(expires) if isinstance(expires, int | float) else None,
+    ).stored()
 
 
 def _outcome(value: object) -> str | None:

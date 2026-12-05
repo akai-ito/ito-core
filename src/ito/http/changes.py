@@ -25,6 +25,7 @@ from ito.http.auth import Authorized
 from ito.http.deps import StoreDep
 from ito.http.problems import problems
 from ito.made.models import MadeChange
+from ito.memory.backup import BackupChange
 from ito.memory.models import PageChange
 from ito.motion.models import MotionChange
 from ito.people.people import CircleOrderChange
@@ -81,6 +82,7 @@ type Change = Annotated[
     | VisitPut
     | CircleOrderChange
     | ShareChange
+    | BackupChange
     | Reset,
     Field(discriminator="kind"),
 ]

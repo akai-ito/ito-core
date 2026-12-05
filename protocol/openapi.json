@@ -2014,8 +2014,98 @@
           "memory"
         ],
         "summary": "Backup",
-        "description": "Read where memory is backed up, and when it last went.",
+        "description": "Read where memory is backed up, and when it last went.\n\nWhile Ito Memory is being installed, reading this looks at GitHub again at once; what changes\ncomes as a `backup` change.",
         "operationId": "backup_v1_memory_backup_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Backup"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "memory"
+        ],
+        "summary": "Back Up",
+        "description": "Back memory up to GitHub, through Ito Memory, Ito's GitHub app.\n\nAnswers with the code to enter on GitHub's page. Once you approve it, GitHub hands the server\na token, which never reaches the app. The server then finds your private `ito-thread`, or\nmakes one, and waits for the app to be installed on just that repository; then memory is\npushed there after each change. History already there is kept: the server fast-forwards to\nit, and never pushes over changes made on both sides. Connecting again starts over and keeps\nthe repository. Refused while memory backs up to a remote set with `ito memory backup`.",
+        "operationId": "back_up_v1_memory_backup_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Backup"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "That can't happen now: the detail says why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something Ito relies on didn't answer.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "memory"
+        ],
+        "summary": "Stop Backup",
+        "description": "Stop backing memory up to GitHub.\n\nThe server forgets its GitHub token and stops pushing. The repository stays on GitHub, and\nmemory stays on the server. A remote set with `ito memory backup` is left as it is.",
+        "operationId": "stop_backup_v1_memory_backup_delete",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -6462,6 +6552,95 @@
       },
       "Backup": {
         "properties": {
+          "state": {
+            "$ref": "#/components/schemas/BackupState"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "repository": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repository"
+          },
+          "repository_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repository Url"
+          },
+          "created": {
+            "type": "boolean",
+            "title": "Created",
+            "default": false
+          },
+          "install_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Install Url"
+          },
+          "repository_chosen": {
+            "type": "boolean",
+            "title": "Repository Chosen",
+            "default": false
+          },
+          "new_repository_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Repository Url"
+          },
           "remote": {
             "anyOf": [
               {
@@ -6497,12 +6676,61 @@
         },
         "type": "object",
         "required": [
-          "remote",
-          "pushed_at",
-          "problem"
+          "state"
         ],
         "title": "Backup",
-        "description": "Where memory is backed up, when it last went, and what's wrong if it didn't."
+        "description": "Memory's backup, to your private `ito-thread` through Ito Memory or to a server remote.\n\n`connecting`: `code`, `url` and `expires_at`. `installing`: `install_url`, where to install\nIto Memory or, once it's installed, to add the repository to it; `repository_chosen` when\nGitHub's page opens with the repository already chosen; `new_repository_url` when there may be\nno `ito-thread` yet and GitHub lets the server make one only once the app is installed: make\nit there first, private. `created`: the server made the repository, private. `remote`: where\n`ito memory backup` points, without any password. `problem`: `stopped`, what's wrong; `off`,\nwhy connecting didn't finish."
+      },
+      "BackupChange": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment"
+          },
+          "kind": {
+            "type": "string",
+            "const": "backup",
+            "title": "Kind",
+            "default": "backup"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "const": "backup",
+            "title": "Key",
+            "default": "backup"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Backup"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "value"
+        ],
+        "title": "BackupChange"
+      },
+      "BackupState": {
+        "type": "string",
+        "enum": [
+          "off",
+          "connecting",
+          "installing",
+          "on",
+          "stopped"
+        ],
+        "title": "BackupState",
+        "description": "How memory is backed up.\n\n- `off`: memory is only on the server.\n- `connecting`: waiting for you to enter `code` at `url`, before `expires_at`.\n- `installing`: GitHub is connected, and the server waits for Ito Memory to be installed on\n  `repository`: open `install_url`. It notices by itself.\n- `on`: memory is pushed after each change to `repository`, through Ito Memory, or to\n  `remote`, set on the server with `ito memory backup`.\n- `stopped`: backing up needs you: `problem` says why, and the issue says how to fix it.\n  Connecting again starts over."
       },
       "Batch": {
         "properties": {
@@ -7370,6 +7598,9 @@
             "$ref": "#/components/schemas/ShareChange"
           },
           {
+            "$ref": "#/components/schemas/BackupChange"
+          },
+          {
             "$ref": "#/components/schemas/Reset"
           }
         ],
@@ -7379,6 +7610,7 @@
             "access": "#/components/schemas/AccessChange",
             "ask": "#/components/schemas/AskChange",
             "attachment": "#/components/schemas/AttachmentChange",
+            "backup": "#/components/schemas/BackupChange",
             "calendar": "#/components/schemas/CalendarChange",
             "capability": "#/components/schemas/CapabilityChange",
             "card": "#/components/schemas/CardChange",

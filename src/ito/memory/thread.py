@@ -1,5 +1,6 @@
 import asyncio
 import os
+from collections.abc import Callable, Mapping
 from datetime import datetime
 from pathlib import Path
 
@@ -41,8 +42,15 @@ class Thread:
             "GIT_COMMITTER_EMAIL": "kumo@ito.local",
             "GIT_TERMINAL_PROMPT": "0",
         }
+        self.committed: Callable[[], None] | None = None
 
-    async def git(self, *args: str, check: bool = True, stdin: bytes | None = None) -> str:
+    async def git(
+        self,
+        *args: str,
+        check: bool = True,
+        stdin: bytes | None = None,
+        env: Mapping[str, str] | None = None,
+    ) -> str:
         process = await asyncio.create_subprocess_exec(
             "git",
             "-C",
@@ -51,7 +59,7 @@ class Thread:
             stdin=asyncio.subprocess.PIPE if stdin is not None else asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
-            env=self._env,
+            env=self._env | dict(env or {}),
         )
         try:
             async with asyncio.timeout(git_deadline):
@@ -93,6 +101,8 @@ class Thread:
         when = self._clock.now().isoformat()
         self._env |= {"GIT_AUTHOR_DATE": when, "GIT_COMMITTER_DATE": when}
         await self.git("commit", "-q", "--allow-empty", "-m", what)
+        if self.committed is not None:
+            self.committed()
         return (await self.git("rev-parse", "HEAD")).strip()[:version_length]
 
     async def version(self, path: str) -> str | None:

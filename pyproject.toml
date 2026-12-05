@@ -93,6 +93,10 @@ ignore = [
   "S105",    # the tokens in tests are fictional
   "S106",    # ...including where they're passed by name
 ]
+"tests/support/github.py" = [
+  "S603", # the stand-in runs git itself, as GitHub does
+  "S607", # ...from the PATH, as the server does
+]
 "src/ito/conversation/turns.py" = [
   "BLE001", # any failure of the engine must end the turn as failed, never crash the lane
   "C901",   # the run loop handles every way an engine can end a turn in one place

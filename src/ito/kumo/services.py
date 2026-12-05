@@ -87,7 +87,9 @@ class Kumo:
             Thread(config.home / "thread", clock),
             embedder or FastEmbedder(config.home / "models"),
         )
-        self.backups = Backups(self.memory.thread, clock, self.issues)
+        self.backups = Backups(
+            self.memory.thread, clock, self.issues, db, config, caught_up=self.memory.caught_up
+        )
         self.motions = Motions(db, ids)
         self.made = MadePages(db, ids)
         self.wake_ups.is_motion = self.motions.exists
@@ -235,6 +237,7 @@ class Kumo:
 
     async def open(self) -> None:
         await self.memory.open()
+        await self.backups.open()
         await self.conversation.open()
         await self.background.open()
         await self.notifier.open()
@@ -247,6 +250,7 @@ class Kumo:
         await self.desk.close()
         await self.background.close()
         await self.notifier.close()
+        await self.backups.close()
         await self.memory.close()
         await self.mails.close()
         await self.calendars.close()

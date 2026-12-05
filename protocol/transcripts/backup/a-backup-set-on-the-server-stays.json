@@ -1,0 +1,61 @@
+{
+  "scenario": {
+    "title": "A backup set on the server stays",
+    "summary": "Memory already backs up to a remote set with ito memory backup, so connecting GitHub is refused, with how to remove it first."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/memory/backup"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "state": "on",
+          "code": null,
+          "url": null,
+          "expires_at": null,
+          "repository": null,
+          "repository_url": null,
+          "created": false,
+          "install_url": null,
+          "repository_chosen": false,
+          "new_repository_url": null,
+          "remote": "git@git.example:mira/notes.git",
+          "pushed_at": null,
+          "problem": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/memory/backup"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 409,
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "body": {
+          "type": "about:blank",
+          "title": "Memory already backs up to git@git.example:mira/notes.git, set on the server with ito memory backup. To back up through GitHub instead, remove it there first: git remote remove origin, in thread/ in Ito's home.",
+          "status": 409,
+          "code": "conflict"
+        }
+      }
+    }
+  ]
+}

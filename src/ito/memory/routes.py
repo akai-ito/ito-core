@@ -85,11 +85,43 @@ async def chapters(request: Request) -> ChaptersRead:
     return ChaptersRead(chapters=tuple(await _memory(request).chapters()))
 
 
+def _backups(request: Request) -> Backups:
+    backups: Backups = request.app.state.kumo.backups
+    return backups
+
+
 @router.get("/backup", responses=problems(401))
 async def backup(request: Request) -> Backup:
-    """Read where memory is backed up, and when it last went."""
-    backups: Backups = request.app.state.kumo.backups
-    return await backups.read()
+    """Read where memory is backed up, and when it last went.
+
+    While Ito Memory is being installed, reading this looks at GitHub again at once; what changes
+    comes as a `backup` change.
+    """
+    return await _backups(request).read()
+
+
+@router.post("/backup", responses=problems(401, 409, 502))
+async def back_up(request: Request) -> Backup:
+    """Back memory up to GitHub, through Ito Memory, Ito's GitHub app.
+
+    Answers with the code to enter on GitHub's page. Once you approve it, GitHub hands the server
+    a token, which never reaches the app. The server then finds your private `ito-thread`, or
+    makes one, and waits for the app to be installed on just that repository; then memory is
+    pushed there after each change. History already there is kept: the server fast-forwards to
+    it, and never pushes over changes made on both sides. Connecting again starts over and keeps
+    the repository. Refused while memory backs up to a remote set with `ito memory backup`.
+    """
+    return await _backups(request).connect()
+
+
+@router.delete("/backup", responses=problems(401))
+async def stop_backup(request: Request) -> Backup:
+    """Stop backing memory up to GitHub.
+
+    The server forgets its GitHub token and stops pushing. The repository stays on GitHub, and
+    memory stays on the server. A remote set with `ito memory backup` is left as it is.
+    """
+    return await _backups(request).disconnect()
 
 
 @router.get("/learnt", responses=problems(401))

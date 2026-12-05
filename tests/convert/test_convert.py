@@ -144,6 +144,42 @@ def old_database(home: Path) -> Path:
                 ),
             ),
         ),
+        ("INSERT INTO settings VALUES (?, ?)", ("capability:outlook:on", "true")),
+        (
+            "INSERT INTO settings VALUES (?, ?)",
+            (
+                "capability:outlook:values",
+                json.dumps(
+                    {
+                        "address": "mira@outlook.example",
+                        "token": json.dumps(
+                            {
+                                "access_token": "ms-access-old",
+                                "refresh_token": "ms-refresh-old",
+                                "expires_at": 1764835200000,
+                            }
+                        ),
+                    }
+                ),
+            ),
+        ),
+        (
+            "INSERT INTO settings VALUES (?, ?)",
+            (
+                "memory_backup",
+                json.dumps(
+                    {"login": "octo-person", "user": 4242, "repository": 9000, "isOn": True}
+                ),
+            ),
+        ),
+        (
+            "INSERT INTO settings VALUES (?, ?)",
+            (
+                "memory_backup_token",
+                json.dumps({"access_token": "ghu_old", "refresh_token": "ghr_old"}),
+            ),
+        ),
+        ("INSERT INTO settings VALUES (?, ?)", ("memory_pushed_at", "2025-12-04T09:00:00Z")),
     ]
     for statement, values in rows:
         old.execute(statement, values)
@@ -182,6 +218,12 @@ async def test_everything_comes_across(tmp_path: Path) -> None:
             places = (await app.get("/v1/places")).json()["places"]
             assert places[0]["home"] is True
             assert places[0]["visits"] == 1
+            listed = (await app.get("/v1/capabilities")).json()["capabilities"]
+            assert {c["id"]: c["state"] for c in listed}["outlook"] == "on"
+            backup = (await app.get("/v1/memory/backup")).json()
+            assert backup["state"] == "on"
+            assert backup["repository"] == "octo-person/ito-thread"
+            assert backup["pushed_at"] == "2025-12-04T09:00:00.000Z"
         old_token = {"Authorization": "Bearer ito_old_phone"}
         async with httpx.AsyncClient(base_url=server.url, headers=old_token) as old_phone:
             assert (await old_phone.get("/v1/server")).status_code == 200

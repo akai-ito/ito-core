@@ -109,9 +109,13 @@ def login() -> None:
     asyncio.run(sign_in())
 
 
-def _backups(config: Config, store: Store) -> Backups:
+async def _backups(config: Config, store: Store) -> Backups:
     clock = SystemClock()
-    return Backups(Thread(config.home / "thread", clock), clock, Issues(store, clock))
+    thread = Thread(config.home / "thread", clock)
+    backups = Backups(thread, clock, Issues(store, clock), store, config)
+    await thread.open()
+    await backups.open()
+    return backups
 
 
 @memory.command("backup")
@@ -120,18 +124,22 @@ def memory_backup(
         str, typer.Argument(help="A private git remote, such as git@github.com:you/thread.git.")
     ],
 ) -> None:
-    """Back memory up to a private git remote; the server pushes to it every hour."""
+    """Back memory up to a private git remote, with this machine's git credentials.
+
+    The server pushes to it after each change. Settings, Memory, backs up through GitHub instead.
+    """
     config = Config()
 
     async def go() -> None:
         store = Store(config.database, SystemClock(), readers=1)
         await store.open()
+        backups = await _backups(config, store)
         try:
-            backups = _backups(config, store)
             await backups.set(url)
             await backups.push()
             shown = await backups.read()
         finally:
+            await backups.close()
             await store.close()
         typer.echo(shown.problem or f"Memory is backed up to {url}.")
 
@@ -142,8 +150,18 @@ def memory_backup(
 def memory_pull() -> None:
     """Bring memory up to date from its backup, such as on a new machine."""
     config = Config()
-    store = Store(config.database, SystemClock(), readers=1)
-    typer.echo(asyncio.run(_backups(config, store).pull()))
+
+    async def go() -> str:
+        store = Store(config.database, SystemClock(), readers=1)
+        await store.open()
+        backups = await _backups(config, store)
+        try:
+            return await backups.pull()
+        finally:
+            await backups.close()
+            await store.close()
+
+    typer.echo(asyncio.run(go()))
 
 
 @token.command("new")

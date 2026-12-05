@@ -408,6 +408,19 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("message", "attachment", name=op.f("pk_message_attachments")),
     )
+    op.create_table(
+        "memory_backup",
+        sa.Column("id", sa.Integer(), nullable=False),
+        sa.Column("login", sa.String(), nullable=True),
+        sa.Column("user_id", sa.Integer(), nullable=True),
+        sa.Column("repository_id", sa.Integer(), nullable=True),
+        sa.Column("created", sa.Boolean(), server_default=sa.text("0"), nullable=False),
+        sa.Column("is_on", sa.Boolean(), server_default=sa.text("0"), nullable=False),
+        sa.Column("token", sa.String(), nullable=True),
+        sa.Column("pushed_at", ito.core.sqltypes.UtcDateTime(), nullable=True),
+        sa.CheckConstraint("id = 1", name=op.f("ck_memory_backup_one_row")),
+        sa.PrimaryKeyConstraint("id", name=op.f("pk_memory_backup")),
+    )
     with op.batch_alter_table("message_attachments", schema=None) as batch_op:
         batch_op.create_index(
             batch_op.f("ix_message_attachments_attachment"), ["attachment"], unique=False

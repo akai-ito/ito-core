@@ -28,6 +28,7 @@ from support.apple import FakeApple, fake_key
 from support.dav import FakeDav
 from support.engine import ScriptedEngine
 from support.fakes import FakeClock, SequentialIds
+from support.github import FakeGitHub
 from support.golden import Transcript, recording_hooks
 from support.mailbox import FakeMailbox, FakeServer
 from support.oauth import FakeSignIn
@@ -54,7 +55,7 @@ class Running(BaseModel):
     mail: FakeServer
     calendars: FakeDav
     microsoft: FakeSignIn
-    github: FakeSignIn
+    github: FakeGitHub
     spec: dict[str, Any]
 
     def tools(self, thread: str) -> str:
@@ -81,7 +82,7 @@ async def running(home: Path, clock: FakeClock) -> AsyncGenerator[Running]:
     apple = FakeApple()
     calendars = FakeDav()
     microsoft = FakeSignIn("ms")
-    github = FakeSignIn("gh")
+    github = FakeGitHub(home.with_name(f"{home.name}-github"))
     async with (
         on_a_port(apple.app) as apple_url,
         on_a_port(calendars.app) as dav_url,

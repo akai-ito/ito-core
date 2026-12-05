@@ -117,6 +117,9 @@ class Memory:
         await self._store.write(store.replace_passages, path, texts, vectors)
         self._index = None
 
+    def caught_up(self, paths: list[str]) -> None:
+        self._later(self._reindex_all(paths))
+
     async def settled(self) -> None:
         while self._indexing:
             await asyncio.gather(*self._indexing, return_exceptions=True)
