@@ -6,7 +6,9 @@ from ito.engine import tables as _engine
 from ito.files import tables as _files
 from ito.health import tables as _health
 from ito.http import tables as _http
+from ito.made import tables as _made
 from ito.memory import tables as _memory
+from ito.motion import tables as _motion
 from ito.push import tables as _push
 from ito.settings import tables as _settings
 from ito.store.tables import metadata
@@ -24,7 +26,9 @@ _ = (
     _files,
     _health,
     _http,
+    _made,
     _memory,
+    _motion,
     _push,
     _settings,
     _wakeups,

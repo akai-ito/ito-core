@@ -68,6 +68,11 @@ class InvalidError(ItoError):
     code = ProblemCode.INVALID
 
 
+class UpstreamError(ItoError):
+    status = 502
+    code = ProblemCode.UPSTREAM
+
+
 class UnavailableError(ItoError):
     status = 503
     code = ProblemCode.UNAVAILABLE

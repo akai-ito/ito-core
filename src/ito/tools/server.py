@@ -1,3 +1,4 @@
+import json
 from datetime import datetime
 from typing import Annotated, Literal
 
@@ -13,7 +14,9 @@ from ito.core.problems import ItoError
 from ito.desk import store as desk_store
 from ito.desk.models import CardAnswer, CardKind, CardOption, NewCard, NewDone, Slot
 from ito.kumo.services import Kumo
+from ito.made import tools as made_tools
 from ito.memory import tools as memory_tools
+from ito.motion import tools as motion_tools
 from ito.settings.store import current
 from ito.tools.callers import Caller
 from ito.wakeups.models import Repeat, SourceKind, SourceMail, WakeUpEdit, WakeUpSource
@@ -316,6 +319,23 @@ def _shared(kumo: Kumo, tools: MCPServer) -> None:
         return "Cleared your line." if shown is None else "It's at the top of their Desk."
 
     @tools.tool()
+    async def keep_image(
+        url: Annotated[str, Field(description="The picture's address on the web.")],
+        alt: Annotated[str, Field(description="What it shows, in a few words.")],
+        credit: Annotated[str | None, Field(description="Who made it, when it's known.")] = None,
+    ) -> str:
+        """Keep a picture from the web, so a page or a thing in motion can show it.
+
+        Use a real photo that fits; it's kept on their server, with where it came from.
+        """
+        try:
+            kept = await kumo.files.fetch(url)
+        except ItoError as failed:
+            raise ToolError(failed.title) from failed
+        picture = {"attachment": kept.id, "alt": alt, "source_url": url, "credit": credit}
+        return f"Kept it as {kept.id}. Use it as a picture: {json.dumps(picture)}"
+
+    @tools.tool()
     async def update_thread(
         state: Literal["open", "done"],
         context: Context,
@@ -342,6 +362,10 @@ def build_chat(kumo: Kumo) -> MCPServer:
         return await conversation.ask(_thread(kumo, context), question, options)
 
     memory_tools.register(tools, kumo.memory, ask_in_chat)
+    motion_tools.register(tools, kumo.motions, ask_in_chat)
+    made_tools.register(
+        tools, kumo.made, ask_in_chat, lambda context: _caller(kumo, context).thread
+    )
 
     @tools.tool()
     async def show_file(
@@ -417,6 +441,8 @@ def build_work(kumo: Kumo) -> MCPServer:
     tools = MCPServer("ito-work")
     _shared(kumo, tools)
     memory_tools.register(tools, kumo.memory, None)
+    motion_tools.register(tools, kumo.motions, None)
+    made_tools.register(tools, kumo.made, None, lambda c: _caller(kumo, c).thread)
 
     @tools.tool()
     async def post(

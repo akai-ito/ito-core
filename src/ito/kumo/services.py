@@ -12,9 +12,11 @@ from ito.engine.events import Failed
 from ito.files.files import Files
 from ito.health.issues import Issues
 from ito.kumo.mind import Mind
+from ito.made.made import MadePages
 from ito.memory.memory import Memory
 from ito.memory.thread import Thread
 from ito.memory.vectors import Embedder, FastEmbedder
+from ito.motion.motion import Motions
 from ito.push.apns import Apns, load_key
 from ito.push.notifier import Notifier
 from ito.settings.store import current
@@ -62,7 +64,15 @@ class Kumo:
             Thread(config.home / "thread", clock),
             embedder or FastEmbedder(config.home / "models"),
         )
-        self.mind.sections += [self.memory.in_mind_text, self.wake_ups.in_mind, self._desk_in_mind]
+        self.motions = Motions(db, ids)
+        self.made = MadePages(db, ids)
+        self.wake_ups.is_motion = self.motions.exists
+        self.mind.sections += [
+            self.memory.in_mind_text,
+            self.motions.in_mind,
+            self.wake_ups.in_mind,
+            self._desk_in_mind,
+        ]
         self.conversation.ended += [self.notifier.turn_ended, self._turn_ended]
         self.conversation.asked.append(self.notifier.asked)
         self.conversation.posted.append(self.notifier.posted)

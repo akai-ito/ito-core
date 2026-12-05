@@ -21,7 +21,9 @@ from ito.health.models import IssueChange
 from ito.http.auth import Authorized
 from ito.http.deps import StoreDep
 from ito.http.problems import problems
+from ito.made.models import MadeChange
 from ito.memory.models import PageChange
+from ito.motion.models import MotionChange
 from ito.push.models import DeviceChange
 from ito.settings.models import SettingsChange
 from ito.store import changes
@@ -61,6 +63,8 @@ type Change = Annotated[
     | PageChange
     | AttachmentChange
     | FileChange
+    | MotionChange
+    | MadeChange
     | Reset,
     Field(discriminator="kind"),
 ]

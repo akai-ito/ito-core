@@ -2874,6 +2874,392 @@
         }
       }
     },
+    "/v1/motion": {
+      "get": {
+        "tags": [
+          "motion"
+        ],
+        "summary": "List Motion",
+        "description": "List things in motion, active and done, most recently changed first.",
+        "operationId": "list_motion_v1_motion_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MotionsRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/motion/{motion}": {
+      "get": {
+        "tags": [
+          "motion"
+        ],
+        "summary": "Read Motion",
+        "description": "Read one thing in motion: its content and your taps.",
+        "operationId": "read_motion_v1_motion__motion__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "motion",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Motion"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MotionDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/motion/{motion}/state": {
+      "put": {
+        "tags": [
+          "motion"
+        ],
+        "summary": "Tap",
+        "description": "Tick an item, or choose for a place; it shows over what Kumo set until Kumo sets it again.",
+        "operationId": "tap_v1_motion__motion__state_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "motion",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Motion"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Tap"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Motion"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/made": {
+      "get": {
+        "tags": [
+          "made"
+        ],
+        "summary": "List Made",
+        "description": "List the pages Kumo made for you, most recently changed first.",
+        "operationId": "list_made_v1_made_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MadeRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/made/{made}": {
+      "get": {
+        "tags": [
+          "made"
+        ],
+        "summary": "Read Made",
+        "description": "Read one page Kumo made, with what you've ticked.",
+        "operationId": "read_made_v1_made__made__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "made",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Made"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MadeDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/made/{made}/state": {
+      "put": {
+        "tags": [
+          "made"
+        ],
+        "summary": "Tick",
+        "description": "Tick an item on a page, or untick it.",
+        "operationId": "tick_v1_made__made__state_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "made",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Made"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MadeTick"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Made"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/changes": {
       "get": {
         "tags": [
@@ -3697,6 +4083,12 @@
             "$ref": "#/components/schemas/FileChange"
           },
           {
+            "$ref": "#/components/schemas/MotionChange"
+          },
+          {
+            "$ref": "#/components/schemas/MadeChange"
+          },
+          {
             "$ref": "#/components/schemas/Reset"
           }
         ],
@@ -3712,7 +4104,9 @@
             "done": "#/components/schemas/DoneChange",
             "file": "#/components/schemas/FileChange",
             "issue": "#/components/schemas/IssueChange",
+            "made": "#/components/schemas/MadeChange",
             "message": "#/components/schemas/MessageChange",
+            "motion": "#/components/schemas/MotionChange",
             "page": "#/components/schemas/PageChange",
             "pause": "#/components/schemas/PauseChange",
             "reset": "#/components/schemas/Reset",
@@ -4732,6 +5126,255 @@
         "type": "object",
         "title": "Live"
       },
+      "Made": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "cover": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Picture"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "for_day": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "For Day",
+            "description": "The day it's for, YYYY-MM-DD, if any."
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "made_at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "changed_at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "What changed last, shown on the page."
+          },
+          "thread": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "cover",
+          "for_day",
+          "version",
+          "made_at",
+          "changed_at",
+          "note",
+          "thread"
+        ],
+        "title": "Made",
+        "description": "A page Kumo made for a rich, lasting answer: a gallery guide, a menu pick, a day's plan.\n\nIts content follows `made.schema.json`: sections that fold, things to tick, pictures."
+      },
+      "MadeChange": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/MadePut"
+          },
+          {
+            "$ref": "#/components/schemas/MadeDelete"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "op",
+          "mapping": {
+            "delete": "#/components/schemas/MadeDelete",
+            "put": "#/components/schemas/MadePut"
+          }
+        }
+      },
+      "MadeDelete": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "made",
+            "title": "Kind",
+            "default": "made"
+          },
+          "op": {
+            "type": "string",
+            "const": "delete",
+            "title": "Op",
+            "default": "delete"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key"
+        ],
+        "title": "MadeDelete"
+      },
+      "MadeDetail": {
+        "properties": {
+          "made": {
+            "$ref": "#/components/schemas/Made"
+          },
+          "content": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "Content"
+          },
+          "ticks": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "type": "object",
+            "title": "Ticks"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "made",
+          "content",
+          "ticks",
+          "cursor"
+        ],
+        "title": "MadeDetail"
+      },
+      "MadePut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "made",
+            "title": "Kind",
+            "default": "made"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Made"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key",
+          "value"
+        ],
+        "title": "MadePut"
+      },
+      "MadeRead": {
+        "properties": {
+          "made": {
+            "items": {
+              "$ref": "#/components/schemas/Made"
+            },
+            "type": "array",
+            "title": "Made"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "made",
+          "cursor"
+        ],
+        "title": "MadeRead"
+      },
+      "MadeTick": {
+        "properties": {
+          "item": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Item"
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item",
+          "done"
+        ],
+        "title": "MadeTick"
+      },
       "MemoryChangeDetail": {
         "properties": {
           "version": {
@@ -5196,6 +5839,260 @@
       "Moment-Output": {
         "type": "string"
       },
+      "Motion": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "status": {
+            "$ref": "#/components/schemas/MotionStatus"
+          },
+          "pinned": {
+            "type": "boolean",
+            "title": "Pinned"
+          },
+          "salience": {
+            "$ref": "#/components/schemas/Salience"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "started_at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "changed_at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "done_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MotionOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "merged_into": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merged Into"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "summary",
+          "status",
+          "pinned",
+          "salience",
+          "version",
+          "started_at",
+          "changed_at",
+          "done_at",
+          "outcome",
+          "merged_into"
+        ],
+        "title": "Motion",
+        "description": "Something unfolding over weeks that you come back to: a role, training, a trip, a project.\n\nIts content, by kind, follows the motion schema (`motion.schema.json`); your taps are its\nstate. Active ones are pinned above the chat."
+      },
+      "MotionChange": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/MotionPut"
+          },
+          {
+            "$ref": "#/components/schemas/MotionDelete"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "op",
+          "mapping": {
+            "delete": "#/components/schemas/MotionDelete",
+            "put": "#/components/schemas/MotionPut"
+          }
+        }
+      },
+      "MotionDelete": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "motion",
+            "title": "Kind",
+            "default": "motion"
+          },
+          "op": {
+            "type": "string",
+            "const": "delete",
+            "title": "Op",
+            "default": "delete"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key"
+        ],
+        "title": "MotionDelete"
+      },
+      "MotionDetail": {
+        "properties": {
+          "motion": {
+            "$ref": "#/components/schemas/Motion"
+          },
+          "content": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "Content"
+          },
+          "state": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "State"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "motion",
+          "content",
+          "state",
+          "cursor"
+        ],
+        "title": "MotionDetail"
+      },
+      "MotionOutcome": {
+        "type": "string",
+        "enum": [
+          "achieved",
+          "not_met",
+          "let_go",
+          "merged",
+          "duplicate",
+          "test",
+          "elsewhere"
+        ],
+        "title": "MotionOutcome",
+        "description": "How a thing ended, said honestly: ending tracking isn't achieving it."
+      },
+      "MotionPut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "motion",
+            "title": "Kind",
+            "default": "motion"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Motion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key",
+          "value"
+        ],
+        "title": "MotionPut"
+      },
+      "MotionStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "done"
+        ],
+        "title": "MotionStatus"
+      },
+      "MotionsRead": {
+        "properties": {
+          "motions": {
+            "items": {
+              "$ref": "#/components/schemas/Motion"
+            },
+            "type": "array",
+            "title": "Motions"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "motions",
+          "cursor"
+        ],
+        "title": "MotionsRead"
+      },
       "NewMessage": {
         "anyOf": [
           {
@@ -5580,6 +6477,47 @@
         ],
         "title": "PauseChange"
       },
+      "Picture": {
+        "properties": {
+          "attachment": {
+            "type": "string",
+            "title": "Attachment"
+          },
+          "alt": {
+            "type": "string",
+            "title": "Alt"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "credit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "attachment",
+          "alt"
+        ],
+        "title": "Picture",
+        "description": "A picture Ito keeps, with where it came from."
+      },
       "Problem": {
         "properties": {
           "type": {
@@ -5923,6 +6861,16 @@
           "kumo"
         ],
         "title": "Role"
+      },
+      "Salience": {
+        "type": "string",
+        "enum": [
+          "loud",
+          "normal",
+          "quiet"
+        ],
+        "title": "Salience",
+        "description": "How much a thing in motion matters to you now, so the app knows how loud to show it."
       },
       "ServerInfo": {
         "properties": {
@@ -6391,6 +7339,60 @@
           "failed"
         ],
         "title": "StepState"
+      },
+      "Tap": {
+        "properties": {
+          "list": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "List",
+            "examples": [
+              "todo",
+              "places"
+            ]
+          },
+          "item": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Item"
+          },
+          "done": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "shortlisted",
+                  "picked",
+                  "passed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "list",
+          "item"
+        ],
+        "title": "Tap",
+        "description": "Your tap on an item: a tick (`done`) or a choice for a place (`status`); null clears it."
       },
       "Thread": {
         "properties": {

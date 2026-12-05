@@ -25,8 +25,10 @@ from ito.health import routes as health_routes
 from ito.http import changes, problems, routes
 from ito.http.deps import known_query
 from ito.kumo.services import Kumo
+from ito.made import routes as made_routes
 from ito.memory import routes as memory_routes
 from ito.memory.vectors import Embedder
+from ito.motion import routes as motion_routes
 from ito.push import routes as push_routes
 from ito.push.apns import Apns
 from ito.settings import routes as settings
@@ -123,6 +125,8 @@ def create_app(
     app.state.wake_ups = kumo.wake_ups
     app.state.memory = kumo.memory
     app.state.files = kumo.files
+    app.state.motions = kumo.motions
+    app.state.made = kumo.made
     problems.install(app)
     routers = (
         routes.router,
@@ -136,6 +140,8 @@ def create_app(
         health_routes.router,
         memory_routes.router,
         files_routes.router,
+        motion_routes.router,
+        made_routes.router,
         changes.router,
     )
     for router in routers:

@@ -7,9 +7,18 @@ from collections.abc import AsyncIterator
 from datetime import timedelta
 from pathlib import Path
 
+import httpx
+
 from ito.core.clock import Clock
 from ito.core.ids import Ids
-from ito.core.problems import ConflictError, ItoError, NotFoundError, ProblemCode
+from ito.core.problems import (
+    ConflictError,
+    InvalidError,
+    ItoError,
+    NotFoundError,
+    ProblemCode,
+    UpstreamError,
+)
 from ito.files import store
 from ito.files.models import Attachment, AttachmentKind, NewUpload, ShownFile, Upload
 from ito.store.database import Store
@@ -22,6 +31,7 @@ limits = {
 }
 # Why: an upload left half-sent for a day is abandoned; its pieces go.
 upload_life = timedelta(days=1)
+ok_status = 200
 
 
 class TooLargeError(ItoError):
@@ -151,6 +161,31 @@ class Files:
             message = "There's no such upload."
             raise NotFoundError(message)
         self._part(id_).unlink(missing_ok=True)
+
+    async def fetch(self, url: str) -> Attachment:
+        if not url.startswith(("https://", "http://")):
+            message = f"{url} isn't a web address."
+            raise InvalidError(message)
+        try:
+            async with (
+                httpx.AsyncClient(timeout=20.0, follow_redirects=True) as client,
+                client.stream("GET", url, headers={"User-Agent": "Ito"}) as answer,
+            ):
+                if answer.status_code != ok_status:
+                    message = f"The picture didn't come: {answer.status_code}."
+                    raise UpstreamError(message)
+                media_type = answer.headers.get("content-type", "").split(";")[0].strip()
+                if not media_type.startswith("image/"):
+                    message = f"That's {media_type or 'not a picture'}, not a picture."
+                    raise InvalidError(message)
+                name = Path(httpx.URL(url).path).name or "picture"
+                saved, _ = await self.receive(
+                    self._ids.new("p"), name, media_type, answer.aiter_bytes()
+                )
+        except httpx.HTTPError as failed:
+            message = f"The picture didn't come: {failed}"
+            raise UpstreamError(message) from failed
+        return saved
 
     async def remove(self, id_: str) -> None:
         stored = await self._store.write(store.remove_attachment, id_)
