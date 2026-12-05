@@ -181,6 +181,10 @@ class Mails:
     async def _look(self, account: Account) -> None:
         inbox = await self._folder(account, "inbox")
         latest = await self._call(account, lambda box: box.uid_next(inbox))
+        if account.watermark == 0:
+            # Why: an account carried from the old server starts from now, not its whole inbox.
+            await self._store.write(store.moved_on, account.id, latest, None)
+            return
         if latest <= account.watermark:
             return
         uids = await self._call(

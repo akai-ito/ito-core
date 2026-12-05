@@ -1,10 +1,13 @@
 import asyncio
+from pathlib import Path
+from typing import Annotated
 
 import typer
 import uvicorn
 
 from ito import __version__
 from ito.cli import groups
+from ito.convert import convert as carry
 from ito.core import logs
 from ito.core.clock import SystemClock
 from ito.core.config import Config
@@ -48,6 +51,31 @@ def serve() -> None:
         uvicorn.run(server, host=config.host, port=config.port, log_config=None)
     finally:
         listener.stop()
+
+
+@app.command()
+def convert(
+    source: Annotated[
+        Path | None, typer.Option(help="The old server's database; ~/.ito/ito.db.")
+    ] = None,
+) -> None:
+    """Carry everything from the old server's database into a new one; the old file is untouched.
+
+    Memory, Codex's home and the workspace stay where they are and are used as they are.
+    """
+    config = Config()
+    old = source or config.home / "ito.db"
+    if not old.exists():
+        typer.echo(f"There's no old database at {old}.")
+        raise typer.Exit(2)
+    if config.database.exists():
+        typer.echo(f"{config.database} exists already: move it aside first, nothing was changed.")
+        raise typer.Exit(2)
+    report = asyncio.run(carry(old, config.home))
+    for what, count in sorted(report.carried.items()):
+        typer.echo(f"{what}: {count}")
+    for what, reasons in sorted(report.skipped.items()):
+        typer.echo(f"{what}: {len(reasons)} left behind, such as {reasons[0]}")
 
 
 @app.command()

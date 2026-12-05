@@ -110,6 +110,11 @@ ignore = [
   "S506",   # BaseLoader builds no objects, only text and lists: it's the safe loader that keeps "No" a word
   "RUF001", # curly quotes and dashes are part of what Kumo reads
 ]
+"src/ito/convert.py" = [
+  "S608",    # the old tables are named in this file, never by input
+  "PLC0415", # the store is imported where it's opened, after the old file is checked
+  "C901",    # one carry per kind of thing, each simple
+]
 "src/ito/calendar/dav.py" = [
   "S314", # the server is their own calendar account; expat 2.4+ limits entity expansion
 ]
@@ -136,6 +141,9 @@ ignore = [
 ]
 "src/ito/core/problems.py" = [
   "S105", # problem codes named after tokens (token_missing) aren't secrets
+]
+"tests/convert/test_convert.py" = [
+  "E501", # the old server's rows, written out whole as it kept them
 ]
 "tests/support/dav.py" = [
   "PLR0911", # one answer per WebDAV method and path, as a server's would be
