@@ -45,6 +45,13 @@
           "title": "Kiln menu",
           "state": "open",
           "started_at": "2026-12-04T09:01:00.000Z",
+          "by": "you",
+          "position": 0,
+          "replies": 0,
+          "last_at": "2026-12-04T09:01:00.000Z",
+          "done": null,
+          "picture": null,
+          "page": false,
           "anchor": null,
           "result": null,
           "news": null
@@ -76,6 +83,13 @@
           "title": "Flat insurance",
           "state": "open",
           "started_at": "2026-12-04T09:02:00.000Z",
+          "by": "you",
+          "position": 0,
+          "replies": 0,
+          "last_at": "2026-12-04T09:02:00.000Z",
+          "done": null,
+          "picture": null,
+          "page": false,
           "anchor": null,
           "result": null,
           "news": null
@@ -107,6 +121,13 @@
           "title": "V&A guide",
           "state": "open",
           "started_at": "2026-12-04T09:03:00.000Z",
+          "by": "you",
+          "position": 0,
+          "replies": 0,
+          "last_at": "2026-12-04T09:03:00.000Z",
+          "done": null,
+          "picture": null,
+          "page": false,
           "anchor": null,
           "result": null,
           "news": null
@@ -164,6 +185,13 @@
           "title": "Kiln menu",
           "state": "open",
           "started_at": "2026-12-04T09:01:00.000Z",
+          "by": "you",
+          "position": 0,
+          "replies": 0,
+          "last_at": "2026-12-04T09:01:00.000Z",
+          "done": null,
+          "picture": null,
+          "page": false,
           "anchor": null,
           "result": null,
           "news": null
@@ -183,6 +211,13 @@
           "title": "Flat insurance",
           "state": "open",
           "started_at": "2026-12-04T09:02:00.000Z",
+          "by": "you",
+          "position": 0,
+          "replies": 0,
+          "last_at": "2026-12-04T09:02:00.000Z",
+          "done": null,
+          "picture": null,
+          "page": false,
           "anchor": null,
           "result": null,
           "news": null
@@ -202,6 +237,13 @@
           "title": "V&A guide",
           "state": "open",
           "started_at": "2026-12-04T09:03:00.000Z",
+          "by": "you",
+          "position": 0,
+          "replies": 0,
+          "last_at": "2026-12-04T09:03:00.000Z",
+          "done": null,
+          "picture": null,
+          "page": false,
           "anchor": null,
           "result": null,
           "news": null
@@ -212,6 +254,32 @@
       "at": 180000,
       "event": {
         "id": 4,
+        "at": "2026-12-04T09:03:00.000Z",
+        "kind": "thread",
+        "op": "put",
+        "key": "th_1",
+        "value": {
+          "id": "th_1",
+          "title": "Kiln menu",
+          "state": "open",
+          "started_at": "2026-12-04T09:01:00.000Z",
+          "by": "you",
+          "position": 0,
+          "replies": 1,
+          "last_at": "2026-12-04T09:03:00.000Z",
+          "done": null,
+          "picture": null,
+          "page": false,
+          "anchor": null,
+          "result": null,
+          "news": null
+        }
+      }
+    },
+    {
+      "at": 180000,
+      "event": {
+        "id": 5,
         "at": "2026-12-04T09:03:00.000Z",
         "kind": "message",
         "op": "put",
@@ -235,7 +303,7 @@
     {
       "at": 180000,
       "event": {
-        "id": 5,
+        "id": 6,
         "at": "2026-12-04T09:03:00.000Z",
         "kind": "turn",
         "op": "put",
@@ -259,7 +327,7 @@
     {
       "at": 180000,
       "event": {
-        "id": 6,
+        "id": 7,
         "at": "2026-12-04T09:03:00.000Z",
         "kind": "message",
         "op": "put",
@@ -283,7 +351,7 @@
     {
       "at": 180000,
       "event": {
-        "id": 7,
+        "id": 8,
         "at": "2026-12-04T09:03:00.000Z",
         "kind": "message",
         "op": "append",
@@ -295,7 +363,7 @@
     {
       "at": 180000,
       "event": {
-        "id": 8,
+        "id": 9,
         "at": "2026-12-04T09:03:00.000Z",
         "kind": "message",
         "op": "put",
@@ -319,7 +387,7 @@
     {
       "at": 180000,
       "event": {
-        "id": 9,
+        "id": 10,
         "at": "2026-12-04T09:03:00.000Z",
         "kind": "thread",
         "op": "put",
@@ -329,6 +397,13 @@
           "title": "Kiln menu",
           "state": "open",
           "started_at": "2026-12-04T09:01:00.000Z",
+          "by": "you",
+          "position": 0,
+          "replies": 2,
+          "last_at": "2026-12-04T09:03:00.000Z",
+          "done": null,
+          "picture": null,
+          "page": false,
           "anchor": null,
           "result": null,
           "news": {
@@ -342,7 +417,7 @@
     {
       "at": 180000,
       "event": {
-        "id": 10,
+        "id": 11,
         "at": "2026-12-04T09:03:00.000Z",
         "kind": "turn",
         "op": "put",
@@ -388,6 +463,16 @@
           "title": "Kiln menu",
           "state": "done",
           "started_at": "2026-12-04T09:01:00.000Z",
+          "by": "you",
+          "position": 0,
+          "replies": 2,
+          "last_at": "2026-12-04T09:03:00.000Z",
+          "done": {
+            "at": "2026-12-04T09:03:00.000Z",
+            "by": "you"
+          },
+          "picture": null,
+          "page": false,
           "anchor": null,
           "result": null,
           "news": {
@@ -423,6 +508,16 @@
           "title": "Flat insurance",
           "state": "done",
           "started_at": "2026-12-04T09:02:00.000Z",
+          "by": "you",
+          "position": 0,
+          "replies": 0,
+          "last_at": "2026-12-04T09:02:00.000Z",
+          "done": {
+            "at": "2026-12-04T09:03:00.000Z",
+            "by": "you"
+          },
+          "picture": null,
+          "page": false,
           "anchor": null,
           "result": null,
           "news": null
@@ -450,6 +545,13 @@
               "title": "Kumo",
               "state": "open",
               "started_at": "2026-12-04T09:00:00.000Z",
+              "by": "kumo",
+              "position": 0,
+              "replies": 0,
+              "last_at": "2026-12-04T09:00:00.000Z",
+              "done": null,
+              "picture": null,
+              "page": false,
               "anchor": null,
               "result": null,
               "news": null
@@ -459,6 +561,13 @@
               "title": "V&A guide",
               "state": "open",
               "started_at": "2026-12-04T09:03:00.000Z",
+              "by": "you",
+              "position": 0,
+              "replies": 0,
+              "last_at": "2026-12-04T09:03:00.000Z",
+              "done": null,
+              "picture": null,
+              "page": false,
               "anchor": null,
               "result": null,
               "news": null
@@ -468,13 +577,23 @@
               "title": "Flat insurance",
               "state": "done",
               "started_at": "2026-12-04T09:02:00.000Z",
+              "by": "you",
+              "position": 0,
+              "replies": 0,
+              "last_at": "2026-12-04T09:02:00.000Z",
+              "done": {
+                "at": "2026-12-04T09:03:00.000Z",
+                "by": "you"
+              },
+              "picture": null,
+              "page": false,
               "anchor": null,
               "result": null,
               "news": null
             }
           ],
           "more": true,
-          "cursor": 12
+          "cursor": 13
         }
       }
     },
@@ -499,6 +618,16 @@
               "title": "Kiln menu",
               "state": "done",
               "started_at": "2026-12-04T09:01:00.000Z",
+              "by": "you",
+              "position": 0,
+              "replies": 2,
+              "last_at": "2026-12-04T09:03:00.000Z",
+              "done": {
+                "at": "2026-12-04T09:03:00.000Z",
+                "by": "you"
+              },
+              "picture": null,
+              "page": false,
               "anchor": null,
               "result": null,
               "news": {
@@ -509,7 +638,7 @@
             }
           ],
           "more": false,
-          "cursor": 12
+          "cursor": 13
         }
       }
     },
@@ -534,13 +663,23 @@
               "title": "Flat insurance",
               "state": "done",
               "started_at": "2026-12-04T09:02:00.000Z",
+              "by": "you",
+              "position": 0,
+              "replies": 0,
+              "last_at": "2026-12-04T09:02:00.000Z",
+              "done": {
+                "at": "2026-12-04T09:03:00.000Z",
+                "by": "you"
+              },
+              "picture": null,
+              "page": false,
               "anchor": null,
               "result": null,
               "news": null
             }
           ],
           "more": false,
-          "cursor": 12
+          "cursor": 13
         }
       }
     },
@@ -565,6 +704,16 @@
               "title": "Kiln menu",
               "state": "done",
               "started_at": "2026-12-04T09:01:00.000Z",
+              "by": "you",
+              "position": 0,
+              "replies": 2,
+              "last_at": "2026-12-04T09:03:00.000Z",
+              "done": {
+                "at": "2026-12-04T09:03:00.000Z",
+                "by": "you"
+              },
+              "picture": null,
+              "page": false,
               "anchor": null,
               "result": null,
               "news": {
@@ -575,7 +724,7 @@
             }
           ],
           "more": false,
-          "cursor": 12
+          "cursor": 13
         }
       }
     },
@@ -596,7 +745,7 @@
         "body": {
           "threads": [],
           "more": false,
-          "cursor": 12
+          "cursor": 13
         }
       }
     }

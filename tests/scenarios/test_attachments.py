@@ -1,6 +1,7 @@
 """Attachments: photos and files sent with a message, and long recordings sent in pieces."""
 
 import hashlib
+import struct
 
 from support.changes import turn_ended
 from support.server import Scenario
@@ -12,7 +13,7 @@ async def test_you_send_a_photo(scenario: Scenario) -> None:
     The app sends the photo's bytes first, then a message carrying it. Kumo sees the photo itself,
     and the message shows it.
     """
-    photo = b"\x89PNG\r\n\x1a\n" + b"0" * 64
+    photo = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + struct.pack(">II", 4, 3) + b"0" * 48
     async with scenario.follow(after=0) as changes, scenario.client() as phone:
         sent = await phone.put(
             "/v1/attachments/photo-1",

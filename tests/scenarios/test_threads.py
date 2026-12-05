@@ -1,8 +1,10 @@
 """Threads: replying to a message, threads of your own, news, finding and moving messages."""
 
+import struct
 from datetime import timedelta
 from typing import Any
 
+from pydantic import JsonValue
 from support.engine import Call, reply
 from support.server import Scenario
 
@@ -176,3 +178,55 @@ async def test_moving_a_message(scenario: Scenario) -> None:
     assert back["thread"] == "main"
     assert anchored.status_code == 409
     assert missing.status_code == 404
+
+
+async def test_a_threads_line_in_the_chat_its_count_picture_and_page(scenario: Scenario) -> None:
+    """A thread's line in the chat, its count, its picture and its page.
+
+    Kumo moves a subject to a thread of its own, which sits after the latest message in the main
+    chat. You send a photo there, which becomes its picture, and Kumo makes a page in it. Each
+    message, yours and Kumo's, counts. You mark it done, saying who and when; replying opens it.
+    """
+    engine = scenario.server.engine
+    content: dict[str, JsonValue] = {
+        "intro": "Two hours at the Northwind Gallery.",
+        "sections": [
+            {"id": "s1", "title": "Ground floor", "items": [{"id": "i1", "title": "Hall"}]}
+        ],
+    }
+    engine.next_turn(*reply("Sure."))
+    engine.next_turn(Call(tool="start_thread", arguments={"title": "Gallery visit"}))
+    engine.next_turn(*reply("Here's a plan."))
+    engine.next_turn(
+        Call(
+            tool="make_made_page",
+            arguments={"title": "Gallery guide", "summary": "Two hours", "content": content},
+        ),
+        *reply("Here's your guide."),
+    )
+    photo = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + struct.pack(">II", 4, 3) + b"0" * 48
+    async with scenario.follow(after=0) as changes, scenario.client() as phone:
+        await phone.post("/v1/messages", json={"id": "msg-1", "text": "Morning!"})
+        await changes.until(turn_ended)
+        await phone.post("/v1/messages", json={"id": "msg-2", "text": "Plan the gallery visit"})
+        await changes.until(turn_ended)
+        side = await changes.until(turn_ended)
+        thread = side[-1]["value"]["thread"]
+        headers = {"Content-Type": "image/png"}
+        params = {"name": "hall.png"}
+        await phone.put("/v1/attachments/photo-1", params=params, content=photo, headers=headers)
+        sent = {"id": "msg-3", "thread": thread, "text": "This one", "attachments": ["photo-1"]}
+        await phone.post("/v1/messages", json=sent)
+        await changes.until(turn_ended)
+        done = (await phone.patch(f"/v1/threads/{thread}", json={"state": "done"})).json()
+        sent = {"id": "msg-4", "thread": thread, "text": "One more thing"}
+        await phone.post("/v1/messages", json=sent)
+        await changes.until(turn_ended)
+        listed = (await phone.get("/v1/threads")).json()["threads"]
+    assert done["done"]["by"] == "you"
+    assert listed[1]["by"] == "kumo"
+    assert listed[1]["position"] == 4
+    assert listed[1]["picture"] == "photo-1"
+    assert listed[1]["page"] is True
+    assert listed[1]["done"] is None
+    assert listed[1]["replies"] == 6

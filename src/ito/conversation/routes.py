@@ -9,6 +9,7 @@ from ito.conversation.models import (
     MoveMessage,
     NewMessage,
     NewThread,
+    Role,
     Thread,
     ThreadEdit,
     ThreadsRead,
@@ -63,14 +64,15 @@ async def list_threads(
 @router.post("/threads", status_code=status.HTTP_201_CREATED, responses=problems(400, 401, 422))
 async def start_thread(new: NewThread, request: Request, db: StoreDep) -> Thread:
     """Start a side thread of your own."""
-    return await db.write(store.start_thread, _conversation(request).ids.new("th"), new.title)
+    thread = _conversation(request).ids.new("th")
+    return await db.write(store.start_thread, thread, new.title, by=Role.YOU)
 
 
 @router.patch("/threads/{thread}", responses=problems(400, 401, 404, 422))
 async def edit_thread(thread: str, edit: ThreadEdit, db: StoreDep) -> Thread:
     """Rename a side thread, or mark it done or open again."""
     title = None if edit.title is None else " ".join(edit.title.split())
-    edited = await db.write(store.edit_thread, thread, edit.state, title=title)
+    edited = await db.write(store.edit_thread, thread, edit.state, by=Role.YOU, title=title)
     if edited is None:
         raise NotFoundError("There's no such thread.")
     return edited

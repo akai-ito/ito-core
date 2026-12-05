@@ -26,6 +26,8 @@ def _attachment(row: Row[tuple[object, ...]]) -> Attachment:
         kind=AttachmentKind(row.kind),
         size=row.size,
         at=row.at,
+        width=row.width,
+        height=row.height,
     )
 
 

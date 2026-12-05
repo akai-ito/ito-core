@@ -28,6 +28,8 @@ def upgrade() -> None:
         sa.Column("size", sa.Integer(), nullable=False),
         sa.Column("at", ito.core.sqltypes.UtcDateTime(), nullable=False),
         sa.Column("path", sa.String(), nullable=False),
+        sa.Column("width", sa.Integer(), nullable=True),
+        sa.Column("height", sa.Integer(), nullable=True),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_attachments")),
     )
     with op.batch_alter_table("attachments", schema=None) as batch_op:
@@ -488,6 +490,22 @@ def upgrade() -> None:
         batch_op.add_column(sa.Column("news_at", ito.core.sqltypes.UtcDateTime(), nullable=True))
         batch_op.add_column(
             sa.Column("named", sa.Boolean(), server_default=sa.text("1"), nullable=False)
+        )
+        batch_op.add_column(
+            sa.Column("by", sa.String(), server_default=sa.text("'you'"), nullable=False)
+        )
+        batch_op.add_column(
+            sa.Column("position", sa.Integer(), server_default=sa.text("0"), nullable=False)
+        )
+        batch_op.add_column(
+            sa.Column("replies", sa.Integer(), server_default=sa.text("0"), nullable=False)
+        )
+        batch_op.add_column(sa.Column("last_at", ito.core.sqltypes.UtcDateTime(), nullable=True))
+        batch_op.add_column(sa.Column("done_at", ito.core.sqltypes.UtcDateTime(), nullable=True))
+        batch_op.add_column(sa.Column("done_by", sa.String(), nullable=True))
+        batch_op.add_column(sa.Column("picture", sa.String(), nullable=True))
+        batch_op.add_column(
+            sa.Column("page", sa.Boolean(), server_default=sa.text("0"), nullable=False)
         )
         batch_op.create_index(batch_op.f("ix_threads_anchor"), ["anchor"], unique=False)
         batch_op.create_index(batch_op.f("ix_threads_state"), ["state", "started_at"], unique=False)

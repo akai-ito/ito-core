@@ -4,6 +4,7 @@ from pathlib import Path
 from pydantic import JsonValue
 from sqlalchemy import Connection, Row, delete, insert, select, update
 
+from ito.conversation import store as conversation_store
 from ito.core.ids import Ids
 from ito.core.problems import ConflictError, InvalidError, NotFoundError
 from ito.core.schemas import problems
@@ -57,6 +58,8 @@ def _make(tx: Tx, id_: str, card: Fields, content: Fields, thread: str | None) -
             thread=thread,
         )
     )
+    if thread is not None:
+        conversation_store.holds_page(tx, thread)
     return _put(tx, id_)
 
 

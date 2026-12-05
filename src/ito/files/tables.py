@@ -13,6 +13,8 @@ attachments = Table(
     Column("size", Integer, nullable=False),
     Column("at", UtcDateTime, nullable=False),
     Column("path", String, nullable=False),
+    Column("width", Integer, nullable=True),
+    Column("height", Integer, nullable=True),
     Index(None, "kind", "at"),
 )
 

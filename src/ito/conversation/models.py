@@ -84,18 +84,38 @@ class ThreadNews(Model):
     at: Moment
 
 
+class ThreadDone(Model):
+    """Who marked a thread done, and when."""
+
+    at: Moment
+    by: Role
+
+
 class Thread(Model):
     """A conversation: the main chat (id `main`), or a side thread about one subject.
 
     A thread you start by replying or with `new_thread` carries your first words as its title
     until Kumo names it, just after its first answer. Any message you send in a done thread opens
-    it again.
+    it again. The main chat's own `replies` and `last_at` aren't sent as changes.
     """
 
     id: str
     title: str
     state: ThreadState
     started_at: Moment
+    by: Annotated[Role, Field(description="Who started it.")]
+    position: Annotated[
+        int,
+        Field(
+            description="Where its line sits in the main chat: after the main chat's message at "
+            "this position. It moves on when Kumo comes back to it with something new."
+        ),
+    ]
+    replies: Annotated[int, Field(description="Its messages, yours and Kumo's, notes aside.")]
+    last_at: Annotated[Moment, Field(description="When its newest message began.")]
+    done: Annotated[ThreadDone | None, Field(description="Who marked it done, while it is.")]
+    picture: Annotated[str | None, Field(description="Its first photo's attachment id.")]
+    page: Annotated[bool, Field(description="It holds a page Kumo made.")]
     anchor: Annotated[
         str | None,
         Field(description="The main chat's message it hangs from, when you started it by reply."),

@@ -7105,6 +7105,30 @@
           },
           "at": {
             "$ref": "#/components/schemas/Moment"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width",
+            "description": "A photo's width in pixels, when known."
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height",
+            "description": "A photo's height in pixels."
           }
         },
         "type": "object",
@@ -14194,6 +14218,52 @@
           "started_at": {
             "$ref": "#/components/schemas/Moment"
           },
+          "by": {
+            "$ref": "#/components/schemas/Role",
+            "description": "Who started it."
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position",
+            "description": "Where its line sits in the main chat: after the main chat's message at this position. It moves on when Kumo comes back to it with something new."
+          },
+          "replies": {
+            "type": "integer",
+            "title": "Replies",
+            "description": "Its messages, yours and Kumo's, notes aside."
+          },
+          "last_at": {
+            "$ref": "#/components/schemas/Moment",
+            "description": "When its newest message began."
+          },
+          "done": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThreadDone"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who marked it done, while it is."
+          },
+          "picture": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picture",
+            "description": "Its first photo's attachment id."
+          },
+          "page": {
+            "type": "boolean",
+            "title": "Page",
+            "description": "It holds a page Kumo made."
+          },
           "anchor": {
             "anyOf": [
               {
@@ -14235,10 +14305,17 @@
           "id",
           "title",
           "state",
-          "started_at"
+          "started_at",
+          "by",
+          "position",
+          "replies",
+          "last_at",
+          "done",
+          "picture",
+          "page"
         ],
         "title": "Thread",
-        "description": "A conversation: the main chat (id `main`), or a side thread about one subject.\n\nA thread you start by replying or with `new_thread` carries your first words as its title\nuntil Kumo names it, just after its first answer. Any message you send in a done thread opens\nit again."
+        "description": "A conversation: the main chat (id `main`), or a side thread about one subject.\n\nA thread you start by replying or with `new_thread` carries your first words as its title\nuntil Kumo names it, just after its first answer. Any message you send in a done thread opens\nit again. The main chat's own `replies` and `last_at` aren't sent as changes."
       },
       "ThreadChange": {
         "properties": {
@@ -14277,6 +14354,23 @@
           "value"
         ],
         "title": "ThreadChange"
+      },
+      "ThreadDone": {
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/Moment"
+          },
+          "by": {
+            "$ref": "#/components/schemas/Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "by"
+        ],
+        "title": "ThreadDone",
+        "description": "Who marked a thread done, and when."
       },
       "ThreadEdit": {
         "anyOf": [

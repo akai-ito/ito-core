@@ -35,6 +35,7 @@ from ito.conversation.models import (
     StepState,
     Thread,
     ThreadChange,
+    ThreadDone,
     ThreadNews,
     ThreadsRead,
     ThreadState,
@@ -68,6 +69,13 @@ def _thread(row: Row[tuple[object, ...]]) -> Thread:
         title=row.title,
         state=ThreadState(row.state),
         started_at=row.started_at,
+        by=Role(row.by),
+        position=row.position,
+        replies=row.replies,
+        last_at=row.last_at or row.started_at,
+        done=None if row.done_at is None else ThreadDone(at=row.done_at, by=Role(row.done_by)),
+        picture=row.picture,
+        page=row.page,
         anchor=row.anchor,
         result=row.result,
         news=news,
@@ -188,14 +196,26 @@ def settle_ask(tx: Tx, id_: str, answer: str | None) -> Ask:
 
 
 def branch(tx: Tx, id_: str, title: str, moved: Sequence[str]) -> Thread:
-    start_thread(tx, id_, title)
+    start_thread(tx, id_, title, by=Role.KUMO)
     for message in moved:
-        position = _position(tx, id_)
-        tx.execute(
-            update(messages).where(messages.c.id == message).values(thread=id_, position=position)
-        )
-        _put_message(tx, message)
+        _move(tx, message, id_)
     return _put_thread(tx, id_)
+
+
+def _move(tx: Tx, id_: str, thread: str) -> None:
+    row = _row(tx, id_)
+    if _counts(row):
+        left = update(threads).where(threads.c.id == row.thread)
+        tx.execute(left.values(replies=func.max(threads.c.replies - 1, 0)))
+        if row.thread != main:
+            _put_thread(tx, row.thread)
+    tx.execute(
+        update(messages)
+        .where(messages.c.id == id_)
+        .values(thread=thread, position=_position(tx, thread), moved_from=row.thread)
+    )
+    _put_message(tx, id_)
+    _held(tx, id_, moved=True)
 
 
 def _put_message(tx: Tx, id_: str) -> Message:
@@ -233,7 +253,47 @@ def _put_thread(tx: Tx, id_: str) -> Thread:
 
 def ensure_main(tx: Tx) -> None:
     values = {"id": main, "title": "Kumo", "state": ThreadState.OPEN, "started_at": tx.now}
+    values |= {"by": Role.KUMO, "last_at": tx.now}
     tx.execute(insert_or(threads).values(**values, next_position=1).on_conflict_do_nothing())
+
+
+def _latest_in_main(tx: Tx) -> int:
+    taken = select(threads.c.next_position).where(threads.c.id == main)
+    return max(int(tx.execute(taken).scalar_one_or_none() or 1) - 1, 0)
+
+
+def _counts(row: Row[tuple[object, ...]]) -> bool:
+    return row.role == Role.YOU or row.kind != MessageKind.NOTE
+
+
+def _held(tx: Tx, message: str, *, moved: bool = False) -> None:
+    # Why: a thread's count, latest time, picture, news and state follow its messages as they
+    # come, in the same transaction, so nothing counts them on a read.
+    row = _row(tx, message)
+    if not _counts(row):
+        return
+    thread = tx.execute(select(threads).where(threads.c.id == row.thread)).one()
+    attached = files_store.of_messages(tx.connection, [message]).get(message, [])
+    values: dict[str, object] = {"replies": threads.c.replies + 1}
+    if thread.last_at is None or row.at > thread.last_at:
+        values["last_at"] = row.at
+    photo = next((a.id for a in attached if a.kind is AttachmentKind.IMAGE), None)
+    if thread.picture is None and photo is not None:
+        values["picture"] = photo
+    if not moved and row.role == Role.YOU:
+        values |= {"state": ThreadState.OPEN, "done_at": None, "done_by": None, **_no_news}
+    elif not moved and row.outcome == Outcome.COMPLETED and row.text.strip() and row.thread != main:
+        text = line_of(row.text, attached)
+        values |= {"news_message": message, "news_text": text, "news_at": row.at}
+    tx.execute(update(threads).where(threads.c.id == row.thread).values(**values))
+    if row.thread != main:
+        _put_thread(tx, row.thread)
+
+
+def holds_page(tx: Tx, thread: str) -> None:
+    held = (threads.c.id == thread) & (threads.c.id != main) & threads.c.page.is_(False)
+    if tx.execute(update(threads).where(held).values(page=True)).rowcount:
+        _put_thread(tx, thread)
 
 
 def interrupt_unfinished(tx: Tx) -> None:
@@ -246,11 +306,20 @@ def interrupt_unfinished(tx: Tx) -> None:
         settle_ask(tx, ask, None)
 
 
-def start_thread(
-    tx: Tx, id_: str, title: str, *, anchor: str | None = None, named: bool = True
-) -> Thread:
+def _insert_thread(
+    tx: Tx, id_: str, title: str, by: Role, anchor: str | None = None, *, named: bool = True
+) -> None:
+    position = _latest_in_main(tx)
+    if anchor is not None:
+        found = select(messages.c.position).where(messages.c.id == anchor)
+        position = tx.execute(found).scalar_one()
     values = {"id": id_, "title": title, "state": ThreadState.OPEN, "started_at": tx.now}
-    tx.execute(insert(threads).values(**values, next_position=1, anchor=anchor, named=named))
+    values |= {"by": by, "position": position, "last_at": tx.now, "anchor": anchor}
+    tx.execute(insert(threads).values(**values, next_position=1, named=named))
+
+
+def start_thread(tx: Tx, id_: str, title: str, *, by: Role) -> Thread:
+    _insert_thread(tx, id_, title, by)
     return _put_thread(tx, id_)
 
 
@@ -259,16 +328,23 @@ def edit_thread(
     id_: str,
     state: ThreadState | None = None,
     *,
+    by: Role,
     title: str | None = None,
     result: str | None = None,
 ) -> Thread | None:
-    values: dict[str, object] = {"state": state, "result": result}
-    values = {key: value for key, value in values.items() if value is not None}
+    values: dict[str, object] = {} if result is None else {"result": result}
     if title is not None:
         values |= {"title": title, "named": True}
-    found = select(threads.c.id).where(threads.c.id == id_)
-    if tx.execute(found).first() is None:
+    found = tx.execute(select(threads.c.state).where(threads.c.id == id_)).first()
+    if found is None:
         return None
+    if state is not None and state != found.state:
+        done = state is ThreadState.DONE
+        values |= {
+            "state": state,
+            "done_at": tx.now if done else None,
+            "done_by": by if done else None,
+        }
     if values:
         tx.execute(update(threads).where(threads.c.id == id_).values(**values))
     return _put_thread(tx, id_)
@@ -285,19 +361,6 @@ def see_thread(tx: Tx, id_: str) -> Thread | None:
 
 
 _no_news = {"news_message": None, "news_text": None, "news_at": None}
-
-
-def _news(tx: Tx, message: str) -> None:
-    # Why: what Kumo finished saying in a side thread is news there until you've seen it.
-    row = tx.execute(select(messages).where(messages.c.id == message)).one()
-    if row.thread == main or row.kind != MessageKind.REPLY or not row.text.strip():
-        return
-    if row.outcome != Outcome.COMPLETED:
-        return
-    attached = files_store.of_messages(tx.connection, [message]).get(message, [])
-    news = {"news_message": message, "news_text": line_of(row.text, attached), "news_at": row.at}
-    tx.execute(update(threads).where(threads.c.id == row.thread).values(**news))
-    _put_thread(tx, row.thread)
 
 
 # Why: where a message you send goes is read before its thread's lane is taken: a thread, or
@@ -339,14 +402,9 @@ def move_message(tx: Tx, id_: str, thread: str) -> Message | None:
     if tx.execute(anchored).first() is not None:
         message = "A thread hangs from this message, so it stays in the main chat."
         raise ConflictError(message)
-    if row.thread == thread:
-        return _attached(tx.connection, [_message(_row(tx, id_))])[0]
-    tx.execute(
-        update(messages)
-        .where(messages.c.id == id_)
-        .values(thread=thread, position=_position(tx, thread), moved_from=row.thread)
-    )
-    return _put_message(tx, id_)
+    if row.thread != thread:
+        _move(tx, id_, thread)
+    return _attached(tx.connection, [_message(_row(tx, id_))])[0]
 
 
 def _row(tx: Tx, id_: str) -> Row[tuple[object, ...]]:
@@ -371,7 +429,7 @@ def receive(
     if to.starts:
         attached = files_store.of_ids(tx.connection, new.attachments)
         title = first_words(new.text, attached)
-        start_thread(tx, thread, title, anchor=to.anchor, named=False)
+        _insert_thread(tx, thread, title, Role.YOU, to.anchor, named=False)
     elif tx.execute(select(threads.c.id).where(threads.c.id == thread)).first() is None:
         return None
     if missing := files_store.missing(tx.connection, new.attachments):
@@ -396,21 +454,11 @@ def receive(
         )
     )
     files_store.link(tx, new.id, new.attachments)
-    if thread != main and not to.starts:
-        _replied_in(tx, thread)
+    _held(tx, new.id)
     message = _put_message(tx, new.id)
     if start is not None:
         _put_turn(tx, start)
     return message, True
-
-
-def _replied_in(tx: Tx, thread: str) -> None:
-    # Why: your message in a thread opens it again if it was done, and you've seen what's new.
-    stale = (threads.c.id == thread) & (
-        (threads.c.state == ThreadState.DONE) | threads.c.news_message.is_not(None)
-    )
-    if tx.execute(update(threads).where(stale).values(state=ThreadState.OPEN, **_no_news)).rowcount:
-        _put_thread(tx, thread)
 
 
 def _insert_turn(tx: Tx, id_: str, thread: str, inputs: Sequence[str], by: StartedBy) -> None:
@@ -510,7 +558,7 @@ def say(tx: Tx, id_: str, turn: str, thread: str, text: str, attachments: Sequen
     )
     files_store.link(tx, id_, attachments)
     said = _put_message(tx, id_)
-    _news(tx, id_)
+    _held(tx, id_)
     return said
 
 
@@ -524,7 +572,7 @@ def append_text(tx: Tx, message: str, text: str) -> None:
 def end_text(tx: Tx, message: str, outcome: Outcome) -> Message:
     tx.execute(update(messages).where(messages.c.id == message).values(outcome=outcome))
     ended = _put_message(tx, message)
-    _news(tx, message)
+    _held(tx, message)
     return ended
 
 
@@ -571,10 +619,14 @@ def post(
 ) -> Message | None:
     turn, message = ids
     if new_thread is not None:
-        start_thread(tx, *new_thread)
+        _insert_thread(tx, *new_thread, Role.KUMO)
         thread = new_thread[0]
     elif tx.execute(select(threads.c.id).where(threads.c.id == thread)).first() is None:
         return None
+    elif thread != main:
+        # Why: Kumo coming back to a thread with something new moves its line to the chat's end.
+        back = update(threads).where(threads.c.id == thread)
+        tx.execute(back.values(position=_latest_in_main(tx)))
     _insert_turn(tx, turn, thread, [], by)
     tx.execute(
         insert(messages).values(
@@ -590,7 +642,7 @@ def post(
         )
     )
     posted = _put_message(tx, message)
-    _news(tx, message)
+    _held(tx, message)
     end_turn(tx, turn, Outcome.COMPLETED, None)
     return posted
 

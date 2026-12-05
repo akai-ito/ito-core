@@ -101,6 +101,9 @@ ignore = [
   "S603", # the stand-in runs git itself, as GitHub does
   "S607", # ...from the PATH, as the server does
 ]
+"src/ito/files/media.py" = [
+  "PLR2004", # image headers are read at the byte offsets their formats fix
+]
 "src/ito/conversation/turns.py" = [
   "BLE001", # any failure of the engine must end the turn as failed, never crash the lane
   "C901",   # the run loop handles every way an engine can end a turn in one place

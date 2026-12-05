@@ -23,6 +23,16 @@ threads = Table(
     Column("news_at", UtcDateTime, nullable=True),
     # Why: a thread you start carries your first words until Kumo names it after answering.
     Column("named", Boolean, nullable=False, server_default=text("1")),
+    Column("by", String, nullable=False, server_default=text("'you'")),
+    # Why: where the thread's line sits in the main chat, as a main-chat position.
+    Column("position", Integer, nullable=False, server_default=text("0")),
+    # Why: kept in step with its messages as they come, so a list never counts them.
+    Column("replies", Integer, nullable=False, server_default=text("0")),
+    Column("last_at", UtcDateTime, nullable=True),
+    Column("done_at", UtcDateTime, nullable=True),
+    Column("done_by", String, nullable=True),
+    Column("picture", String, nullable=True),
+    Column("page", Boolean, nullable=False, server_default=text("0")),
     Index(None, "anchor"),
     Index(None, "state", "started_at"),
 )

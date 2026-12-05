@@ -23,6 +23,8 @@ class Attachment(Model):
     kind: AttachmentKind
     size: int
     at: Moment
+    width: Annotated[int | None, Field(description="A photo's width in pixels, when known.")] = None
+    height: Annotated[int | None, Field(description="A photo's height in pixels.")] = None
 
 
 class AttachmentRead(Model):

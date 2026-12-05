@@ -13,7 +13,7 @@ from pydantic import Field, JsonValue
 from ito.calendar import tools as calendar_tools
 from ito.contacts import tools as contacts_tools
 from ito.conversation import store
-from ito.conversation.models import StartedBy, ThreadState, main
+from ito.conversation.models import Role, StartedBy, ThreadState, main
 from ito.core import times
 from ito.core.problems import ItoError
 from ito.desk import store as desk_store
@@ -440,6 +440,7 @@ def _shared(kumo: Kumo, tools: MCPServer, *, work: bool) -> None:
             store.edit_thread,
             target,
             None if state is None else ThreadState(state),
+            by=Role.KUMO,
             title=name,
             result=line,
         )

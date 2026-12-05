@@ -6,7 +6,7 @@ from typing import cast
 from pydantic import JsonValue
 
 from ito.conversation import store as conversation_store
-from ito.conversation.models import NewMessage, StartedBy
+from ito.conversation.models import NewMessage, Role, StartedBy
 from ito.desk.models import CardKind, CardOption, NewCard, NewDone, Slot
 from ito.engine.events import (
     Effort,
@@ -114,7 +114,9 @@ async def seed(kumo: Kumo) -> None:
     if known is not None and known.messages:
         return
     now = kumo.clock.now()
-    side = await store.write(conversation_store.start_thread, "th_lisbon", "Lisbon in March")
+    side = await store.write(
+        conversation_store.start_thread, "th_lisbon", "Lisbon in March", by=Role.YOU
+    )
     for id_, text in (
         ("demo-1", "Can you plan Saturday?"),
         ("demo-2", "Book dinner with Leo"),

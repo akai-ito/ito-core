@@ -13,7 +13,7 @@ from sqlalchemy import Column, Connection, String, Table, insert, select, update
 
 from ito.background.runs import Done
 from ito.conversation import store as conversation_store
-from ito.conversation.models import NewMessage
+from ito.conversation.models import NewMessage, Role
 from ito.conversation.turns import Conversation
 from ito.core import prompts
 from ito.core.clock import Clock
@@ -154,7 +154,7 @@ class Shares:
         if thread is None:
             title = answer.strip().strip('"“”.')[:40] or (given.text or given.url or "A share")[:40]
             started = await self._store.write(
-                conversation_store.start_thread, self._ids.new("th"), title
+                conversation_store.start_thread, self._ids.new("th"), title, by=Role.KUMO
             )
             thread = started.id
         await self._conversation.send(

@@ -20,6 +20,7 @@ from ito.core.problems import (
     UpstreamError,
 )
 from ito.files import store
+from ito.files.media import dimensions
 from ito.files.models import Attachment, AttachmentKind, NewUpload, ShownFile, Upload
 from ito.store.database import Store
 
@@ -83,6 +84,7 @@ class Files:
             size=size,
             at=self._clock.now(),
         )
+        attachment = await _sized(attachment, target)
         return await self._store.write(store.add_attachment, attachment, stored), True
 
     async def start_upload(self, new: NewUpload) -> Upload:
@@ -154,6 +156,7 @@ class Files:
             size=upload.size,
             at=self._clock.now(),
         )
+        attachment = await _sized(attachment, target)
         return await self._store.write(store.finish_upload, id_, attachment, stored)
 
     async def cancel(self, id_: str) -> None:
@@ -229,9 +232,19 @@ class Files:
             size=size,
             at=self._clock.now(),
         )
+        attachment = await _sized(attachment, target)
         file = known.id if known is not None else self._ids.new("sf")
         shown = await self._store.write(store.add_version, file, relative, attachment, stored, note)
         return shown, shown.versions[-1].attachment, known is None
+
+
+async def _sized(attachment: Attachment, path: Path) -> Attachment:
+    if attachment.kind is not AttachmentKind.IMAGE:
+        return attachment
+    found = await asyncio.to_thread(dimensions, path, attachment.media_type)
+    if found is None:
+        return attachment
+    return attachment.model_copy(update={"width": found[0], "height": found[1]})
 
 
 def _sha256(path: Path) -> str:
