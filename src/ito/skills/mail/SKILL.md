@@ -61,9 +61,10 @@ These commands are for when they bring mail up, or when a conversation needs it.
 - `draft` writes into their Drafts folder and puts the draft on the Desk. A draft is never sent by
   itself; tell them in a line that it's ready.
 - When a mail carries files (an invoice, a contract, an itinerary), read them with `attachment`
-  before you draft: the reply must agree with what they say, never with a guess. With `--reply-to`, the subject follows the mail it answers, and so do
-  the recipients: everyone on it, in To and Cc as they were, the way Reply All has it, but never
-  them. `--to` or `--cc` replace that list.
+  before you draft: the reply must agree with what they say, never with a guess.
+- With `--reply-to`, the subject follows the mail it answers, and so do the recipients: everyone on
+  it, in To and Cc as they were, the way Reply All has it, but never them. `--to` or `--cc` replace
+  that list.
 - Reply to the sender alone with `--no-reply-all` when they ask, or when everyone doesn't make sense,
   such as a mail to a big list. A mail you read shows who was copied under `Cc:`.
 - It comes from the right one of their addresses, under their name, both learned from their sent
@@ -157,4 +158,3 @@ receipts or Newsletters.
 
 - `ito mail raw --message-id <id>` saves the whole mail as a `.eml` file, with its files beside it,
   under `mail/` in your workspace, for when you need to work on it with your own tools.
-

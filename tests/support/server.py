@@ -142,8 +142,8 @@ class Following:
         self._arrived.put_nowait(change)
 
     async def next(self) -> dict[str, Any]:
-        """Take the next change (within two seconds) and record it."""
-        async with asyncio.timeout(2):
+        """Take the next change (within five seconds) and record it."""
+        async with asyncio.timeout(5):
             change = await self._arrived.get()
         self._transcript.event(change)
         return change

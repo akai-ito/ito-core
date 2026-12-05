@@ -91,6 +91,7 @@ async def test_you_send_a_draft_kumo_wrote(scenario: Scenario) -> None:
                 change["kind"] == "done" and change["value"]["text"].startswith("Sending")
             )
         )
+        await changes.until(is_kind("card", "delete"))
         server.clock.advance(timedelta(minutes=2))
         await changes.until(
             lambda change: change["kind"] == "done" and change["value"]["text"].startswith("Sent")
