@@ -11,7 +11,10 @@ from typing import Any
 import httpx
 import uvicorn
 from httpx_sse import aconnect_sse
+from pydantic import BaseModel, ConfigDict
+from starlette.types import ASGIApp
 
+from ito.conversation.turns import Conversation
 from ito.core.config import Config
 from ito.http import auth
 from ito.http.app import create_app
@@ -26,22 +29,34 @@ token = "ito_example_phone_token_00000000000000000000000000000"
 mac_token = "ito_example_mac_token_0000000000000000000000000000000"
 
 
-class Running:
-    """A server that's up: where it is, its clock and store, and the spec it generates."""
+class Running(BaseModel):
+    """A server that's up: where it is, its parts, and the spec it generates."""
 
-    def __init__(
-        self,
-        url: str,
-        clock: FakeClock,
-        store: Store,
-        engine: ScriptedEngine,
-        spec: dict[str, Any],
-    ) -> None:
-        self.url = url
-        self.clock = clock
-        self.store = store
-        self.engine = engine
-        self.spec = spec
+    model_config = ConfigDict(frozen=True, arbitrary_types_allowed=True)
+
+    url: str
+    clock: FakeClock
+    store: Store
+    engine: ScriptedEngine
+    conversation: Conversation
+    spec: dict[str, Any]
+
+    def tools(self, thread: str) -> str:
+        return f"{self.url}/tools/{self.conversation.tool_token(thread)}/mcp"
+
+
+@asynccontextmanager
+async def on_a_port(app: ASGIApp) -> AsyncGenerator[str]:
+    """Serve an app on a free local port and give its address."""
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=0, log_config=None))
+    serving = asyncio.create_task(server.serve())
+    while not server.started:
+        await asyncio.sleep(0.005)
+    try:
+        yield f"http://127.0.0.1:{server.servers[0].sockets[0].getsockname()[1]}"
+    finally:
+        server.should_exit = True
+        await serving
 
 
 @asynccontextmanager
@@ -61,7 +76,16 @@ async def running(home: Path, clock: FakeClock) -> AsyncGenerator[Running]:
     await store.write(auth.add, token, "phone")
     await store.write(auth.add, mac_token, "mac")
     try:
-        yield Running(f"http://127.0.0.1:{port}", clock, store, engine, app.openapi())
+        conversation: Conversation = app.state.conversation
+        url = f"http://127.0.0.1:{port}"
+        yield Running(
+            url=url,
+            clock=clock,
+            store=store,
+            engine=engine,
+            conversation=conversation,
+            spec=app.openapi(),
+        )
     finally:
         server.should_exit = True
         await serving

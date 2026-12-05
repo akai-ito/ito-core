@@ -14,7 +14,8 @@ async def test_kumo_renamed_on_the_mac(scenario: Scenario) -> None:
         async with scenario.follow(after=read["cursor"]) as changes:
             new = {"lead_name": "Mira", "time_zone": "Europe/London"}
             assert (await mac.put("/v1/settings", json=new)).status_code == 200
-            assert (await changes.next())["value"] == new
+            heard = (await changes.next())["value"]
+            assert (heard["lead_name"], heard["time_zone"]) == ("Mira", "Europe/London")
 
 
 async def test_an_unknown_time_zone(scenario: Scenario) -> None:

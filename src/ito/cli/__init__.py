@@ -8,7 +8,7 @@ from ito.core import logs
 from ito.core.clock import SystemClock
 from ito.core.config import Config
 from ito.core.ids import RandomIds
-from ito.engine.none import NoEngine
+from ito.engine.codex import CodexEngine
 from ito.http import auth
 from ito.http.app import create_app
 from ito.store.database import Store
@@ -42,10 +42,27 @@ def serve() -> None:
     clock = SystemClock()
     try:
         store = Store(config.database, clock)
-        server = create_app(config, clock, store, NoEngine(), RandomIds())
+        engine = CodexEngine(config.home, store)
+        server = create_app(config, clock, store, engine, RandomIds())
         uvicorn.run(server, host=config.host, port=config.port, log_config=None)
     finally:
         listener.stop()
+
+
+@app.command()
+def login() -> None:
+    """Sign Ito's Codex in to your ChatGPT account, with a code to enter on another device."""
+    config = Config()
+
+    async def sign_in() -> None:
+        clock = SystemClock()
+        engine = CodexEngine(config.home, Store(config.database, clock, readers=1))
+        try:
+            await engine.login(typer.echo)
+        finally:
+            await engine.close()
+
+    asyncio.run(sign_in())
 
 
 @token.command("new")

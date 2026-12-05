@@ -11,6 +11,8 @@ dependencies = [
     "alembic>=1.16",
     "fastapi>=0.165.1",
     "jinja2>=3.1",
+    "mcp>=1.20",
+    "openai-codex>=0.174",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.10",
     "sqlalchemy>=2.0.40",
@@ -78,8 +80,17 @@ ignore = [
 "src/ito/conversation/turns.py" = [
   "BLE001", # any failure of the engine must end the turn as failed, never crash the lane
 ]
+"src/ito/engine/codex_events.py" = [
+  "PLR0911", # one return per Codex item kind in a match reads better than a lookup table
+]
+"src/ito/engine/codex.py" = [
+  "BLE001", # a steer Codex refuses for any reason just means the message starts the next turn
+]
 "src/ito/engine/none.py" = [
   "ARG002", # it implements the engine interface without needing what it's given
+]
+"src/ito/core/prompts.py" = [
+  "S701", # prompts aren't HTML: escaping would corrupt them, and nothing renders them in a browser
 ]
 "src/ito/core/problems.py" = [
   "S105", # problem codes named after tokens (token_missing) aren't secrets

@@ -60,3 +60,17 @@ steps = Table(
     Column("at", UtcDateTime, nullable=False),
     Index(None, "thread", "position"),
 )
+
+asks = Table(
+    "asks",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("thread", String, ForeignKey("threads.id"), nullable=False),
+    Column("turn", String, ForeignKey("turns.id"), nullable=False),
+    Column("question", String, nullable=False),
+    Column("options", String, nullable=False),
+    Column("state", String, nullable=False),
+    Column("answer", String, nullable=True),
+    Column("at", UtcDateTime, nullable=False),
+    Index(None, "turn"),
+)

@@ -6,7 +6,17 @@ from collections.abc import AsyncIterator, Sequence
 from datetime import timedelta
 
 from ito.core.models import Model
-from ito.engine.events import EngineEvent, Input, MessageKind, Stopped, Text, TextEnded, TextStarted
+from ito.engine.events import (
+    EngineEvent,
+    Input,
+    MessageKind,
+    ModelOption,
+    Stopped,
+    Text,
+    TextEnded,
+    TextStarted,
+    TurnContext,
+)
 from support.fakes import FakeClock
 
 
@@ -35,6 +45,7 @@ class ScriptedEngine:
         self._stopped: set[str] = set()
         self.started: list[tuple[str, list[str]]] = []
         self.steered: list[tuple[str, str]] = []
+        self.contexts: list[TurnContext] = []
 
     def next_turn(self, *plays: Play) -> None:
         self._scripts.append(list(plays))
@@ -44,9 +55,10 @@ class ScriptedEngine:
             released.set()
 
     async def start(
-        self, turn: str, thread: str, inputs: Sequence[Input]
+        self, turn: str, thread: str, inputs: Sequence[Input], context: TurnContext
     ) -> AsyncIterator[EngineEvent]:
         self.started.append((thread, [given.text for given in inputs]))
+        self.contexts.append(context)
         script = self._scripts.popleft() if self._scripts else reply("Done.")
         self._released[turn] = asyncio.Event()
         try:
@@ -72,6 +84,9 @@ class ScriptedEngine:
             return False
         self.steered.append((turn, given.text))
         return True
+
+    async def models(self) -> Sequence[ModelOption]:
+        return ()
 
     async def interrupt(self, turn: str) -> None:
         self._stopped.add(turn)

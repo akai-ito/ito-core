@@ -721,6 +721,43 @@
         }
       }
     },
+    "/v1/models": {
+      "get": {
+        "tags": [
+          "engine"
+        ],
+        "summary": "List Models",
+        "description": "List the models Kumo can run on, with the efforts each supports.",
+        "operationId": "list_models_v1_models_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelsRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/changes": {
       "get": {
         "tags": [
@@ -807,6 +844,110 @@
   },
   "components": {
     "schemas": {
+      "Ask": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "thread": {
+            "type": "string",
+            "title": "Thread"
+          },
+          "turn": {
+            "type": "string",
+            "title": "Turn"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "state": {
+            "$ref": "#/components/schemas/AskState"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "thread",
+          "turn",
+          "question",
+          "options",
+          "state",
+          "answer",
+          "at"
+        ],
+        "title": "Ask",
+        "description": "Kumo waiting for your answer.\n\nAny message you send in its thread while it's open answers it; the options are suggestions."
+      },
+      "AskChange": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment"
+          },
+          "kind": {
+            "type": "string",
+            "const": "ask",
+            "title": "Kind",
+            "default": "ask"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Ask"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key",
+          "value"
+        ],
+        "title": "AskChange"
+      },
+      "AskState": {
+        "type": "string",
+        "enum": [
+          "open",
+          "answered",
+          "cancelled"
+        ],
+        "title": "AskState"
+      },
       "Change": {
         "oneOf": [
           {
@@ -825,12 +966,16 @@
             "$ref": "#/components/schemas/StepChange"
           },
           {
+            "$ref": "#/components/schemas/AskChange"
+          },
+          {
             "$ref": "#/components/schemas/Reset"
           }
         ],
         "discriminator": {
           "propertyName": "kind",
           "mapping": {
+            "ask": "#/components/schemas/AskChange",
             "message": "#/components/schemas/MessageChange",
             "reset": "#/components/schemas/Reset",
             "settings": "#/components/schemas/SettingsChange",
@@ -861,6 +1006,21 @@
           "protocol"
         ],
         "title": "Discovery"
+      },
+      "Effort": {
+        "type": "string",
+        "enum": [
+          "none",
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max",
+          "ultra"
+        ],
+        "title": "Effort",
+        "description": "How hard the model thinks before answering, from not at all to as hard as it can."
       },
       "HTTPValidationError": {
         "properties": {
@@ -1111,6 +1271,63 @@
         "title": "MessagesRead",
         "description": "A page of a thread, newest last, with the turns and steps of its messages."
       },
+      "ModelOption": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "efforts": {
+            "items": {
+              "$ref": "#/components/schemas/Effort"
+            },
+            "type": "array",
+            "title": "Efforts"
+          },
+          "default_effort": {
+            "$ref": "#/components/schemas/Effort"
+          },
+          "default": {
+            "type": "boolean",
+            "title": "Default"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "efforts",
+          "default_effort",
+          "default"
+        ],
+        "title": "ModelOption",
+        "description": "A model the engine can run, with the efforts it supports."
+      },
+      "ModelsRead": {
+        "properties": {
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelOption"
+            },
+            "type": "array",
+            "title": "Models"
+          }
+        },
+        "type": "object",
+        "required": [
+          "models"
+        ],
+        "title": "ModelsRead"
+      },
       "Moment": {
         "type": "string"
       },
@@ -1301,6 +1518,28 @@
           "time_zone": {
             "$ref": "#/components/schemas/TimeZoneName",
             "default": "UTC"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model",
+            "description": "Left out, the engine's default model."
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Effort"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",

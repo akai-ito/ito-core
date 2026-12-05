@@ -1,21 +1,33 @@
 from sqlalchemy import Connection, select
 from sqlalchemy.dialects.sqlite import insert
 
+from ito.engine.events import Effort
 from ito.settings.models import Settings, SettingsChange, SettingsRead
 from ito.settings.tables import settings
 from ito.store.database import Tx, cursor
 
 
 def read(connection: Connection) -> SettingsRead:
-    row = connection.execute(select(settings.c.lead_name, settings.c.time_zone)).first()
-    found = (
-        Settings() if row is None else Settings(lead_name=row.lead_name, time_zone=row.time_zone)
+    return SettingsRead(settings=current(connection), cursor=cursor(connection))
+
+
+def current(connection: Connection) -> Settings:
+    row = connection.execute(select(settings)).first()
+    if row is None:
+        return Settings()
+    effort = None if row.effort is None else Effort(row.effort)
+    return Settings(
+        lead_name=row.lead_name, time_zone=row.time_zone, model=row.model, effort=effort
     )
-    return SettingsRead(settings=found, cursor=cursor(connection))
 
 
 def save(tx: Tx, new: Settings) -> Settings:
-    values = {"lead_name": new.lead_name, "time_zone": new.time_zone}
+    values = {
+        "lead_name": new.lead_name,
+        "time_zone": new.time_zone,
+        "model": new.model,
+        "effort": new.effort,
+    }
     upsert = insert(settings).values(id=1, **values)
     tx.execute(upsert.on_conflict_do_update(index_elements=[settings.c.id], set_=values))
     tx.change(SettingsChange(**tx.stamp(), value=new))

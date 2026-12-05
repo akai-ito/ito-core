@@ -46,6 +46,28 @@ class StepState(StrEnum):
     FAILED = "failed"
 
 
+class AskState(StrEnum):
+    OPEN = "open"
+    ANSWERED = "answered"
+    CANCELLED = "cancelled"
+
+
+class Ask(Model):
+    """Kumo waiting for your answer.
+
+    Any message you send in its thread while it's open answers it; the options are suggestions.
+    """
+
+    id: str
+    thread: str
+    turn: str
+    question: str
+    options: tuple[str, ...]
+    state: AskState
+    answer: str | None
+    at: Moment
+
+
 class Thread(Model):
     """A conversation: the main chat (id `main`), or a side thread about one subject."""
 
@@ -177,6 +199,15 @@ class TurnChange(Model):
     op: Literal["put"] = "put"
     key: str
     value: Turn
+
+
+class AskChange(Model):
+    id: int
+    at: Moment
+    kind: Literal["ask"] = "ask"
+    op: Literal["put"] = "put"
+    key: str
+    value: Ask
 
 
 class StepChange(Model):

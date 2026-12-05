@@ -1,12 +1,12 @@
 from collections.abc import AsyncIterator, Sequence
 
-from ito.engine.events import EngineEvent, Failed, Input
+from ito.engine.events import EngineEvent, Failed, Input, ModelOption, TurnContext
 
 
 # Why: until an engine is set up, a turn fails with a plain reason instead of pretending to answer.
 class NoEngine:
     async def start(
-        self, turn: str, thread: str, inputs: Sequence[Input]
+        self, turn: str, thread: str, inputs: Sequence[Input], context: TurnContext
     ) -> AsyncIterator[EngineEvent]:
         yield Failed(error="Kumo has no engine on this server yet.")
 
@@ -15,3 +15,6 @@ class NoEngine:
 
     async def interrupt(self, turn: str) -> None:
         return None
+
+    async def models(self) -> Sequence[ModelOption]:
+        return ()
