@@ -36,10 +36,14 @@ class Hold(Model):
 
 
 class Call(Model):
-    """Call one of Kumo's tools, as Codex would, at the address the turn was given."""
+    """Call one of Kumo's tools, as Codex would, at the address the turn was given.
+
+    `door` "cli" is an `ito <group>` command run in Kumo's shell.
+    """
 
     tool: str
     arguments: dict[str, JsonValue]
+    door: str = "tools"
 
 
 type Play = EngineEvent | Delay | Hold | Call
@@ -94,10 +98,15 @@ class ScriptedEngine:
                     case Hold():
                         await self._released[turn].wait()
                         self._released[turn].clear()
-                    case Call(tool=tool, arguments=arguments) if tools is not None:
+                    case Call(tool=tool, arguments=arguments, door=door) if tools is not None:
                         facts: dict[str, JsonValue] = {"tool": tool, "arguments": arguments}
                         yield StepStarted(key=tool, kind=StepKind.TOOL, title=tool, facts=facts)
-                        async with Client(tools) as client:
+                        address = (
+                            tools
+                            if door == "tools"
+                            else tools.replace("/tools/", "/cli/").replace("/work/", "/cli/")
+                        )
+                        async with Client(address) as client:
                             result = await client.call_tool(tool, arguments)
                         self.called.append((tool, str(result.content)))
                     case Call():

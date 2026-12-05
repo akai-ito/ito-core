@@ -61,6 +61,7 @@ class TurnContext(Model):
     tools: str | None
     full_access: bool = False
     compact_limit: int | None = None
+    cli: str | None = None
 
 
 class Input(Model):

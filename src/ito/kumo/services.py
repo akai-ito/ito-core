@@ -1,6 +1,8 @@
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 from ito.background.runs import Background
+from ito.capabilities.capabilities import Capabilities
 from ito.conversation.models import Message, Outcome, StartedBy, Turn
 from ito.conversation.turns import Conversation
 from ito.core.clock import Clock
@@ -15,6 +17,9 @@ from ito.files.files import Files
 from ito.health.issues import Issues
 from ito.kumo.mind import Mind
 from ito.made.made import MadePages
+from ito.mail.accounts import account_for
+from ito.mail.imap import ImapMailbox, Mailbox, Servers
+from ito.mail.mail import Mails
 from ito.memory.memory import Memory
 from ito.memory.thread import Thread
 from ito.memory.vectors import Embedder, FastEmbedder
@@ -41,6 +46,7 @@ class Kumo:
         ids: Ids,
         apns: Apns | None = None,
         embedder: Embedder | None = None,
+        mailbox: Callable[[Servers], Mailbox] = ImapMailbox,
     ) -> None:
         self.config = config
         self.store = db
@@ -76,10 +82,26 @@ class Kumo:
         self.desk.tracks = self.understanding
         self.dreams = Dreams(db, clock, ids, self.background, self.zone)
         self.dreams.finished.append(self._dreamt)
+        self.capabilities = Capabilities(db)
+        self.mails = Mails(
+            db,
+            clock,
+            ids,
+            self.background,
+            self.desk,
+            self.issues,
+            config.home / "workspace",
+            mailbox,
+        )
+        self.mails.sent.append(self._mail_sent)
+        for provider in ("icloud", "gmail"):
+            self.capabilities.connects[provider] = [self._connector(provider)]
+            self.capabilities.disconnects[provider] = [self._disconnector(provider)]
         self.mind.sections += [
             self.memory.in_mind_text,
             self.motions.in_mind,
             self.understanding.in_mind,
+            self.mails.in_mind,
             self.wake_ups.in_mind,
             self._desk_in_mind,
         ]
@@ -89,12 +111,27 @@ class Kumo:
         self.issues.raised.append(self.notifier.issue_raised)
         self.compact_after: set[str] = set()
 
-    def address(self, caller: Caller) -> str:
-        door = "tools" if caller.thread is not None else "work"
+    def address(self, caller: Caller, door: str | None = None) -> str:
+        door = door or ("tools" if caller.thread is not None else "work")
         return f"http://127.0.0.1:{self.config.port}/{door}/{self.callers.token(caller)}/mcp"
 
     async def zone(self) -> str:
         return (await self.store.read(current)).time_zone
+
+    def _connector(self, provider: str) -> Callable[[dict[str, str]], Awaitable[None]]:
+        async def connect(values: dict[str, str]) -> None:
+            await self.mails.add_account(account_for(provider, values))
+
+        return connect
+
+    def _disconnector(self, provider: str) -> Callable[[], Awaitable[None]]:
+        async def disconnect() -> None:
+            await self.mails.remove_account(provider)
+
+        return disconnect
+
+    async def _mail_sent(self, text: str) -> None:
+        await self.notifier.push(Push(kind=PushKind.MAIL_SENT, text=text))
 
     async def _dreamt(self, dream: Dream) -> None:
         text = dream.headline or "Kumo dreamt"
@@ -136,3 +173,4 @@ class Kumo:
         await self.background.close()
         await self.notifier.close()
         await self.memory.close()
+        await self.mails.close()

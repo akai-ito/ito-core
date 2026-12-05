@@ -1,0 +1,14 @@
+{# used by: their change to a draft on the Desk, as the background work's prompt
+   filled with: card (the draft card, with its detail), change (what they asked for) #}
+They asked for a change to a draft on their Desk ({{ card.id }}): “{{ change }}”.
+The draft as it is:
+To: {{ card.detail.to }}
+{% if card.detail.cc %}
+Cc: {{ card.detail.cc }}
+{% endif %}
+Subject: {{ card.detail.subject }}
+
+{{ card.detail.body }}
+
+Write it again with their change, in their voice, with ito mail draft and --replaces {{ card.id }}.
+End with one line saying what changed.

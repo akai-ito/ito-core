@@ -3,7 +3,7 @@ import contextlib
 import json
 import logging
 import time
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from datetime import timedelta
 from pathlib import Path
@@ -12,6 +12,7 @@ from fastapi import Depends, FastAPI
 
 from ito import __version__
 from ito.access import routes as access_routes
+from ito.capabilities import routes as capability_routes
 from ito.conversation import routes as conversation_routes
 from ito.core.clock import Clock, SystemClock
 from ito.core.config import Config
@@ -27,6 +28,7 @@ from ito.http import changes, problems, routes
 from ito.http.deps import known_query
 from ito.kumo.services import Kumo
 from ito.made import routes as made_routes
+from ito.mail.imap import ImapMailbox, Mailbox, Servers
 from ito.memory import routes as memory_routes
 from ito.memory.vectors import Embedder
 from ito.motion import routes as motion_routes
@@ -34,7 +36,7 @@ from ito.push import routes as push_routes
 from ito.push.apns import Apns
 from ito.settings import routes as settings
 from ito.store.database import Store, prune
-from ito.tools.server import build_chat, build_work
+from ito.tools.server import build_chat, build_cli, build_work
 from ito.understanding import routes as understanding_routes
 from ito.wakeups import routes as wake_up_routes
 
@@ -71,12 +73,15 @@ def create_app(
     ids: Ids,
     apns: Apns | None = None,
     embedder: Embedder | None = None,
+    mailbox: Callable[[Servers], Mailbox] = ImapMailbox,
 ) -> FastAPI:
-    kumo = Kumo(config, store, clock, engine, ids, apns, embedder)
+    kumo = Kumo(config, store, clock, engine, ids, apns, embedder, mailbox)
     chat_tools = build_chat(kumo)
     work_tools = build_work(kumo)
     chat_app = chat_tools.streamable_http_app(stateless_http=True, json_response=True)
     work_app = work_tools.streamable_http_app(stateless_http=True, json_response=True)
+    cli_tools = build_cli(kumo)
+    cli_app = cli_tools.streamable_http_app(stateless_http=True, json_response=True)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
@@ -85,6 +90,7 @@ def create_app(
         async with (
             chat_tools.session_manager.run(),
             work_tools.session_manager.run(),
+            cli_tools.session_manager.run(),
             asyncio.TaskGroup() as group,
         ):
             tasks = [
@@ -94,6 +100,8 @@ def create_app(
                 group.create_task(kumo.desk.retire_forever()),
                 group.create_task(kumo.issues.watch()),
                 group.create_task(kumo.dreams.schedule_forever()),
+                group.create_task(kumo.mails.watch_forever()),
+                group.create_task(kumo.mails.send_forever()),
             ]
             try:
                 yield
@@ -132,6 +140,7 @@ def create_app(
     app.state.made = kumo.made
     app.state.understanding = kumo.understanding
     app.state.dreams = kumo.dreams
+    app.state.capabilities = kumo.capabilities
     problems.install(app)
     routers = (
         routes.router,
@@ -149,6 +158,7 @@ def create_app(
         made_routes.router,
         understanding_routes.router,
         dream_routes.router,
+        capability_routes.router,
         changes.router,
     )
     for router in routers:
@@ -158,6 +168,7 @@ def create_app(
     # who called it.
     app.mount("/tools/{token}", chat_app)
     app.mount("/work/{token}", work_app)
+    app.mount("/cli/{token}", cli_app)
     return app
 
 

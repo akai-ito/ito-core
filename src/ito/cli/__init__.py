@@ -4,6 +4,7 @@ import typer
 import uvicorn
 
 from ito import __version__
+from ito.cli import groups
 from ito.core import logs
 from ito.core.clock import SystemClock
 from ito.core.config import Config
@@ -82,6 +83,24 @@ def new_token(name: str = typer.Option("app", help="What the token is for.")) ->
 
     asyncio.run(save())
     typer.echo(secret)
+
+
+def _group(name: str, about: str) -> None:
+    @app.command(
+        name=name,
+        help=about,
+        context_settings={"allow_extra_args": True, "ignore_unknown_options": True},
+        add_help_option=False,
+    )
+    def command(
+        context: typer.Context,
+        operation: str | None = typer.Argument(None, help="Leave out to list the commands."),
+    ) -> None:
+        groups.run(name, operation, list(context.args))
+
+
+for _name, _about in groups.groups.items():
+    _group(_name, _about)
 
 
 def main() -> None:

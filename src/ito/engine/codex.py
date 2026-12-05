@@ -72,6 +72,9 @@ class CodexEngine:
             config["mcp_servers"] = {"ito": {"url": context.tools}}
         if context.compact_limit is not None:
             config["model_auto_compact_token_limit"] = context.compact_limit
+        if context.cli is not None:
+            # Why: `ito mail …` and the other commands find their way back to this conversation.
+            config["shell_environment_policy"] = {"set": {"ITO_CLI": context.cli}}
         params: JsonObject = {
             "baseInstructions": context.instructions,
             "cwd": str(self.workspace),

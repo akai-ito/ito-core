@@ -27,6 +27,7 @@ from support.apple import FakeApple, fake_key
 from support.engine import ScriptedEngine
 from support.fakes import FakeClock, SequentialIds
 from support.golden import Transcript, recording_hooks
+from support.mailbox import FakeMailbox, FakeServer
 from support.words import WordEmbedder
 
 # Why: fictional tokens, so transcripts carry the same Authorization every run. The phone's is the
@@ -47,6 +48,7 @@ class Running(BaseModel):
     conversation: Conversation
     kumo: Kumo
     apple: FakeApple
+    mail: FakeServer
     spec: dict[str, Any]
 
     def tools(self, thread: str) -> str:
@@ -77,7 +79,17 @@ async def running(home: Path, clock: FakeClock) -> AsyncGenerator[Running]:
         store = Store(config.database, clock)
         engine = ScriptedEngine(clock)
         apns = Apns(fake_key(), hosts)
-        app = create_app(config, clock, store, engine, SequentialIds(), apns, WordEmbedder())
+        mail = FakeServer()
+        app = create_app(
+            config,
+            clock,
+            store,
+            engine,
+            SequentialIds(),
+            apns,
+            WordEmbedder(),
+            lambda servers: FakeMailbox(mail, servers),
+        )
         settings = uvicorn.Config(
             app, host="127.0.0.1", port=0, log_config=None, timeout_graceful_shutdown=1
         )
@@ -102,6 +114,7 @@ async def running(home: Path, clock: FakeClock) -> AsyncGenerator[Running]:
                 conversation=conversation,
                 kumo=kumo,
                 apple=apple,
+                mail=mail,
                 spec=app.openapi(),
             )
         finally:

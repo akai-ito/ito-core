@@ -15,6 +15,7 @@ from ito.desk.models import CardAnswer, CardKind, CardOption, NewCard, NewDone, 
 from ito.dream import tools as dream_tools
 from ito.kumo.services import Kumo
 from ito.made import tools as made_tools
+from ito.mail import tools as mail_tools
 from ito.memory import tools as memory_tools
 from ito.motion import tools as motion_tools
 from ito.settings.store import current
@@ -436,6 +437,12 @@ def build_chat(kumo: Kumo) -> MCPServer:
         kumo.compact_after.add(thread)
         return "It's compacted once this turn ends."
 
+    return tools
+
+
+def build_cli(kumo: Kumo) -> MCPServer:
+    tools = MCPServer("ito-cli")
+    mail_tools.register(tools, kumo.mails)
     return tools
 
 

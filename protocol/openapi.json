@@ -3613,6 +3613,207 @@
         }
       }
     },
+    "/v1/capabilities": {
+      "get": {
+        "tags": [
+          "capabilities"
+        ],
+        "summary": "List Capabilities",
+        "description": "List what Ito can be connected to, and how each stands.",
+        "operationId": "list_capabilities_v1_capabilities_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapabilitiesRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/capabilities/{capability}": {
+      "put": {
+        "tags": [
+          "capabilities"
+        ],
+        "summary": "Set Up",
+        "description": "Connect a capability with what its setup asks for; it's checked before it's kept.",
+        "operationId": "set_up_v1_capabilities__capability__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "capability",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Capability"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Setup"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Capability"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something Ito relies on didn't answer.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "capabilities"
+        ],
+        "summary": "Turn Off",
+        "description": "Disconnect a capability and forget what its setup kept.",
+        "operationId": "turn_off_v1_capabilities__capability__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "capability",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Capability"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Capability"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/changes": {
       "get": {
         "tags": [
@@ -4108,6 +4309,134 @@
         ],
         "title": "AttachmentRead"
       },
+      "CapabilitiesRead": {
+        "properties": {
+          "capabilities": {
+            "items": {
+              "$ref": "#/components/schemas/Capability"
+            },
+            "type": "array",
+            "title": "Capabilities"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "capabilities",
+          "cursor"
+        ],
+        "title": "CapabilitiesRead"
+      },
+      "Capability": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "state": {
+            "$ref": "#/components/schemas/CapabilityState"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/SetupField"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "state",
+          "fields",
+          "detail",
+          "since"
+        ],
+        "title": "Capability",
+        "description": "Something Ito can be connected to, such as your iCloud mail, calendar and contacts."
+      },
+      "CapabilityChange": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "capability",
+            "title": "Kind",
+            "default": "capability"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Capability"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key",
+          "value"
+        ],
+        "title": "CapabilityChange"
+      },
+      "CapabilityState": {
+        "type": "string",
+        "enum": [
+          "off",
+          "on",
+          "needs_you"
+        ],
+        "title": "CapabilityState",
+        "description": "Off, working, or needing you (a password that stopped working, say)."
+      },
       "Card": {
         "properties": {
           "id": {
@@ -4494,6 +4823,9 @@
             "$ref": "#/components/schemas/DreamChange"
           },
           {
+            "$ref": "#/components/schemas/CapabilityChange"
+          },
+          {
             "$ref": "#/components/schemas/Reset"
           }
         ],
@@ -4503,6 +4835,7 @@
             "access": "#/components/schemas/AccessChange",
             "ask": "#/components/schemas/AskChange",
             "attachment": "#/components/schemas/AttachmentChange",
+            "capability": "#/components/schemas/CapabilityChange",
             "card": "#/components/schemas/CardChange",
             "desk_line": "#/components/schemas/DeskLineChange",
             "device": "#/components/schemas/DeviceChange",
@@ -7939,6 +8272,64 @@
           "cursor"
         ],
         "title": "SettingsRead"
+      },
+      "Setup": {
+        "properties": {
+          "values": {
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "type": "object",
+            "maxProperties": 10,
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "values"
+        ],
+        "title": "Setup",
+        "description": "What a capability's setup asks for, by field key."
+      },
+      "SetupField": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "secret": {
+            "type": "boolean",
+            "title": "Secret",
+            "default": false
+          },
+          "placeholder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Placeholder"
+          },
+          "optional": {
+            "type": "boolean",
+            "title": "Optional",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "SetupField"
       },
       "Shelf": {
         "type": "string",

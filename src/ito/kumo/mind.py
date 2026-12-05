@@ -47,7 +47,7 @@ class Mind:
         self,
         db: Store,
         clock: Clock,
-        address: Callable[[Caller], str],
+        address: Callable[[Caller, str | None], str],
         checkout: Path,
     ) -> None:
         self._store = db
@@ -94,7 +94,8 @@ class Mind:
             ),
             model=settings.model,
             effort=settings.effort,
-            tools=self._address(caller),
+            tools=self._address(caller, None),
+            cli=self._address(caller, "cli"),
             full_access=read.access.mode is Mode.FULL,
             compact_limit=settings.compaction.limit,
         )

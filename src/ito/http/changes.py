@@ -7,6 +7,7 @@ from pydantic import Field, TypeAdapter
 
 from ito.access.models import AccessChange
 from ito.background.models import PauseChange
+from ito.capabilities.models import CapabilityChange
 from ito.conversation.models import (
     AskChange,
     MessageChange,
@@ -70,6 +71,7 @@ type Change = Annotated[
     | TrackChange
     | QuestionChange
     | DreamChange
+    | CapabilityChange
     | Reset,
     Field(discriminator="kind"),
 ]

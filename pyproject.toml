@@ -108,7 +108,7 @@ ignore = [
 "src/ito/memory/vectors.py" = [
   "PLC0415", # fastembed loads onnxruntime, a second's work, so it's imported when first needed
 ]
-"src/ito/{tools/server,memory/tools,dream/tools,made/tools,motion/tools,understanding/tools}.py" = [
+"src/ito/**/{tools,server}.py" = [
   "C901",    # one function registers a group of tools; each tool is simple
   "PLR0915",
   "FBT001",

@@ -86,6 +86,14 @@ def find_done(
     return _done(row), payload
 
 
+def rewrite_done(tx: Tx, id_: str, text: str, *, keep_undo: bool) -> DoneEntry:
+    values: dict[str, object] = {"text": text[:200]}
+    if not keep_undo:
+        values["undo"] = None
+    tx.execute(update(done).where(done.c.id == id_).values(**values))
+    return _put_done(tx, id_)
+
+
 def mark_undone(tx: Tx, id_: str) -> DoneEntry:
     tx.execute(update(done).where(done.c.id == id_).values(undone_at=tx.now))
     return _put_done(tx, id_)
