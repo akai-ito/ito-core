@@ -64,6 +64,7 @@ class ScriptedEngine:
         self.contexts: list[TurnContext] = []
         self._work: deque[list[Play]] = deque()
         self.worked: list[tuple[str, str]] = []
+        self.working = asyncio.Event()
         self.compacted: list[str] = []
         self.called: list[tuple[str, str]] = []
 
@@ -123,6 +124,7 @@ class ScriptedEngine:
 
     async def work(self, run: str, prompt: str, context: TurnContext) -> AsyncIterator[EngineEvent]:
         self.worked.append((run, prompt))
+        self.working.set()
         self.contexts.append(context)
         script = self._work.popleft() if self._work else reply("Nothing needed.")
         async for event in self._play(run, script, context.tools):

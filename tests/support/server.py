@@ -30,6 +30,7 @@ from support.engine import ScriptedEngine
 from support.fakes import FakeClock, SequentialIds
 from support.golden import Transcript, recording_hooks
 from support.mailbox import FakeMailbox, FakeServer
+from support.oauth import FakeSignIn
 from support.words import WordEmbedder
 
 # Why: fictional tokens, so transcripts carry the same Authorization every run. The phone's is the
@@ -52,6 +53,8 @@ class Running(BaseModel):
     apple: FakeApple
     mail: FakeServer
     calendars: FakeDav
+    microsoft: FakeSignIn
+    github: FakeSignIn
     spec: dict[str, Any]
 
     def tools(self, thread: str) -> str:
@@ -77,9 +80,23 @@ async def on_a_port(app: ASGIApp) -> AsyncGenerator[str]:
 async def running(home: Path, clock: FakeClock) -> AsyncGenerator[Running]:
     apple = FakeApple()
     calendars = FakeDav()
-    async with on_a_port(apple.app) as apple_url, on_a_port(calendars.app) as dav_url:
+    microsoft = FakeSignIn("ms")
+    github = FakeSignIn("gh")
+    async with (
+        on_a_port(apple.app) as apple_url,
+        on_a_port(calendars.app) as dav_url,
+        on_a_port(microsoft.app) as microsoft_url,
+        on_a_port(github.app) as github_url,
+    ):
         hosts = dict.fromkeys(Environment, apple_url)
-        config = Config(home=home, name="studio", port=0)
+        config = Config(
+            home=home,
+            name="studio",
+            port=0,
+            microsoft=microsoft_url,
+            github=github_url,
+            github_api=github_url,
+        )
         store = Store(config.database, clock)
         engine = ScriptedEngine(clock)
         apns = Apns(fake_key(), hosts)
@@ -121,6 +138,8 @@ async def running(home: Path, clock: FakeClock) -> AsyncGenerator[Running]:
                 apple=apple,
                 mail=mail,
                 calendars=calendars,
+                microsoft=microsoft,
+                github=github,
                 spec=app.openapi(),
             )
         finally:

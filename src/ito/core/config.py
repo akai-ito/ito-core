@@ -12,6 +12,10 @@ class Config(BaseSettings):
     host: str = "127.0.0.1"
     port: int = 8787
     name: str = socket.gethostname().split(".")[0]
+    # Why: where Microsoft's and GitHub's sign-ins live; tests point them at stand-ins.
+    microsoft: str = "https://login.microsoftonline.com/consumers/oauth2/v2.0"
+    github: str = "https://github.com"
+    github_api: str = "https://api.github.com"
 
     @property
     def database(self) -> Path:

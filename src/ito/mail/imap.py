@@ -1,14 +1,19 @@
 import asyncio
+import base64
+import contextlib
 import imaplib
+import json
 import re
 import ssl
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from email.message import EmailMessage
 from email.utils import getaddresses
-from typing import Protocol, cast
+from typing import Annotated, Literal, Protocol, cast
 
 import aiosmtplib
+from aiosmtplib import SMTPStatus
+from pydantic import Field
 
 from ito.core.models import Model
 
@@ -43,6 +48,19 @@ class Servers(Model):
     smtp_port: int = 587
     username: str
     password: str
+    auth: Literal["password", "xoauth2"] = "password"
+    token: Annotated[str | None, Field(description="An OAuth token, kept as JSON.")] = None
+
+    def access(self) -> str:
+        if self.token is None:
+            return ""
+        found: object = json.loads(self.token)
+        if not isinstance(found, dict):
+            return ""
+        return str(cast("dict[str, object]", found).get("access", ""))
+
+    def xoauth2(self) -> str:
+        return f"user={self.username}\x01auth=Bearer {self.access()}\x01\x01"
 
 
 class Mailbox(Protocol):
@@ -104,7 +122,11 @@ class ImapMailbox:
                 ssl_context=ssl.create_default_context(),
                 timeout=deadline,
             )
-            imap.login(self._servers.username, self._servers.password)
+            if self._servers.auth == "xoauth2":
+                proof = self._servers.xoauth2().encode()
+                imap.authenticate("XOAUTH2", lambda _: proof)
+            else:
+                imap.login(self._servers.username, self._servers.password)
         except imaplib.IMAP4.error as refused:
             raise MailboxError(
                 f"The mail server refused the sign-in: {refused}", auth=True
@@ -250,20 +272,39 @@ class ImapMailbox:
             a for _, a in getaddresses(message.get_all("To", []) + message.get_all("Cc", []))
         ]
         try:
-            await aiosmtplib.send(
-                message,
-                hostname=self._servers.smtp_host,
-                port=self._servers.smtp_port,
-                username=self._servers.username,
-                password=self._servers.password,
-                start_tls=True,
-                timeout=deadline,
-                recipients=recipients,
-            )
+            if self._servers.auth == "xoauth2":
+                await self._send_signed(message, recipients)
+            else:
+                await aiosmtplib.send(
+                    message,
+                    hostname=self._servers.smtp_host,
+                    port=self._servers.smtp_port,
+                    username=self._servers.username,
+                    password=self._servers.password,
+                    start_tls=True,
+                    timeout=deadline,
+                    recipients=recipients,
+                )
         except aiosmtplib.SMTPAuthenticationError as refused:
             raise MailboxError(f"The mail server refused to send: {refused}", auth=True) from None
         except (aiosmtplib.SMTPException, OSError) as failed:
             raise MailboxError(f"The mail didn't go: {failed}") from None
+
+    async def _send_signed(self, message: EmailMessage, recipients: list[str]) -> None:
+        smtp = aiosmtplib.SMTP(
+            hostname=self._servers.smtp_host, port=self._servers.smtp_port, timeout=deadline
+        )
+        await smtp.connect(start_tls=True)
+        try:
+            proof = base64.b64encode(self._servers.xoauth2().encode()).decode()
+            answer = await smtp.execute_command(b"AUTH", b"XOAUTH2", proof.encode())
+            if answer.code != SMTPStatus.auth_successful:
+                refused = f"Microsoft refused to send: {answer.message}"
+                raise MailboxError(refused, auth=True)
+            await smtp.send_message(message, recipients=recipients)
+        finally:
+            with contextlib.suppress(aiosmtplib.SMTPException):
+                await smtp.quit()
 
     async def close(self) -> None:
         imap = self._imap

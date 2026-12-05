@@ -1,19 +1,23 @@
+import asyncio
 import json
 from collections.abc import Awaitable, Callable
 
 from sqlalchemy import Connection, select
 from sqlalchemy.dialects.sqlite import insert
 
+from ito.capabilities.device import DeviceCode, DeviceFlow, DeviceFlowError, start, wait
 from ito.capabilities.models import (
     CapabilitiesRead,
     Capability,
     CapabilityChange,
     CapabilityState,
     SetupField,
+    SignIn,
 )
 from ito.capabilities.tables import capabilities
+from ito.core.clock import Clock
 from ito.core.models import Model
-from ito.core.problems import InvalidError, ItoError, NotFoundError
+from ito.core.problems import InvalidError, ItoError, NotFoundError, UpstreamError
 from ito.store.database import Store, Tx, cursor
 
 
@@ -22,6 +26,7 @@ class Kind(Model):
     title: str
     summary: str
     fields: tuple[SetupField, ...]
+    signs_in: bool = False
 
 
 type Connect = Callable[[dict[str, str]], Awaitable[None]]
@@ -48,6 +53,16 @@ kinds = (
         fields=(),
     ),
     Kind(
+        id="outlook",
+        title="Outlook",
+        summary="Your Outlook.com mail, with a Microsoft sign-in.",
+        fields=(
+            SetupField(key="address", label="Outlook address", placeholder="you@outlook.com"),
+            _name,
+        ),
+        signs_in=True,
+    ),
+    Kind(
         id="gmail",
         title="Gmail",
         summary="Your Gmail, with an app password.",
@@ -69,6 +84,7 @@ def _capability(kind: Kind, row: object) -> Capability:
         title=kind.title,
         summary=kind.summary,
         state=state,
+        signs_in=kind.signs_in,
         fields=kind.fields,
         detail=getattr(row, "detail", None),
         since=getattr(row, "since", None),
@@ -96,8 +112,11 @@ def values_of(connection: Connection, id_: str) -> dict[str, str] | None:
 
 
 class Capabilities:
-    def __init__(self, db: Store) -> None:
+    def __init__(self, db: Store, clock: Clock, flows: dict[str, DeviceFlow]) -> None:
         self._store = db
+        self._clock = clock
+        self._flows = flows
+        self._signing: dict[str, asyncio.Task[None]] = {}
         self.connects: dict[str, list[Connect]] = {}
         self.disconnects: dict[str, list[Disconnect]] = {}
         self.resumes: dict[str, list[Connect]] = {}
@@ -112,18 +131,66 @@ class Capabilities:
     async def read(self) -> CapabilitiesRead:
         return await self._store.read(_read)
 
-    async def set_up(self, id_: str, values: dict[str, str]) -> Capability:
-        kind = self._kind(id_)
+    def _checked(self, kind: Kind, values: dict[str, str]) -> dict[str, str]:
         missing = [
             f.label for f in kind.fields if not f.optional and not values.get(f.key, "").strip()
         ]
         if missing:
             message = f"Fill in {', '.join(missing)}."
             raise InvalidError(message)
-        cleaned = {k: v.strip() for k, v in values.items() if k in {f.key for f in kind.fields}}
+        return {k: v.strip() for k, v in values.items() if k in {f.key for f in kind.fields}}
+
+    async def set_up(self, id_: str, values: dict[str, str]) -> Capability:
+        kind = self._kind(id_)
+        if kind.signs_in:
+            message = f"{kind.title} connects with a sign-in: use connect."
+            raise InvalidError(message)
+        cleaned = self._checked(kind, values)
         for connect in self.connects.get(id_, []):
             await connect(cleaned)
         return await self._store.write(_save, kind, CapabilityState.ON, cleaned, None)
+
+    async def sign_in(self, id_: str, values: dict[str, str]) -> SignIn:
+        kind = self._kind(id_)
+        flow = self._flows.get(id_)
+        if not kind.signs_in or flow is None:
+            message = f"{kind.title} connects with its setup, not a sign-in."
+            raise InvalidError(message)
+        cleaned = self._checked(kind, values)
+        try:
+            device = await start(flow, self._clock.now())
+        except DeviceFlowError as failed:
+            raise UpstreamError(failed.reason) from None
+        await self._store.write(_save, kind, CapabilityState.CONNECTING, cleaned, None)
+        if (running := self._signing.pop(id_, None)) is not None:
+            running.cancel()
+        task = asyncio.create_task(self._finish(kind, flow, device, cleaned))
+        self._signing[id_] = task
+        return SignIn(code=device.code, url=device.url, expires_at=device.expires_at)
+
+    async def _finish(
+        self, kind: Kind, flow: DeviceFlow, device: DeviceCode, values: dict[str, str]
+    ) -> None:
+        try:
+            token = await wait(flow, device, self._clock)
+            signed = values | {"token": token.stored()}
+            for connect in self.connects.get(kind.id, []):
+                await connect(signed)
+        except (DeviceFlowError, ItoError) as failed:
+            reason = failed.reason if isinstance(failed, DeviceFlowError) else failed.title
+            await self._store.write(_save, kind, CapabilityState.NEEDS_YOU, values, reason)
+            return
+        finally:
+            self._signing.pop(kind.id, None)
+        await self._store.write(_save, kind, CapabilityState.ON, signed, None)
+
+    async def keep_token(self, id_: str, token: str) -> None:
+        kind = self._kind(id_)
+        values = await self._store.read(values_of, id_)
+        if values is not None:
+            await self._store.write(
+                _save, kind, CapabilityState.ON, values | {"token": token}, None
+            )
 
     async def resume(self) -> None:
         for kind in kinds:

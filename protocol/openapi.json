@@ -3851,6 +3851,104 @@
         }
       }
     },
+    "/v1/capabilities/{capability}/connect": {
+      "post": {
+        "tags": [
+          "capabilities"
+        ],
+        "summary": "Connect",
+        "description": "Start a capability's sign-in: show the code and address; it turns on once approved.",
+        "operationId": "connect_v1_capabilities__capability__connect_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "capability",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Capability"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Setup"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignIn"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something Ito relies on didn't answer.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/calendar/events": {
       "get": {
         "tags": [
@@ -6772,6 +6870,10 @@
           "state": {
             "$ref": "#/components/schemas/CapabilityState"
           },
+          "signs_in": {
+            "type": "boolean",
+            "title": "Signs In"
+          },
           "fields": {
             "items": {
               "$ref": "#/components/schemas/SetupField"
@@ -6807,12 +6909,13 @@
           "title",
           "summary",
           "state",
+          "signs_in",
           "fields",
           "detail",
           "since"
         ],
         "title": "Capability",
-        "description": "Something Ito can be connected to, such as your iCloud mail, calendar and contacts."
+        "description": "Something Ito can be connected to, such as your iCloud mail, calendar and contacts.\n\nOne with `signs_in` connects through its provider's sign-in: POST its connect, show the code,\nand it turns on once approved."
       },
       "CapabilityChange": {
         "properties": {
@@ -6856,6 +6959,7 @@
         "type": "string",
         "enum": [
           "off",
+          "connecting",
           "on",
           "needs_you"
         ],
@@ -12185,6 +12289,29 @@
         ],
         "title": "ShownFile",
         "description": "A file Kumo showed you in the chat, such as a PDF it made, with every version shown."
+      },
+      "SignIn": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "expires_at": {
+            "$ref": "#/components/schemas/Moment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "url",
+          "expires_at"
+        ],
+        "title": "SignIn",
+        "description": "A code to enter at the provider's address, on any device, before it runs out."
       },
       "Skipped": {
         "properties": {

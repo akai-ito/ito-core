@@ -14,6 +14,7 @@ import httpx
 from pydantic import JsonValue
 
 from ito.background.runs import Background, PausedError
+from ito.capabilities.device import DeviceFlowError, Token, fresh, renew
 from ito.conversation.models import StartedBy
 from ito.core import prompts, times
 from ito.core.clock import Clock
@@ -25,6 +26,7 @@ from ito.desk.desk import Desk
 from ito.desk.models import Card, CardAnswer, CardKind, CardOption, NewCard, NewDone
 from ito.health.issues import Issues, Trouble
 from ito.mail import store
+from ito.mail.accounts import outlook_flow
 from ito.mail.imap import Folder, Mailbox, MailboxError, Servers
 from ito.mail.message import Address, Mail, addresses, as_email, file_bytes, parse
 from ito.mail.store import Account
@@ -77,6 +79,8 @@ class Mails:
         self._folders: dict[str, list[Folder]] = {}
         self._sending = asyncio.Event()
         self.sent: list[Callable[[str], Awaitable[None]]] = []
+        self.token_kept: Callable[[str, str], Awaitable[None]] | None = None
+        self.outlook = outlook_flow("https://login.microsoftonline.com/consumers/oauth2/v2.0")
         desk.undoers["mail.send"] = self._undo_send
         desk.undoers["mail.move"] = self._undo_move
         desk.handlers[CardKind.DRAFT] = self._draft_answered
@@ -122,14 +126,31 @@ class Mails:
             raise NotFoundError(message)
         return match
 
-    def _box(self, account: Account) -> Mailbox:
+    async def _ready(self, account: Account) -> Mailbox:
+        if account.servers.auth == "xoauth2" and account.servers.token is not None:
+            token = Token.read(account.servers.token)
+            if not fresh(token, self._clock.now()):
+                # Why: Microsoft's sign-in lasts an hour and its renewal token is used once, so
+                # the new pair is kept at once, before the mailbox signs in with it.
+                try:
+                    renewed = await renew(self.outlook, token, self._clock.now())
+                except DeviceFlowError as failed:
+                    raise MailboxError(failed.reason, auth=failed.refused) from None
+                servers = account.servers.model_copy(update={"token": renewed.stored()})
+                account = account.model_copy(update={"servers": servers})
+                await self._store.write(store.save_account, account)
+                if self.token_kept is not None:
+                    await self.token_kept(account.id, renewed.stored())
+                old = self._boxes.pop(account.id, None)
+                if old is not None:
+                    await old.close()
         if account.id not in self._boxes:
             self._boxes[account.id] = self._connect(account.servers)
         return self._boxes[account.id]
 
     async def _call[T](self, account: Account, work: Callable[[Mailbox], Awaitable[T]]) -> T:
         try:
-            result = await work(self._box(account))
+            result = await work(await self._ready(account))
         except MailboxError as failed:
             await self._issues.report(
                 f"mail:{account.id}",
@@ -137,7 +158,11 @@ class Mails:
                     area="mail",
                     title=f"{names.get(account.id, account.id)} mail isn't working",
                     detail=f"Kumo can't read or file your mail: {failed.reason}",
-                    fix="Check the email address and the app password in Settings."
+                    fix=(
+                        "Sign in to Outlook again in Settings."
+                        if account.provider == "outlook"
+                        else "Check the email address and the app password in Settings."
+                    )
                     if failed.auth
                     else "Kumo keeps trying. If it goes on, check the server's connection.",
                 ),
@@ -171,12 +196,15 @@ class Mails:
 
     async def watch_forever(self) -> None:
         while True:
+            # Why: the next look is a minute after this one began, not after it ended, so a long
+            # look (a big batch of new mail) doesn't push every later one back.
+            began = self._clock.now()
             for account in await self.accounts():
                 try:
                     await self._look(account)
                 except ItoError as failed:
                     log.info("Mail couldn't be looked at: %s", failed.title)
-            await self._clock.sleep_until(self._clock.now() + poll_every)
+            await self._clock.sleep_until(began + poll_every)
 
     async def _look(self, account: Account) -> None:
         inbox = await self._folder(account, "inbox")

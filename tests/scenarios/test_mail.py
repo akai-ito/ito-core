@@ -1,5 +1,6 @@
 """Mail: Kumo reads new mail as it comes, files it, drafts replies, and sends when you let it."""
 
+import asyncio
 from datetime import timedelta
 from email.message import EmailMessage
 
@@ -128,3 +129,35 @@ async def test_auto_send_is_off_until_you_turn_it_on(scenario: Scenario) -> None
             lambda change: change["kind"] == "done" and change["value"]["text"].startswith("Sent")
         )
     assert server.mail.sent[-1]["To"] == "bookings@halcyon.example"
+
+
+async def test_you_sign_in_to_outlook(scenario: Scenario) -> None:
+    """You sign in to Outlook.
+
+    Outlook connects with a Microsoft sign-in: the phone shows a code, you approve it, and Outlook
+    turns on. New mail arrives and Kumo reads it. An hour on, the sign-in is renewed by itself
+    before the next look, and the new pair is kept.
+    """
+    server = scenario.server
+    server.engine.next_work(*reply("Nothing needed."))
+    async with scenario.follow(after=0) as changes, scenario.client() as phone:
+        values = {"address": "mira@outlook.example", "name": "Mira"}
+        code = (
+            await phone.post("/v1/capabilities/outlook/connect", json={"values": values})
+        ).json()
+        assert code["code"] == "WDJB-MJHT"
+        server.microsoft.approved = True
+        server.clock.advance(timedelta(seconds=2))
+        await changes.until(
+            lambda change: change["kind"] == "capability" and change["value"]["state"] == "on"
+        )
+        server.mail.deliver(a_mail("Clara Voss <clara@northwind.example>", "Lunch", "Thursday?"))
+        server.clock.advance(timedelta(minutes=1))
+        async with asyncio.timeout(5):
+            await server.engine.working.wait()
+        server.clock.advance(timedelta(hours=2))
+        await changes.until(
+            lambda change: change["kind"] == "capability" and change["value"]["state"] == "on"
+        )
+    assert server.microsoft.issued == 2
+    assert "Lunch" in server.engine.worked[-1][1]

@@ -29,7 +29,8 @@ class FakeServer:
 class FakeMailbox:
     def __init__(self, server: FakeServer, servers: Servers) -> None:
         self._server = server
-        if servers.password != server.password:
+        signed = servers.auth == "xoauth2" and servers.access().startswith("ms-access")
+        if not signed and servers.password != server.password:
             message = "The mail server refused the sign-in: AUTHENTICATIONFAILED"
             raise MailboxError(message, auth=True)
 

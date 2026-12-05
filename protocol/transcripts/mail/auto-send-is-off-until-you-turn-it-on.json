@@ -49,6 +49,7 @@
           "title": "iCloud",
           "summary": "Your iCloud mail, calendar and contacts, with an app-specific password.",
           "state": "on",
+          "signs_in": false,
           "fields": [
             {
               "key": "apple_id",
@@ -185,6 +186,7 @@
           "title": "iCloud",
           "summary": "Your iCloud mail, calendar and contacts, with an app-specific password.",
           "state": "on",
+          "signs_in": false,
           "fields": [
             {
               "key": "apple_id",

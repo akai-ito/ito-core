@@ -1,0 +1,159 @@
+{
+  "scenario": {
+    "title": "You sign in to Outlook",
+    "summary": "Outlook connects with a Microsoft sign-in: the phone shows a code, you approve it, and Outlook turns on. New mail arrives and Kumo reads it. An hour on, the sign-in is renewed by itself before the next look, and the new pair is kept."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/changes?after=0"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/event-stream; charset=utf-8"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/capabilities/outlook/connect",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "values": {
+            "address": "mira@outlook.example",
+            "name": "Mira"
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "code": "WDJB-MJHT",
+          "url": "https://sign-in.example/device",
+          "expires_at": "2026-12-04T09:15:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 2000,
+      "event": {
+        "id": 1,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "capability",
+        "op": "put",
+        "key": "outlook",
+        "value": {
+          "id": "outlook",
+          "title": "Outlook",
+          "summary": "Your Outlook.com mail, with a Microsoft sign-in.",
+          "state": "connecting",
+          "signs_in": true,
+          "fields": [
+            {
+              "key": "address",
+              "label": "Outlook address",
+              "secret": false,
+              "placeholder": "you@outlook.com",
+              "optional": false
+            },
+            {
+              "key": "name",
+              "label": "Your name on mail",
+              "secret": false,
+              "placeholder": "Mira Kestrel",
+              "optional": true
+            }
+          ],
+          "detail": null,
+          "since": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 2000,
+      "event": {
+        "id": 2,
+        "at": "2026-12-04T09:00:02.000Z",
+        "kind": "capability",
+        "op": "put",
+        "key": "outlook",
+        "value": {
+          "id": "outlook",
+          "title": "Outlook",
+          "summary": "Your Outlook.com mail, with a Microsoft sign-in.",
+          "state": "on",
+          "signs_in": true,
+          "fields": [
+            {
+              "key": "address",
+              "label": "Outlook address",
+              "secret": false,
+              "placeholder": "you@outlook.com",
+              "optional": false
+            },
+            {
+              "key": "name",
+              "label": "Your name on mail",
+              "secret": false,
+              "placeholder": "Mira Kestrel",
+              "optional": true
+            }
+          ],
+          "detail": null,
+          "since": "2026-12-04T09:00:02.000Z"
+        }
+      }
+    },
+    {
+      "at": 7262000,
+      "event": {
+        "id": 3,
+        "at": "2026-12-04T11:01:02.000Z",
+        "kind": "capability",
+        "op": "put",
+        "key": "outlook",
+        "value": {
+          "id": "outlook",
+          "title": "Outlook",
+          "summary": "Your Outlook.com mail, with a Microsoft sign-in.",
+          "state": "on",
+          "signs_in": true,
+          "fields": [
+            {
+              "key": "address",
+              "label": "Outlook address",
+              "secret": false,
+              "placeholder": "you@outlook.com",
+              "optional": false
+            },
+            {
+              "key": "name",
+              "label": "Your name on mail",
+              "secret": false,
+              "placeholder": "Mira Kestrel",
+              "optional": true
+            }
+          ],
+          "detail": null,
+          "since": "2026-12-04T11:01:02.000Z"
+        }
+      }
+    }
+  ]
+}

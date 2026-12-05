@@ -3,7 +3,7 @@ from typing import cast
 from fastapi import APIRouter, Request
 
 from ito.capabilities.capabilities import Capabilities
-from ito.capabilities.models import CapabilitiesRead, Capability, Setup
+from ito.capabilities.models import CapabilitiesRead, Capability, Setup, SignIn
 from ito.http.auth import Authorized
 from ito.http.problems import problems
 
@@ -24,6 +24,12 @@ async def list_capabilities(request: Request) -> CapabilitiesRead:
 async def set_up(capability: str, setup: Setup, request: Request) -> Capability:
     """Connect a capability with what its setup asks for; it's checked before it's kept."""
     return await _capabilities(request).set_up(capability, setup.values)
+
+
+@router.post("/{capability}/connect", responses=problems(400, 401, 404, 422, 502))
+async def connect(capability: str, setup: Setup, request: Request) -> SignIn:
+    """Start a capability's sign-in: show the code and address; it turns on once approved."""
+    return await _capabilities(request).sign_in(capability, setup.values)
 
 
 @router.delete("/{capability}", responses=problems(401, 404))

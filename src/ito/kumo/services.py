@@ -24,7 +24,7 @@ from ito.files.files import Files
 from ito.health.issues import Issues
 from ito.kumo.mind import Mind
 from ito.made.made import MadePages
-from ito.mail.accounts import account_for
+from ito.mail.accounts import account_for, outlook_flow
 from ito.mail.imap import ImapMailbox, Mailbox, Servers
 from ito.mail.mail import Mails
 from ito.memory.backup import Backups
@@ -96,7 +96,7 @@ class Kumo:
         self.desk.tracks = self.understanding
         self.dreams = Dreams(db, clock, ids, self.background, self.zone)
         self.dreams.finished.append(self._dreamt)
-        self.capabilities = Capabilities(db)
+        self.capabilities = Capabilities(db, clock, {"outlook": outlook_flow(config.microsoft)})
         self.mails = Mails(
             db,
             clock,
@@ -129,7 +129,9 @@ class Kumo:
             self.calendars.disconnect,
             self.contacts.disconnect,
         ]
-        for provider in ("icloud", "gmail"):
+        self.mails.token_kept = self.capabilities.keep_token
+        self.mails.outlook = outlook_flow(config.microsoft)
+        for provider in ("icloud", "gmail", "outlook"):
             self.capabilities.connects.setdefault(provider, []).append(self._connector(provider))
             self.capabilities.disconnects.setdefault(provider, []).append(
                 self._disconnector(provider)
