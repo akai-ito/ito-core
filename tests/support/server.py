@@ -12,6 +12,7 @@ import httpx
 import uvicorn
 from httpx_sse import aconnect_sse
 from pydantic import BaseModel, ConfigDict
+from starlette.types import ASGIApp
 
 from ito.conversation.turns import Conversation
 from ito.core.config import Config
@@ -42,6 +43,20 @@ class Running(BaseModel):
 
     def tools(self, thread: str) -> str:
         return f"{self.url}/tools/{self.conversation.tool_token(thread)}/mcp"
+
+
+@asynccontextmanager
+async def on_a_port(app: ASGIApp) -> AsyncGenerator[str]:
+    """Serve an app on a free local port and give its address."""
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=0, log_config=None))
+    serving = asyncio.create_task(server.serve())
+    while not server.started:
+        await asyncio.sleep(0.005)
+    try:
+        yield f"http://127.0.0.1:{server.servers[0].sockets[0].getsockname()[1]}"
+    finally:
+        server.should_exit = True
+        await serving
 
 
 @asynccontextmanager
