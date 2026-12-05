@@ -30,7 +30,10 @@ from ito.conversation.models import (
     main,
 )
 from ito.conversation.tables import asks, messages, steps, threads, turns
+from ito.core.problems import NotFoundError
 from ito.engine.events import Input, MessageKind, StepKind, StepStarted, StepUpdated
+from ito.files import store as files_store
+from ito.files.models import Attachment, AttachmentKind
 from ito.store.database import Tx, cursor
 
 page = 50
@@ -150,8 +153,17 @@ def branch(tx: Tx, id_: str, title: str, moved: Sequence[str]) -> Thread:
 
 def _put_message(tx: Tx, id_: str) -> Message:
     message = _message(tx.execute(select(messages).where(messages.c.id == id_)).one())
+    message = _attached(tx.connection, [message])[0]
     tx.change(MessagePut(**tx.stamp(), key=message.id, value=message))
     return message
+
+
+def _attached(connection: Connection, found: list[Message]) -> list[Message]:
+    by_message = files_store.of_messages(connection, [m.id for m in found])
+    return [
+        m.model_copy(update={"attachments": tuple(by_message[m.id])}) if m.id in by_message else m
+        for m in found
+    ]
 
 
 def _put_turn(tx: Tx, id_: str) -> Turn:
@@ -206,6 +218,9 @@ def receive(tx: Tx, new: NewMessage, start: str | None) -> tuple[Message, bool] 
         return _message(known), False
     if tx.execute(select(threads.c.id).where(threads.c.id == new.thread)).first() is None:
         return None
+    if missing := files_store.missing(tx.connection, new.attachments):
+        message = f"There's no attachment {', '.join(missing)}: send it first."
+        raise NotFoundError(message)
     position = _position(tx, new.thread)
     if start is not None:
         _insert_turn(tx, start, new.thread, [new.id], StartedBy.YOU)
@@ -220,6 +235,7 @@ def receive(tx: Tx, new: NewMessage, start: str | None) -> tuple[Message, bool] 
             position=position,
         )
     )
+    files_store.link(tx, new.id, new.attachments)
     message = _put_message(tx, new.id)
     if start is not None:
         _put_turn(tx, start)
@@ -304,6 +320,24 @@ def start_text(tx: Tx, id_: str, turn: str, thread: str, kind: MessageKind) -> M
             position=_position(tx, thread),
         )
     )
+    return _put_message(tx, id_)
+
+
+def say(tx: Tx, id_: str, turn: str, thread: str, text: str, attachments: Sequence[str]) -> Message:
+    tx.execute(
+        insert(messages).values(
+            id=id_,
+            thread=thread,
+            turn=turn,
+            role=Role.KUMO,
+            kind=MessageKind.REPLY,
+            text=text,
+            at=tx.now,
+            position=_position(tx, thread),
+            outcome=Outcome.COMPLETED,
+        )
+    )
+    files_store.link(tx, id_, attachments)
     return _put_message(tx, id_)
 
 
@@ -429,7 +463,33 @@ def today_lines(connection: Connection, since: datetime, limit: int = 40) -> lis
 def read_inputs(connection: Connection, ids: Sequence[str]) -> list[Input]:
     rows = connection.execute(select(messages.c.id, messages.c.text).where(messages.c.id.in_(ids)))
     texts = {row.id: row.text for row in rows}
-    return [Input(message=id_, text=texts[id_]) for id_ in ids if id_ in texts]
+    attached = files_store.of_messages(connection, list(texts))
+    inputs: list[Input] = []
+    for id_ in ids:
+        if id_ not in texts:
+            continue
+        given = attached.get(id_, [])
+        paths = dict(files_store.paths_of_ids(connection, [a.id for a in given]))
+        notes = [
+            _attachment_note(a, paths.get(a.id, ""))
+            for a in given
+            if a.kind is not AttachmentKind.IMAGE
+        ]
+        images = tuple(
+            paths[a.id] for a in given if a.kind is AttachmentKind.IMAGE and a.id in paths
+        )
+        text = "\n\n".join(part for part in [texts[id_], *notes] if part)
+        inputs.append(Input(message=id_, text=text or "(a photo)", images=images))
+    return inputs
+
+
+def _attachment_note(attachment: Attachment, path: str) -> str:
+    if attachment.kind is AttachmentKind.RECORDING:
+        return (
+            f"(They sent a voice recording, {attachment.name}. It's kept but can't be heard or "
+            "transcribed: voice is off until it's rebuilt. Say so if it matters.)"
+        )
+    return f"(They attached {attachment.name}: it's in your workspace at {path}.)"
 
 
 def open_sides(connection: Connection) -> list[Thread]:
@@ -457,7 +517,7 @@ def read_messages(
     if before is not None:
         query = query.where(messages.c.position < before)
     rows = list(connection.execute(query.order_by(messages.c.position.desc()).limit(limit + 1)))
-    found = [_message(row) for row in reversed(rows[:limit])]
+    found = _attached(connection, [_message(row) for row in reversed(rows[:limit])])
     lowest = found[0].position if found else 0
     in_page = (steps.c.thread == thread) & (steps.c.position >= lowest)
     if before is not None:

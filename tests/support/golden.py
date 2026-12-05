@@ -176,7 +176,7 @@ class Transcript:
         where = ("paths", template, method.lower(), "requestBody")
         holder = cast("Json | None", operation.get("requestBody"))
         at = None if holder is None else self._spec.body_schema(where, holder, "requestBodies")
-        if at is not None and body is not None:
+        if at is not None and body is not None and not isinstance(body, Bytes):
             self._spec.validate(at, body, f"{method} {path} request")
         self._asked = (template, method.lower(), operation)
         request = Request(method=method, path=path, headers=headers or None, body=body)
@@ -197,7 +197,7 @@ class Transcript:
             raise OffSpecError(message)
         where = ("paths", template, method, "responses", str(status))
         at = self._spec.body_schema(where, holder, "responses")
-        if at is not None and body is not None:
+        if at is not None and body is not None and not isinstance(body, Bytes):
             self._spec.validate(at, body, what)
         response = Response(status=status, headers=headers or None, body=body)
         self._steps.append(Step(at=self._at(), server=response))
@@ -273,14 +273,23 @@ def kept(headers: httpx.Headers, usual: Mapping[str, str]) -> dict[str, str]:
     }
 
 
+class Bytes(BaseModel):
+    """A body that isn't JSON, recorded by its type and size."""
+
+    model_config = ConfigDict(frozen=True)
+
+    media: str
+    size: int
+
+
 def json_body(content: bytes, content_type: str) -> object:
     if not content:
         return None
     media = content_type.split(";", 1)[0].strip()
     if media == "application/json" or media.endswith("+json"):
         return json.loads(content)
-    message = f"a body of {content_type or 'no type'} can't be recorded yet"
-    raise OffSpecError(message)
+    # Why: bytes such as a photo are recorded by size, so a transcript stays readable.
+    return Bytes(media=media, size=len(content))
 
 
 def recording_hooks(

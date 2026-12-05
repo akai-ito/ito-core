@@ -50,7 +50,8 @@
           "text": "Check my mail",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -71,7 +72,8 @@
           "text": "Check my mail",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -116,7 +118,8 @@
           "text": "",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 2,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -150,7 +153,8 @@
           "text": "Also Halcyon's",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 3,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -171,7 +175,8 @@
           "text": "Also Halcyon's",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 3,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -192,7 +197,8 @@
           "text": "Also Halcyon's",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 3,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -250,7 +256,8 @@
           "text": "Reading your mail",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 2,
-          "outcome": "completed"
+          "outcome": "completed",
+          "attachments": []
         }
       }
     },

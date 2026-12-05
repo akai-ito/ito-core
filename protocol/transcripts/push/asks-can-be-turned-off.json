@@ -173,7 +173,8 @@
           "text": "Plan Saturday",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -238,7 +239,8 @@
           "text": "Plan Saturday",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -318,7 +320,8 @@
           "text": "Morning",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 2,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -363,7 +366,8 @@
           "text": "Morning",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 2,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -384,7 +388,8 @@
           "text": "Morning",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 2,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -452,7 +457,8 @@
           "text": "",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 3,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -485,7 +491,8 @@
           "text": "Ok.",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 3,
-          "outcome": "completed"
+          "outcome": "completed",
+          "attachments": []
         }
       }
     },

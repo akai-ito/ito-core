@@ -66,6 +66,7 @@ class TurnContext(Model):
 class Input(Model):
     message: str
     text: str
+    images: tuple[str, ...] = ()
 
 
 class TextStarted(Model):

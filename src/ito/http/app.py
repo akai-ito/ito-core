@@ -20,10 +20,13 @@ from ito.desk import routes as desk_routes
 from ito.engine import routes as engine_routes
 from ito.engine.engine import Engine
 from ito.engine.none import NoEngine
+from ito.files import routes as files_routes
 from ito.health import routes as health_routes
 from ito.http import changes, problems, routes
 from ito.http.deps import known_query
 from ito.kumo.services import Kumo
+from ito.memory import routes as memory_routes
+from ito.memory.vectors import Embedder
 from ito.push import routes as push_routes
 from ito.push.apns import Apns
 from ito.settings import routes as settings
@@ -63,8 +66,9 @@ def create_app(
     engine: Engine,
     ids: Ids,
     apns: Apns | None = None,
+    embedder: Embedder | None = None,
 ) -> FastAPI:
-    kumo = Kumo(config, store, clock, engine, ids, apns)
+    kumo = Kumo(config, store, clock, engine, ids, apns, embedder)
     chat_tools = build_chat(kumo)
     work_tools = build_work(kumo)
     chat_app = chat_tools.streamable_http_app(stateless_http=True, json_response=True)
@@ -117,6 +121,8 @@ def create_app(
     app.state.engine = engine
     app.state.desk = kumo.desk
     app.state.wake_ups = kumo.wake_ups
+    app.state.memory = kumo.memory
+    app.state.files = kumo.files
     problems.install(app)
     routers = (
         routes.router,
@@ -128,6 +134,8 @@ def create_app(
         access_routes.router,
         push_routes.router,
         health_routes.router,
+        memory_routes.router,
+        files_routes.router,
         changes.router,
     )
     for router in routers:

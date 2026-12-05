@@ -1,0 +1,181 @@
+{
+  "scenario": {
+    "title": "A long recording arrives in pieces",
+    "summary": "The app starts an upload, sends it in two pieces, and finishes it with its checksum. It's kept as a recording; voice is off, so Kumo is told it can't hear it."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/uploads",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "rec-1",
+          "name": "walk.m4a",
+          "media_type": "audio/mp4",
+          "size": 8192
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "rec-1",
+          "name": "walk.m4a",
+          "media_type": "audio/mp4",
+          "kind": "recording",
+          "size": 8192,
+          "received": 0,
+          "state": "receiving",
+          "expires_at": "2026-12-05T09:00:00.000Z",
+          "attachment": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "PUT",
+        "path": "/v1/uploads/rec-1?offset=0",
+        "headers": {
+          "Content-Type": "application/octet-stream"
+        },
+        "body": {
+          "media": "application/octet-stream",
+          "size": 4096
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "rec-1",
+          "name": "walk.m4a",
+          "media_type": "audio/mp4",
+          "kind": "recording",
+          "size": 8192,
+          "received": 4096,
+          "state": "receiving",
+          "expires_at": "2026-12-05T09:00:00.000Z",
+          "attachment": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "PUT",
+        "path": "/v1/uploads/rec-1?offset=4096",
+        "headers": {
+          "Content-Type": "application/octet-stream"
+        },
+        "body": {
+          "media": "application/octet-stream",
+          "size": 4096
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "rec-1",
+          "name": "walk.m4a",
+          "media_type": "audio/mp4",
+          "kind": "recording",
+          "size": 8192,
+          "received": 8192,
+          "state": "receiving",
+          "expires_at": "2026-12-05T09:00:00.000Z",
+          "attachment": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/uploads/rec-1/finish",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "sha256": "b6e3820929cfb104ed82170730a7512b7bd52a7befa7515e1abceda51cd42eb3"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "rec-1",
+          "name": "walk.m4a",
+          "media_type": "audio/mp4",
+          "kind": "recording",
+          "size": 8192,
+          "received": 8192,
+          "state": "finished",
+          "expires_at": "2026-12-05T09:00:00.000Z",
+          "attachment": {
+            "id": "rec-1",
+            "name": "walk.m4a",
+            "media_type": "audio/mp4",
+            "kind": "recording",
+            "size": 8192,
+            "at": "2026-12-04T09:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/recordings"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "recordings": [
+            {
+              "id": "rec-1",
+              "name": "walk.m4a",
+              "media_type": "audio/mp4",
+              "kind": "recording",
+              "size": 8192,
+              "at": "2026-12-04T09:00:00.000Z"
+            }
+          ],
+          "cursor": 1
+        }
+      }
+    }
+  ]
+}

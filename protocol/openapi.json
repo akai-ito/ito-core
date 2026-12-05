@@ -1663,6 +1663,1217 @@
         ]
       }
     },
+    "/v1/memory/in-mind": {
+      "get": {
+        "tags": [
+          "memory"
+        ],
+        "summary": "In Mind",
+        "description": "Portrait, Now and How to help you: the pages Kumo has in mind on every turn.",
+        "operationId": "in_mind_v1_memory_in_mind_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InMindRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/memory/shelves": {
+      "get": {
+        "tags": [
+          "memory"
+        ],
+        "summary": "Shelves",
+        "description": "Each shelf of Kumo's memory, with how many pages it holds.",
+        "operationId": "shelves_v1_memory_shelves_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shelves"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/memory/pages": {
+      "get": {
+        "tags": [
+          "memory"
+        ],
+        "summary": "Pages",
+        "description": "List the pages on a shelf, most recently changed first.",
+        "operationId": "pages_v1_memory_pages_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shelf",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Shelf"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagesRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/memory/page": {
+      "get": {
+        "tags": [
+          "memory"
+        ],
+        "summary": "Page",
+        "description": "One page of Kumo's memory.",
+        "operationId": "page_v1_memory_page_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "address",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^memory:(portrait|now|helping-you|(people|groups|goals|projects|places|topics|chapters)/[a-z0-9]+(-[a-z0-9]+)*|journal/\\d{4}-\\d{2}-\\d{2})$",
+              "description": "Such as memory:people/leo.",
+              "title": "Address"
+            },
+            "description": "Such as memory:people/leo."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/memory/recent": {
+      "get": {
+        "tags": [
+          "memory"
+        ],
+        "summary": "Recent",
+        "description": "List what changed in memory lately, newest first, with what Kumo learnt.",
+        "operationId": "recent_v1_memory_recent_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecentRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/memory/changes/{change}": {
+      "get": {
+        "tags": [
+          "memory"
+        ],
+        "summary": "Change",
+        "description": "Show what one change did to its page: the page before and after.",
+        "operationId": "change_v1_memory_changes__change__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "change",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Change"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryChangeDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/memory/chapters": {
+      "get": {
+        "tags": [
+          "memory"
+        ],
+        "summary": "Chapters",
+        "description": "List the chapters of your life, newest first.",
+        "operationId": "chapters_v1_memory_chapters_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChaptersRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/memory/learnt": {
+      "get": {
+        "tags": [
+          "memory"
+        ],
+        "summary": "Learnt",
+        "description": "List what Kumo learnt about you lately, in its own words.",
+        "operationId": "learnt_v1_memory_learnt_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearntRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/attachments/{attachment}": {
+      "put": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Put Attachment",
+        "description": "Send an attachment's bytes as the body, up to 50 MB for a photo and 500 MB for a file.\n\nThe id is the app's own, so sending it again changes nothing. Larger files, such as long\nrecordings, go in pieces through uploads.",
+        "operationId": "put_attachment_v1_attachments__attachment__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "attachment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "description": "The app's own id for it, such as a UUID.",
+              "title": "Attachment"
+            },
+            "description": "The app's own id for it, such as a UUID."
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "title": "Name"
+            }
+          },
+          {
+            "name": "content-type",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "application/octet-stream",
+              "title": "Content-Type"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentRead"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Already received: nothing changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "That's larger than Ito keeps.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Get Attachment",
+        "description": "Download an attachment's bytes. A Range header gets part of them.",
+        "operationId": "get_attachment_v1_attachments__attachment__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "attachment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Attachment"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/uploads": {
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "summary": "List Uploads",
+        "description": "List uploads still arriving, so the app can resume them.",
+        "operationId": "list_uploads_v1_uploads_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadsRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Start Upload",
+        "description": "Start a large upload, such as a recording up to 4 GB; starting it again resumes it.",
+        "operationId": "start_upload_v1_uploads_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewUpload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Upload"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "That's larger than Ito keeps.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/uploads/{upload}": {
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Get Upload",
+        "description": "How much of an upload has arrived.",
+        "operationId": "get_upload_v1_uploads__upload__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "upload",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Upload"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Upload"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Put Piece",
+        "description": "Send the next piece of an upload, from `offset`.",
+        "operationId": "put_piece_v1_uploads__upload__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "upload",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Upload"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Where this piece starts: what's arrived.",
+              "title": "Offset"
+            },
+            "description": "Where this piece starts: what's arrived."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Upload"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "That can't happen now: the detail says why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Cancel Upload",
+        "description": "Abandon an upload and what's arrived of it.",
+        "operationId": "cancel_upload_v1_uploads__upload__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "upload",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Upload"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/uploads/{upload}/finish": {
+      "post": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Finish Upload",
+        "description": "Finish an upload, checked against its SHA-256; it becomes an attachment.",
+        "operationId": "finish_upload_v1_uploads__upload__finish_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "upload",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Upload"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishUpload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Upload"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "That can't happen now: the detail says why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/files": {
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "summary": "List Files",
+        "description": "Files Kumo showed you in the chat, each with every version, newest first.",
+        "operationId": "list_files_v1_files_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilesRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/files/{file}": {
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Get File",
+        "description": "One file Kumo showed you, with every version.",
+        "operationId": "get_file_v1_files__file__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "File"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShownFile"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/recordings": {
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "summary": "List Recordings",
+        "description": "Your recordings, newest first. They're kept, not transcribed, until voice comes back.",
+        "operationId": "list_recordings_v1_recordings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordingsRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/recordings/{attachment}": {
+      "delete": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Delete Recording",
+        "description": "Delete a recording and its bytes.",
+        "operationId": "delete_recording_v1_recordings__attachment__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "attachment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Attachment"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/changes": {
       "get": {
         "tags": [
@@ -1966,6 +3177,154 @@
           "cancelled"
         ],
         "title": "AskState"
+      },
+      "Attachment": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "media_type": {
+            "type": "string",
+            "title": "Media Type"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AttachmentKind"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "media_type",
+          "kind",
+          "size",
+          "at"
+        ],
+        "title": "Attachment",
+        "description": "Bytes sent with a message, or a version of a file Kumo showed you. They never change."
+      },
+      "AttachmentChange": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/AttachmentPut"
+          },
+          {
+            "$ref": "#/components/schemas/AttachmentDelete"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "op",
+          "mapping": {
+            "delete": "#/components/schemas/AttachmentDelete",
+            "put": "#/components/schemas/AttachmentPut"
+          }
+        }
+      },
+      "AttachmentDelete": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "attachment",
+            "title": "Kind",
+            "default": "attachment"
+          },
+          "op": {
+            "type": "string",
+            "const": "delete",
+            "title": "Op",
+            "default": "delete"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key"
+        ],
+        "title": "AttachmentDelete"
+      },
+      "AttachmentKind": {
+        "type": "string",
+        "enum": [
+          "image",
+          "file",
+          "recording"
+        ],
+        "title": "AttachmentKind",
+        "description": "A photo, a file, or a voice recording. Apps show a file for a kind they don't know."
+      },
+      "AttachmentPut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "attachment",
+            "title": "Kind",
+            "default": "attachment"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Attachment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key",
+          "value"
+        ],
+        "title": "AttachmentPut"
+      },
+      "AttachmentRead": {
+        "properties": {
+          "attachment": {
+            "$ref": "#/components/schemas/Attachment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "attachment"
+        ],
+        "title": "AttachmentRead"
       },
       "Card": {
         "properties": {
@@ -2329,6 +3688,15 @@
             "$ref": "#/components/schemas/PauseChange"
           },
           {
+            "$ref": "#/components/schemas/PageChange"
+          },
+          {
+            "$ref": "#/components/schemas/AttachmentChange"
+          },
+          {
+            "$ref": "#/components/schemas/FileChange"
+          },
+          {
             "$ref": "#/components/schemas/Reset"
           }
         ],
@@ -2337,12 +3705,15 @@
           "mapping": {
             "access": "#/components/schemas/AccessChange",
             "ask": "#/components/schemas/AskChange",
+            "attachment": "#/components/schemas/AttachmentChange",
             "card": "#/components/schemas/CardChange",
             "desk_line": "#/components/schemas/DeskLineChange",
             "device": "#/components/schemas/DeviceChange",
             "done": "#/components/schemas/DoneChange",
+            "file": "#/components/schemas/FileChange",
             "issue": "#/components/schemas/IssueChange",
             "message": "#/components/schemas/MessageChange",
+            "page": "#/components/schemas/PageChange",
             "pause": "#/components/schemas/PauseChange",
             "reset": "#/components/schemas/Reset",
             "settings": "#/components/schemas/SettingsChange",
@@ -2352,6 +3723,90 @@
             "wake_up": "#/components/schemas/WakeUpChange"
           }
         }
+      },
+      "Chapter": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "gist": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gist"
+          },
+          "began": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Began"
+          },
+          "ended": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended"
+          },
+          "changed_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "address",
+          "title",
+          "gist",
+          "began",
+          "ended",
+          "changed_at"
+        ],
+        "title": "Chapter",
+        "description": "A chapter of your life, from the chapters shelf."
+      },
+      "ChaptersRead": {
+        "properties": {
+          "chapters": {
+            "items": {
+              "$ref": "#/components/schemas/Chapter"
+            },
+            "type": "array",
+            "title": "Chapters"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chapters"
+        ],
+        "title": "ChaptersRead"
       },
       "ClockTime": {
         "type": "string",
@@ -2913,6 +4368,107 @@
         "title": "Environment",
         "description": "Which of Apple's push services the app's token belongs to."
       },
+      "FileChange": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "file",
+            "title": "Kind",
+            "default": "file"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "$ref": "#/components/schemas/ShownFile"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key",
+          "value"
+        ],
+        "title": "FileChange"
+      },
+      "FileVersion": {
+        "properties": {
+          "attachment": {
+            "$ref": "#/components/schemas/Attachment"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          }
+        },
+        "type": "object",
+        "required": [
+          "attachment",
+          "note",
+          "at"
+        ],
+        "title": "FileVersion"
+      },
+      "FilesRead": {
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/ShownFile"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files",
+          "cursor"
+        ],
+        "title": "FilesRead"
+      },
+      "FinishUpload": {
+        "properties": {
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sha256"
+        ],
+        "title": "FinishUpload"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -2925,6 +4481,28 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "InMindRead": {
+        "properties": {
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/MemoryPage"
+            },
+            "type": "array",
+            "title": "Pages"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pages",
+          "cursor"
+        ],
+        "title": "InMindRead",
+        "description": "Portrait, Now and How to help you: what Kumo has in mind on every turn."
       },
       "Issue": {
         "properties": {
@@ -3081,6 +4659,57 @@
         "title": "IssuesRead"
       },
       "JsonValue": {},
+      "Learnt": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "text",
+          "address"
+        ],
+        "title": "Learnt",
+        "description": "Something Kumo learnt about you lately, in its own words, to you."
+      },
+      "LearntRead": {
+        "properties": {
+          "learnt": {
+            "items": {
+              "$ref": "#/components/schemas/Learnt"
+            },
+            "type": "array",
+            "title": "Learnt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "learnt"
+        ],
+        "title": "LearntRead"
+      },
       "LevelField": {
         "type": "string",
         "enum": [
@@ -3102,6 +4731,166 @@
         },
         "type": "object",
         "title": "Live"
+      },
+      "MemoryChangeDetail": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "what": {
+            "type": "string",
+            "title": "What"
+          },
+          "before": {
+            "type": "string",
+            "title": "Before"
+          },
+          "after": {
+            "type": "string",
+            "title": "After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "address",
+          "title",
+          "at",
+          "what",
+          "before",
+          "after"
+        ],
+        "title": "MemoryChangeDetail",
+        "description": "What one change did to a page: the page before and after."
+      },
+      "MemoryPage": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "gist": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gist"
+          },
+          "shelf": {
+            "$ref": "#/components/schemas/Shelf"
+          },
+          "circle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Circle"
+          },
+          "began": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Began"
+          },
+          "ended": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended"
+          },
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Aliases"
+          },
+          "links": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Links"
+          },
+          "changed_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "markdown": {
+            "type": "string",
+            "title": "Markdown"
+          }
+        },
+        "type": "object",
+        "required": [
+          "address",
+          "title",
+          "gist",
+          "shelf",
+          "circle",
+          "began",
+          "ended",
+          "aliases",
+          "links",
+          "changed_at",
+          "version",
+          "markdown"
+        ],
+        "title": "MemoryPage",
+        "description": "One page of Kumo's memory: second-person Markdown, with what the server parses."
       },
       "Message": {
         "properties": {
@@ -3157,6 +4946,14 @@
                 "type": "null"
               }
             ]
+          },
+          "attachments": {
+            "items": {
+              "$ref": "#/components/schemas/Attachment"
+            },
+            "type": "array",
+            "title": "Attachments",
+            "default": []
           }
         },
         "type": "object",
@@ -3400,6 +5197,28 @@
         "type": "string"
       },
       "NewMessage": {
+        "anyOf": [
+          {
+            "properties": {
+              "text": {
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "text"
+            ]
+          },
+          {
+            "properties": {
+              "attachments": {
+                "minItems": 1
+              }
+            },
+            "required": [
+              "attachments"
+            ]
+          }
+        ],
         "properties": {
           "id": {
             "type": "string",
@@ -3416,16 +5235,27 @@
           "text": {
             "type": "string",
             "maxLength": 20000,
-            "minLength": 1,
-            "title": "Text"
+            "title": "Text",
+            "default": ""
+          },
+          "attachments": {
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Attachments",
+            "description": "Attachments sent first, by id."
           }
         },
         "type": "object",
         "required": [
-          "id",
-          "text"
+          "id"
         ],
-        "title": "NewMessage"
+        "title": "NewMessage",
+        "description": "Text, attachments, or both: a message says something."
       },
       "NewThread": {
         "properties": {
@@ -3441,6 +5271,44 @@
           "title"
         ],
         "title": "NewThread"
+      },
+      "NewUpload": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "media_type": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 3,
+            "title": "Media Type"
+          },
+          "size": {
+            "type": "integer",
+            "maximum": 4294967296.0,
+            "minimum": 1.0,
+            "title": "Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "media_type",
+          "size"
+        ],
+        "title": "NewUpload",
+        "description": "A large file sent in pieces, such as a long recording; it resumes from what arrived."
       },
       "Notifications": {
         "properties": {
@@ -3484,6 +5352,165 @@
         ],
         "title": "Outcome",
         "description": "How a turn or message ended. Stopped is by you; interrupted is by a server restart."
+      },
+      "PageChange": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/PageChangePut"
+          },
+          {
+            "$ref": "#/components/schemas/PageChangeDelete"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "op",
+          "mapping": {
+            "delete": "#/components/schemas/PageChangeDelete",
+            "put": "#/components/schemas/PageChangePut"
+          }
+        }
+      },
+      "PageChangeDelete": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "page",
+            "title": "Kind",
+            "default": "page"
+          },
+          "op": {
+            "type": "string",
+            "const": "delete",
+            "title": "Op",
+            "default": "delete"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key"
+        ],
+        "title": "PageChangeDelete"
+      },
+      "PageChangePut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "page",
+            "title": "Kind",
+            "default": "page"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "$ref": "#/components/schemas/PageRef"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key",
+          "value"
+        ],
+        "title": "PageChangePut"
+      },
+      "PageRef": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "title": "Address",
+            "examples": [
+              "memory:people/leo"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "gist": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gist"
+          },
+          "shelf": {
+            "$ref": "#/components/schemas/Shelf"
+          },
+          "changed_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "address",
+          "title",
+          "gist",
+          "shelf",
+          "changed_at"
+        ],
+        "title": "PageRef",
+        "description": "A page in Kumo's memory, as a shelf lists it."
+      },
+      "PagesRead": {
+        "properties": {
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/PageRef"
+            },
+            "type": "array",
+            "title": "Pages"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pages",
+          "cursor"
+        ],
+        "title": "PagesRead"
       },
       "Pause": {
         "properties": {
@@ -3602,6 +5629,8 @@
           "conflict",
           "bad_request",
           "invalid",
+          "too_large",
+          "upstream",
           "unavailable",
           "internal"
         ],
@@ -3738,6 +5767,87 @@
         },
         "type": "object",
         "title": "Ready"
+      },
+      "RecentChange": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "what": {
+            "type": "string",
+            "title": "What"
+          },
+          "pages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pages"
+          },
+          "learnt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Learnt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "at",
+          "what",
+          "pages",
+          "learnt"
+        ],
+        "title": "RecentChange",
+        "description": "One change to memory, with why, newest first."
+      },
+      "RecentRead": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/RecentChange"
+            },
+            "type": "array",
+            "title": "Changes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "changes"
+        ],
+        "title": "RecentRead"
+      },
+      "RecordingsRead": {
+        "properties": {
+          "recordings": {
+            "items": {
+              "$ref": "#/components/schemas/Attachment"
+            },
+            "type": "array",
+            "title": "Recordings"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recordings",
+          "cursor"
+        ],
+        "title": "RecordingsRead",
+        "description": "Your recordings. They're kept, not transcribed, until voice comes back."
       },
       "Repeat": {
         "properties": {
@@ -3973,6 +6083,93 @@
           "cursor"
         ],
         "title": "SettingsRead"
+      },
+      "Shelf": {
+        "type": "string",
+        "enum": [
+          "portrait",
+          "now",
+          "helping-you",
+          "people",
+          "groups",
+          "goals",
+          "projects",
+          "places",
+          "topics",
+          "chapters",
+          "journal"
+        ],
+        "title": "Shelf",
+        "description": "Where a page sits: one of the three pages in Kumo's mind, or a shelf of pages."
+      },
+      "ShelfCount": {
+        "properties": {
+          "shelf": {
+            "$ref": "#/components/schemas/Shelf"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shelf",
+          "pages"
+        ],
+        "title": "ShelfCount"
+      },
+      "Shelves": {
+        "properties": {
+          "shelves": {
+            "items": {
+              "$ref": "#/components/schemas/ShelfCount"
+            },
+            "type": "array",
+            "title": "Shelves"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shelves",
+          "cursor"
+        ],
+        "title": "Shelves"
+      },
+      "ShownFile": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/FileVersion"
+            },
+            "type": "array",
+            "title": "Versions"
+          },
+          "changed_at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "versions",
+          "changed_at"
+        ],
+        "title": "ShownFile",
+        "description": "A file Kumo showed you in the chat, such as a PDF it made, with every version shown."
       },
       "Skipped": {
         "properties": {
@@ -4441,6 +6638,86 @@
           "ended"
         ],
         "title": "TurnState"
+      },
+      "Upload": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "media_type": {
+            "type": "string",
+            "title": "Media Type"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AttachmentKind"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "received": {
+            "type": "integer",
+            "title": "Received"
+          },
+          "state": {
+            "$ref": "#/components/schemas/UploadState"
+          },
+          "expires_at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "attachment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Attachment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "media_type",
+          "kind",
+          "size",
+          "received",
+          "state",
+          "expires_at",
+          "attachment"
+        ],
+        "title": "Upload"
+      },
+      "UploadState": {
+        "type": "string",
+        "enum": [
+          "receiving",
+          "finished"
+        ],
+        "title": "UploadState"
+      },
+      "UploadsRead": {
+        "properties": {
+          "uploads": {
+            "items": {
+              "$ref": "#/components/schemas/Upload"
+            },
+            "type": "array",
+            "title": "Uploads"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uploads"
+        ],
+        "title": "UploadsRead"
       },
       "ValidationError": {
         "properties": {

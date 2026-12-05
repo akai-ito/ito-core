@@ -1,0 +1,5 @@
+# Schemathesis, as the fuzz tests use it.
+
+[checks.positive_data_acceptance]
+# A valid request may still be too large for what Ito keeps (a 60 MB photo): 413 is an answer.
+expected-statuses = ["2XX", "401", "403", "404", "409", "413", "429", "5XX"]

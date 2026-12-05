@@ -105,7 +105,18 @@ ignore = [
 "src/ito/push/notifier.py" = [
   "FBT001", # listeners are called positionally, with whether Kumo marked it urgent
 ]
-"src/ito/tools/server.py" = [
+"src/ito/memory/pages.py" = [
+  "S506",   # BaseLoader builds no objects, only text and lists: it's the safe loader that keeps "No" a word
+  "RUF001", # curly quotes and dashes are part of what Kumo reads
+]
+"src/ito/memory/vectors.py" = [
+  "PLC0415", # fastembed loads onnxruntime, a second's work, so it's imported when first needed
+]
+"src/ito/{files/store,memory/memory}.py" = [
+  "PLR0913", # a write takes each thing it stores by name, in one transaction
+  "PLR0917",
+]
+"src/ito/{tools/server,memory/tools}.py" = [
   "C901",    # one function registers a group of tools; each tool is simple
   "PLR0915",
   "PLR0913", # a tool's parameters are the schema the model fills in, by name

@@ -13,6 +13,7 @@ from ito.core.problems import ItoError
 from ito.desk import store as desk_store
 from ito.desk.models import CardAnswer, CardKind, CardOption, NewCard, NewDone, Slot
 from ito.kumo.services import Kumo
+from ito.memory import tools as memory_tools
 from ito.settings.store import current
 from ito.tools.callers import Caller
 from ito.wakeups.models import Repeat, SourceKind, SourceMail, WakeUpEdit, WakeUpSource
@@ -337,6 +338,32 @@ def build_chat(kumo: Kumo) -> MCPServer:
     _shared(kumo, tools)
     conversation = kumo.conversation
 
+    async def ask_in_chat(context: Context, question: str, options: list[str]) -> str | None:
+        return await conversation.ask(_thread(kumo, context), question, options)
+
+    memory_tools.register(tools, kumo.memory, ask_in_chat)
+
+    @tools.tool()
+    async def show_file(
+        path: Annotated[str, Field(description="The file in your workspace, such as cv.pdf.")],
+        context: Context,
+        note: Annotated[str | None, Field(description="A line about it, shown with it.")] = None,
+    ) -> str:
+        """Show them a file in the chat, such as a PDF you made, to look at before it goes anywhere.
+
+        Each time you show a changed file, that's its next version; the same version can go into
+        a mail draft by its path under shown/.
+        """
+        thread = _thread(kumo, context)
+        try:
+            shown, attachment, _ = await kumo.files.show(path, note)
+            await conversation.say(thread, note or "", [attachment.id])
+        except ItoError as failed:
+            raise ToolError(failed.title) from failed
+        version = len(shown.versions)
+        stored = f"shown/{attachment.id}/{attachment.name}"
+        return f"Showed {attachment.name} (version {version}); it's at {stored} for a draft."
+
     @tools.tool()
     async def ask(
         question: Annotated[str, Field(description="One question only they can answer.")],
@@ -389,6 +416,7 @@ def build_chat(kumo: Kumo) -> MCPServer:
 def build_work(kumo: Kumo) -> MCPServer:
     tools = MCPServer("ito-work")
     _shared(kumo, tools)
+    memory_tools.register(tools, kumo.memory, None)
 
     @tools.tool()
     async def post(

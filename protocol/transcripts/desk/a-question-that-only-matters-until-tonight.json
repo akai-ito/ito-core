@@ -50,7 +50,8 @@
           "text": "Dinner at eight",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -71,7 +72,8 @@
           "text": "Dinner at eight",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -152,7 +154,8 @@
           "text": "",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 2,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -185,7 +188,8 @@
           "text": "One question on your Desk.",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 2,
-          "outcome": "completed"
+          "outcome": "completed",
+          "attachments": []
         }
       }
     },

@@ -14,6 +14,8 @@ class ProblemCode(StrEnum):
     CONFLICT = "conflict"
     BAD_REQUEST = "bad_request"
     INVALID = "invalid"
+    TOO_LARGE = "too_large"
+    UPSTREAM = "upstream"
     UNAVAILABLE = "unavailable"
     INTERNAL = "internal"
 

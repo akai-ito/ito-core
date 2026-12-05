@@ -27,6 +27,7 @@ from support.apple import FakeApple, fake_key
 from support.engine import ScriptedEngine
 from support.fakes import FakeClock, SequentialIds
 from support.golden import Transcript, recording_hooks
+from support.words import WordEmbedder
 
 # Why: fictional tokens, so transcripts carry the same Authorization every run. The phone's is the
 # usual one and left out of transcripts; the Mac's shows, so you can tell who sent what.
@@ -76,7 +77,7 @@ async def running(home: Path, clock: FakeClock) -> AsyncGenerator[Running]:
         store = Store(config.database, clock)
         engine = ScriptedEngine(clock)
         apns = Apns(fake_key(), hosts)
-        app = create_app(config, clock, store, engine, SequentialIds(), apns)
+        app = create_app(config, clock, store, engine, SequentialIds(), apns, WordEmbedder())
         settings = uvicorn.Config(
             app, host="127.0.0.1", port=0, log_config=None, timeout_graceful_shutdown=1
         )

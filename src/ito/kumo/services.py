@@ -9,8 +9,12 @@ from ito.core.ids import Ids
 from ito.desk.desk import Desk
 from ito.engine.engine import Engine
 from ito.engine.events import Failed
+from ito.files.files import Files
 from ito.health.issues import Issues
 from ito.kumo.mind import Mind
+from ito.memory.memory import Memory
+from ito.memory.thread import Thread
+from ito.memory.vectors import Embedder, FastEmbedder
 from ito.push.apns import Apns, load_key
 from ito.push.notifier import Notifier
 from ito.settings.store import current
@@ -30,6 +34,7 @@ class Kumo:
         engine: Engine,
         ids: Ids,
         apns: Apns | None = None,
+        embedder: Embedder | None = None,
     ) -> None:
         self.config = config
         self.store = db
@@ -49,7 +54,15 @@ class Kumo:
         self.wake_ups = WakeUps(db, clock, ids, self.background, self.desk, self.zone)
         self.background.held = self.wake_ups
         self.notifier = Notifier(db, clock, apns or Apns(load_key(config.home)), self.issues)
-        self.mind.sections += [self.wake_ups.in_mind, self._desk_in_mind]
+        self.files = Files(db, clock, ids, config.home / "workspace")
+        self.memory = Memory(
+            db,
+            clock,
+            ids,
+            Thread(config.home / "thread", clock),
+            embedder or FastEmbedder(config.home / "models"),
+        )
+        self.mind.sections += [self.memory.in_mind_text, self.wake_ups.in_mind, self._desk_in_mind]
         self.conversation.ended += [self.notifier.turn_ended, self._turn_ended]
         self.conversation.asked.append(self.notifier.asked)
         self.conversation.posted.append(self.notifier.posted)
@@ -86,6 +99,7 @@ class Kumo:
             await self.engine.compact(turn.thread)
 
     async def open(self) -> None:
+        await self.memory.open()
         await self.conversation.open()
         await self.background.open()
         await self.notifier.open()
@@ -96,3 +110,4 @@ class Kumo:
         await self.desk.close()
         await self.background.close()
         await self.notifier.close()
+        await self.memory.close()

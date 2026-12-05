@@ -120,7 +120,8 @@
           "text": "While I was paused, one new mail came: nothing that needs you.",
           "at": "2026-12-04T12:00:00.000Z",
           "position": 1,
-          "outcome": "completed"
+          "outcome": "completed",
+          "attachments": []
         }
       }
     }

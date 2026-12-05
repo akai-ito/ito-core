@@ -1,10 +1,11 @@
 from enum import StrEnum
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import Field, JsonValue
+from pydantic import Field, JsonValue, model_validator
 
 from ito.core.models import Model, Moment
 from ito.engine.events import MessageKind, StepKind
+from ito.files.models import Attachment
 
 main = "main"
 
@@ -95,6 +96,7 @@ class Message(Model):
     at: Moment
     position: int
     outcome: Outcome | None
+    attachments: tuple[Attachment, ...] = ()
 
 
 class Turn(Model):
@@ -128,6 +130,16 @@ class Step(Model):
 
 
 class NewMessage(Model):
+    model_config = Model.model_config | {
+        "json_schema_extra": {
+            "description": "Text, attachments, or both: a message says something.",
+            "anyOf": [
+                {"required": ["text"], "properties": {"text": {"pattern": r"\S"}}},
+                {"required": ["attachments"], "properties": {"attachments": {"minItems": 1}}},
+            ],
+        }
+    }
+
     id: Annotated[
         str,
         Field(
@@ -137,7 +149,18 @@ class NewMessage(Model):
         ),
     ]
     thread: str = main
-    text: Annotated[str, Field(min_length=1, max_length=20_000)]
+    text: Annotated[str, Field(max_length=20_000)] = ""
+    attachments: Annotated[
+        list[Annotated[str, Field(min_length=1, max_length=64)]],
+        Field(default_factory=list, max_length=20, description="Attachments sent first, by id."),
+    ]
+
+    @model_validator(mode="after")
+    def _says_something(self) -> Self:
+        if not self.text.strip() and not self.attachments:
+            message = "A message needs text or an attachment."
+            raise ValueError(message)
+        return self
 
 
 class NewThread(Model):

@@ -50,7 +50,8 @@
           "text": "Compare my two offers",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -71,7 +72,8 @@
           "text": "Compare my two offers",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -132,7 +134,8 @@
           "text": "Compare my two offers",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -169,7 +172,8 @@
           "text": "Compare my two offers",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -238,7 +242,8 @@
           "text": "",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 2,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -271,7 +276,8 @@
           "text": "Here's how the two offers compare.",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 2,
-          "outcome": "completed"
+          "outcome": "completed",
+          "attachments": []
         }
       }
     },

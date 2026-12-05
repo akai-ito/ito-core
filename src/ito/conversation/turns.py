@@ -128,6 +128,14 @@ class Conversation:
             raise RuntimeError(message)
         return await self.contexts(Caller(thread=thread))
 
+    async def say(self, thread: str, text: str, attachments: Sequence[str]) -> Message:
+        lane = self._lanes.get(thread)
+        if lane is None or lane.turn is None:
+            raise ConflictError("Kumo isn't working in this thread.")
+        return await self.store.write(
+            store.say, self.ids.new("m"), lane.turn, thread, text, attachments
+        )
+
     def working(self, thread: str) -> str | None:
         lane = self._lanes.get(thread)
         return None if lane is None else lane.turn
@@ -178,7 +186,7 @@ class Conversation:
                 raise NotFoundError("There's no such thread.")
             return received[0]
         message = received[0]
-        given = Input(message=message.id, text=message.text)
+        given = (await self.store.read(store.read_inputs, [message.id]))[0]
         if start is not None:
             self._run_in(lane, message.thread, start, [given])
             return message

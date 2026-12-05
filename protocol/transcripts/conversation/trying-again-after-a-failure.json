@@ -50,7 +50,8 @@
           "text": "Summarise my day",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -71,7 +72,8 @@
           "text": "Summarise my day",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -170,7 +172,8 @@
           "text": "Summarise my day",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -215,7 +218,8 @@
           "text": "",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 2,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -248,7 +252,8 @@
           "text": "Here it is.",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 2,
-          "outcome": "completed"
+          "outcome": "completed",
+          "attachments": []
         }
       }
     },

@@ -16,6 +16,7 @@ from ito.settings import store as settings
 from ito.settings.models import Settings
 from ito.store import changes
 from ito.store.database import Store, Tx, cursor, migrate, prune
+from ito.store.migrations.ours import ours as _ours
 from ito.store.schema import metadata
 from ito.store.tables import changes as changes_table
 
@@ -92,7 +93,9 @@ def test_the_migrations_make_the_tables_in_code(tmp_path: Path) -> None:
     with engine.connect() as connection:
         migrate(connection)
         connection.commit()
-        differences = compare_metadata(MigrationContext.configure(connection), metadata)
+        options = {"include_object": _ours}
+        context = MigrationContext.configure(connection, opts=options)
+        differences = compare_metadata(context, metadata)
         assert connection.execute(select(changes_table.c.id)).first() is None
     engine.dispose()
     assert differences == []

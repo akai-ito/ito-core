@@ -12,7 +12,7 @@ from ito.core import prompts, times
 from ito.core.clock import Clock
 from ito.core.ids import Ids
 from ito.core.models import Model
-from ito.core.problems import ItoError
+from ito.core.problems import ItoError, ProblemCode
 from ito.engine.engine import Engine
 from ito.engine.events import EngineEvent, Failed, Text, TextStarted, TurnContext
 from ito.health.issues import Issues, Trouble
@@ -35,6 +35,7 @@ paused_issue = "kumo:paused"
 
 class PausedError(ItoError):
     status = 503
+    code = ProblemCode.UNAVAILABLE
 
     def __init__(self) -> None:
         super().__init__("Kumo is paused until its usage limit resets.")
@@ -42,6 +43,7 @@ class PausedError(ItoError):
 
 class WorkFailedError(ItoError):
     status = 502
+    code = ProblemCode.UPSTREAM
 
 
 class Done(Model):

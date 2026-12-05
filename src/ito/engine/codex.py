@@ -1,5 +1,6 @@
 import asyncio
 import os
+import shutil
 from collections.abc import AsyncIterator, Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -17,6 +18,8 @@ from ito.engine import store as engine_store
 from ito.engine.codex_events import CodexTranslator
 from ito.engine.events import Effort, EngineEvent, Failed, Input, ModelOption, TurnContext
 from ito.store.database import Store
+
+skills = Path(__file__).parents[1] / "skills"
 
 
 def _developer(text: str) -> JsonObject:
@@ -46,6 +49,8 @@ class CodexEngine:
             if self._client is None:
                 codex_home = self._home / "codex"
                 codex_home.mkdir(parents=True, exist_ok=True)
+                # Why: Kumo's skills ship with Ito, so each start puts the current ones in place.
+                shutil.copytree(skills, codex_home / "skills", dirs_exist_ok=True)
                 self.workspace.mkdir(parents=True, exist_ok=True)
                 # Why: Ito's Codex keeps its own sign-in and threads, apart from any Codex you use.
                 config = CodexConfig(
@@ -151,10 +156,21 @@ class CodexEngine:
         await codex.request(
             "thread/inject_items", injected, response_model=ThreadInjectItemsResponse
         )
-        texts: list[JsonObject] = [{"type": "text", "text": given.text} for given in inputs]
-        started = await codex.turn_start(engine_thread, texts, self._turn_params(context))
+        started = await codex.turn_start(
+            engine_thread, self._items(inputs), self._turn_params(context)
+        )
         async for event in self._follow(codex, turn, engine_thread, started.turn.id):
             yield event
+
+    def _items(self, inputs: Sequence[Input]) -> list[JsonObject]:
+        items: list[JsonObject] = []
+        for given in inputs:
+            items.append({"type": "text", "text": given.text})
+            items.extend(
+                {"type": "localImage", "path": str(self.workspace / image)}
+                for image in given.images
+            )
+        return items
 
     async def work(self, run: str, prompt: str, context: TurnContext) -> AsyncIterator[EngineEvent]:
         codex = await self._codex()
@@ -185,9 +201,7 @@ class CodexEngine:
             return False
         engine_thread, engine_turn = self._turns[turn]
         try:
-            await self._client.turn_steer(
-                engine_thread, engine_turn, [{"type": "text", "text": given.text}]
-            )
+            await self._client.turn_steer(engine_thread, engine_turn, self._items([given]))
         except Exception:
             return False
         return True

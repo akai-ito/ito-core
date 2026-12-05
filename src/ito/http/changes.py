@@ -16,10 +16,12 @@ from ito.conversation.models import (
 )
 from ito.core.models import Model
 from ito.desk.models import CardChange, DeskLineChange, DoneChange
+from ito.files.models import AttachmentChange, FileChange
 from ito.health.models import IssueChange
 from ito.http.auth import Authorized
 from ito.http.deps import StoreDep
 from ito.http.problems import problems
+from ito.memory.models import PageChange
 from ito.push.models import DeviceChange
 from ito.settings.models import SettingsChange
 from ito.store import changes
@@ -56,6 +58,9 @@ type Change = Annotated[
     | AccessChange
     | DeviceChange
     | PauseChange
+    | PageChange
+    | AttachmentChange
+    | FileChange
     | Reset,
     Field(discriminator="kind"),
 ]

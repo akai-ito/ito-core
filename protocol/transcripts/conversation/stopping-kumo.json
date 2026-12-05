@@ -50,7 +50,8 @@
           "text": "Plan my week",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -71,7 +72,8 @@
           "text": "Plan my week",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -116,7 +118,8 @@
           "text": "",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 2,
-          "outcome": null
+          "outcome": null,
+          "attachments": []
         }
       }
     },
@@ -157,7 +160,8 @@
               "text": "Plan my week",
               "at": "2026-12-04T09:00:00.000Z",
               "position": 1,
-              "outcome": null
+              "outcome": null,
+              "attachments": []
             },
             {
               "id": "m_1",
@@ -168,7 +172,8 @@
               "text": "Here's a long plan: first",
               "at": "2026-12-04T09:00:00.000Z",
               "position": 2,
-              "outcome": null
+              "outcome": null,
+              "attachments": []
             }
           ],
           "turns": [
@@ -264,7 +269,8 @@
           "text": "Here's a long plan: first",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 2,
-          "outcome": "stopped"
+          "outcome": "stopped",
+          "attachments": []
         }
       }
     },
