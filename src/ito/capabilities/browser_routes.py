@@ -29,19 +29,19 @@ def _hand(request: Request) -> BrowserHand:
 
 
 @router.get("/state", dependencies=[Authorized], responses=problems(401))
-async def state(request: Request) -> BrowserState:
+async def browser_state(request: Request) -> BrowserState:
     """Read how Kumo's browser stands, and what it needs you for."""
     return _hand(request).state
 
 
 @router.post("/takeover", dependencies=[Authorized], responses=problems(401, 404, 409, 502))
-async def takeover(request: Request) -> BrowserState:
+async def take_over_browser(request: Request) -> BrowserState:
     """Take over the browser: its page streams to the stream socket, and your taps go to it."""
     return await _hand(request).take()
 
 
 @router.post("/hand-back", dependencies=[Authorized], responses=problems(401, 404, 409, 502))
-async def hand_back(request: Request) -> BrowserState:
+async def hand_back_browser(request: Request) -> BrowserState:
     """Hand the browser back; Kumo carries on in the thread that asked you."""
     return await _hand(request).hand_back()
 

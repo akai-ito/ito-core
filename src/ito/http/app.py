@@ -174,6 +174,9 @@ def create_app(
         title="Ito",
         # Why: one schema per model, read and written alike, so apps generate one type for each.
         separate_input_output_schemas=False,
+        # Why: each operation is named by its function, such as read_desk, so apps generate
+        # calls with plain names.
+        generate_unique_id_function=lambda route: route.name,
         version=__version__,
         summary="Commands in, one resumable stream of changes out.",
         lifespan=lifespan,

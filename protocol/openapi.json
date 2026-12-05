@@ -13,7 +13,7 @@
         ],
         "summary": "Discover",
         "description": "Say which protocol versions this server speaks.\n\nOpen to anyone, so an app can tell, before sending its token, whether it or the server needs\nupdating.",
-        "operationId": "discover__well_known_ito_get",
+        "operationId": "discover",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -33,9 +33,9 @@
         "tags": [
           "connect"
         ],
-        "summary": "Server",
+        "summary": "Read Server",
         "description": "Say what this server is: its name, Ito's version and the protocol it speaks.",
-        "operationId": "server_v1_server_get",
+        "operationId": "read_server",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -72,7 +72,7 @@
         ],
         "summary": "Live",
         "description": "Answer if the server is running and its event loop responds.\n\nNeeds no token and no database.",
-        "operationId": "live_v1_health_live_get",
+        "operationId": "live",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -94,7 +94,7 @@
         ],
         "summary": "Ready",
         "description": "Answer if the server can do its work.\n\nA write through the database thread must come back within two seconds.",
-        "operationId": "ready_v1_health_ready_get",
+        "operationId": "ready",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -126,7 +126,7 @@
         ],
         "summary": "Pair",
         "description": "Exchange a pairing code for this device's token.\n\nThe code comes from the QR code `ito pair` shows, which holds `ito://pair?address=…&code=…`.\nA code works once, for five minutes. The token is this device's alone. A wrong, used or\nexpired code is refused, and repeated wrong codes are slowed down.",
-        "operationId": "pair_v1_pair_post",
+        "operationId": "pair",
         "requestBody": {
           "content": {
             "application/json": {
@@ -198,7 +198,7 @@
         ],
         "summary": "Get Settings",
         "description": "Your settings, and the cursor to follow their changes from.",
-        "operationId": "get_settings_v1_settings_get",
+        "operationId": "get_settings",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -233,7 +233,7 @@
         ],
         "summary": "Put Settings",
         "description": "Replace your settings. Everyone following the change feed hears the new ones.\n\nA new time zone moves each repeating wake-up to its time where you are now.",
-        "operationId": "put_settings_v1_settings_put",
+        "operationId": "put_settings",
         "requestBody": {
           "content": {
             "application/json": {
@@ -298,9 +298,9 @@
         "tags": [
           "conversation"
         ],
-        "summary": "Send",
+        "summary": "Send Message",
         "description": "Send a message. Kumo starts a turn on it, or takes it into the turn it's working on.",
-        "operationId": "send_v1_messages_post",
+        "operationId": "send_message",
         "requestBody": {
           "content": {
             "application/json": {
@@ -377,7 +377,7 @@
         ],
         "summary": "List Threads",
         "description": "Every thread: the main chat and the side threads.",
-        "operationId": "list_threads_v1_threads_get",
+        "operationId": "list_threads",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -412,7 +412,7 @@
         ],
         "summary": "Start Thread",
         "description": "Start a side thread of your own.",
-        "operationId": "start_thread_v1_threads_post",
+        "operationId": "start_thread",
         "requestBody": {
           "content": {
             "application/json": {
@@ -479,7 +479,7 @@
         ],
         "summary": "Edit Thread",
         "description": "Mark a side thread done, or open it again.",
-        "operationId": "edit_thread_v1_threads__thread__patch",
+        "operationId": "edit_thread",
         "security": [
           {
             "HTTPBearer": []
@@ -567,7 +567,7 @@
         ],
         "summary": "Read Messages",
         "description": "Read a page of a thread's messages, newest last, with their turns and steps.",
-        "operationId": "read_messages_v1_threads__thread__messages_get",
+        "operationId": "read_messages",
         "security": [
           {
             "HTTPBearer": []
@@ -652,9 +652,9 @@
         "tags": [
           "conversation"
         ],
-        "summary": "Stop",
+        "summary": "Stop Turn",
         "description": "Stop a turn. It ends within five seconds, however the engine is doing.",
-        "operationId": "stop_v1_turns__turn__stop_post",
+        "operationId": "stop_turn",
         "security": [
           {
             "HTTPBearer": []
@@ -720,9 +720,9 @@
         "tags": [
           "conversation"
         ],
-        "summary": "Retry",
+        "summary": "Retry Turn",
         "description": "Try a failed turn again, as a new turn on the same messages.",
-        "operationId": "retry_v1_turns__turn__retry_post",
+        "operationId": "retry_turn",
         "security": [
           {
             "HTTPBearer": []
@@ -800,7 +800,7 @@
         ],
         "summary": "List Models",
         "description": "List the models Kumo can run on, with the efforts each supports.",
-        "operationId": "list_models_v1_models_get",
+        "operationId": "list_models",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -837,7 +837,7 @@
         ],
         "summary": "Read Desk",
         "description": "Your Desk as it is now, and the cursor to follow its changes from.",
-        "operationId": "read_desk_v1_desk_get",
+        "operationId": "read_desk",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -874,7 +874,7 @@
         ],
         "summary": "Read Done",
         "description": "Read what Kumo did on a day, newest first.",
-        "operationId": "read_done_v1_done_get",
+        "operationId": "read_done",
         "security": [
           {
             "HTTPBearer": []
@@ -940,9 +940,9 @@
         "tags": [
           "desk"
         ],
-        "summary": "Undo",
+        "summary": "Undo Done",
         "description": "Undo something Kumo did, while it can still be undone.",
-        "operationId": "undo_v1_done__entry__undo_post",
+        "operationId": "undo_done",
         "security": [
           {
             "HTTPBearer": []
@@ -1018,9 +1018,9 @@
         "tags": [
           "desk"
         ],
-        "summary": "Wrong",
+        "summary": "Mark Wrong",
         "description": "Tell Kumo something it did was wrong: undone where it can be, and learnt from.",
-        "operationId": "wrong_v1_done__entry__wrong_post",
+        "operationId": "mark_wrong",
         "security": [
           {
             "HTTPBearer": []
@@ -1108,7 +1108,7 @@
         ],
         "summary": "Answer Card",
         "description": "Answer a card on your Desk. Kumo acts on it; the card leaves once that's done.",
-        "operationId": "answer_card_v1_cards__card__answer_post",
+        "operationId": "answer_card",
         "security": [
           {
             "HTTPBearer": []
@@ -1149,7 +1149,7 @@
                       "type": "null"
                     }
                   ],
-                  "title": "Response Answer Card V1 Cards  Card  Answer Post"
+                  "title": "Response Answer Card"
                 }
               }
             }
@@ -1214,7 +1214,7 @@
         ],
         "summary": "List Wake Ups",
         "description": "Every wake-up, soonest first.",
-        "operationId": "list_wake_ups_v1_wake_ups_get",
+        "operationId": "list_wake_ups",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1249,9 +1249,9 @@
         "tags": [
           "wake-ups"
         ],
-        "summary": "Change",
+        "summary": "Change Wake Up",
         "description": "Move a wake-up, change how it repeats, or what it's for.",
-        "operationId": "change_v1_wake_ups__wake_up__patch",
+        "operationId": "change_wake_up",
         "security": [
           {
             "HTTPBearer": []
@@ -1335,9 +1335,9 @@
         "tags": [
           "wake-ups"
         ],
-        "summary": "Cancel",
+        "summary": "Cancel Wake Up",
         "description": "Cancel a wake-up; a repeating one with every time to come.",
-        "operationId": "cancel_v1_wake_ups__wake_up__delete",
+        "operationId": "cancel_wake_up",
         "security": [
           {
             "HTTPBearer": []
@@ -1396,9 +1396,9 @@
         "tags": [
           "wake-ups"
         ],
-        "summary": "Skip",
+        "summary": "Skip Wake Up",
         "description": "Skip a repeating wake-up's next time; it comes back at the one after, or goes.",
-        "operationId": "skip_v1_wake_ups__wake_up__skip_post",
+        "operationId": "skip_wake_up",
         "security": [
           {
             "HTTPBearer": []
@@ -1466,7 +1466,7 @@
         ],
         "summary": "Get Access",
         "description": "How much of the machine Kumo can change.",
-        "operationId": "get_access_v1_access_get",
+        "operationId": "get_access",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1501,7 +1501,7 @@
         ],
         "summary": "Put Access",
         "description": "Give Kumo full access, or put it back in its sandbox, from its next turn.\n\nEach change is noted in Kumo's work. Apps ask for Face ID before turning it on.",
-        "operationId": "put_access_v1_access_put",
+        "operationId": "put_access",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1566,9 +1566,9 @@
         "tags": [
           "notifications"
         ],
-        "summary": "Register",
+        "summary": "Register Device",
         "description": "Register this device's push token, or replace it; the device id is the app's own.",
-        "operationId": "register_v1_devices__device__put",
+        "operationId": "register_device",
         "security": [
           {
             "HTTPBearer": []
@@ -1642,9 +1642,9 @@
         "tags": [
           "notifications"
         ],
-        "summary": "Forget",
+        "summary": "Forget Device",
         "description": "Stop notifying this device.",
-        "operationId": "forget_v1_devices__device__delete",
+        "operationId": "forget_device",
         "security": [
           {
             "HTTPBearer": []
@@ -1705,7 +1705,7 @@
         ],
         "summary": "List Issues",
         "description": "What's wrong now and needs you, each with what to do about it.",
-        "operationId": "list_issues_v1_issues_get",
+        "operationId": "list_issues",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1740,9 +1740,9 @@
         "tags": [
           "memory"
         ],
-        "summary": "In Mind",
+        "summary": "Read In Mind",
         "description": "Portrait, Now and How to help you: the pages Kumo has in mind on every turn.",
-        "operationId": "in_mind_v1_memory_in_mind_get",
+        "operationId": "read_in_mind",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1777,9 +1777,9 @@
         "tags": [
           "memory"
         ],
-        "summary": "Shelves",
+        "summary": "List Shelves",
         "description": "Each shelf of Kumo's memory, with how many pages it holds.",
-        "operationId": "shelves_v1_memory_shelves_get",
+        "operationId": "list_shelves",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1814,9 +1814,9 @@
         "tags": [
           "memory"
         ],
-        "summary": "Pages",
+        "summary": "List Pages",
         "description": "List the pages on a shelf, most recently changed first.",
-        "operationId": "pages_v1_memory_pages_get",
+        "operationId": "list_pages",
         "security": [
           {
             "HTTPBearer": []
@@ -1871,9 +1871,9 @@
         "tags": [
           "memory"
         ],
-        "summary": "Page",
+        "summary": "Read Page",
         "description": "One page of Kumo's memory.",
-        "operationId": "page_v1_memory_page_get",
+        "operationId": "read_page",
         "security": [
           {
             "HTTPBearer": []
@@ -1943,9 +1943,9 @@
         "tags": [
           "memory"
         ],
-        "summary": "Recent",
+        "summary": "Recent Changes",
         "description": "List what changed in memory lately, newest first, with what Kumo learnt.",
-        "operationId": "recent_v1_memory_recent_get",
+        "operationId": "recent_changes",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1980,9 +1980,9 @@
         "tags": [
           "memory"
         ],
-        "summary": "Change",
+        "summary": "Read Change",
         "description": "Show what one change did to its page: the page before and after.",
-        "operationId": "change_v1_memory_changes__change__get",
+        "operationId": "read_change",
         "security": [
           {
             "HTTPBearer": []
@@ -2048,9 +2048,9 @@
         "tags": [
           "memory"
         ],
-        "summary": "Chapters",
+        "summary": "List Chapters",
         "description": "List the chapters of your life, newest first.",
-        "operationId": "chapters_v1_memory_chapters_get",
+        "operationId": "list_chapters",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2085,9 +2085,9 @@
         "tags": [
           "memory"
         ],
-        "summary": "Backup",
+        "summary": "Read Backup",
         "description": "Read where memory is backed up, and when it last went.\n\nWhile Ito Memory is being installed, reading this looks at GitHub again at once; what changes\ncomes as a `backup` change.",
-        "operationId": "backup_v1_memory_backup_get",
+        "operationId": "read_backup",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2120,9 +2120,9 @@
         "tags": [
           "memory"
         ],
-        "summary": "Back Up",
+        "summary": "Back Up Memory",
         "description": "Back memory up to GitHub, through Ito Memory, Ito's GitHub app.\n\nAnswers with the code to enter on GitHub's page. Once you approve it, GitHub hands the server\na token, which never reaches the app. The server then finds your private `ito-thread`, or\nmakes one, and waits for the app to be installed on just that repository; then memory is\npushed there after each change. History already there is kept: the server fast-forwards to\nit, and never pushes over changes made on both sides. Connecting again starts over and keeps\nthe repository. Refused while memory backs up to a remote set with `ito memory backup`.",
-        "operationId": "back_up_v1_memory_backup_post",
+        "operationId": "back_up_memory",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2177,7 +2177,7 @@
         ],
         "summary": "Stop Backup",
         "description": "Stop backing memory up to GitHub.\n\nThe server forgets its GitHub token and stops pushing. The repository stays on GitHub, and\nmemory stays on the server. A remote set with `ito memory backup` is left as it is.",
-        "operationId": "stop_backup_v1_memory_backup_delete",
+        "operationId": "stop_backup",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2212,9 +2212,9 @@
         "tags": [
           "memory"
         ],
-        "summary": "Learnt",
+        "summary": "List Learnt",
         "description": "List what Kumo learnt about you lately, in its own words.",
-        "operationId": "learnt_v1_memory_learnt_get",
+        "operationId": "list_learnt",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2251,7 +2251,7 @@
         ],
         "summary": "Put Attachment",
         "description": "Send an attachment's bytes as the body, up to 50 MB for a photo and 500 MB for a file.\n\nThe id is the app's own, so sending it again changes nothing. Larger files, such as long\nrecordings, go in pieces through uploads.",
-        "operationId": "put_attachment_v1_attachments__attachment__put",
+        "operationId": "put_attachment",
         "security": [
           {
             "HTTPBearer": []
@@ -2371,7 +2371,7 @@
         ],
         "summary": "Get Attachment",
         "description": "Download an attachment's bytes. A Range header gets part of them.",
-        "operationId": "get_attachment_v1_attachments__attachment__get",
+        "operationId": "get_attachment",
         "security": [
           {
             "HTTPBearer": []
@@ -2432,7 +2432,7 @@
         ],
         "summary": "List Uploads",
         "description": "List uploads still arriving, so the app can resume them.",
-        "operationId": "list_uploads_v1_uploads_get",
+        "operationId": "list_uploads",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2467,7 +2467,7 @@
         ],
         "summary": "Start Upload",
         "description": "Start a large upload, such as a recording up to 4 GB; starting it again resumes it.",
-        "operationId": "start_upload_v1_uploads_post",
+        "operationId": "start_upload",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2544,7 +2544,7 @@
         ],
         "summary": "Get Upload",
         "description": "How much of an upload has arrived.",
-        "operationId": "get_upload_v1_uploads__upload__get",
+        "operationId": "get_upload",
         "security": [
           {
             "HTTPBearer": []
@@ -2610,7 +2610,7 @@
         ],
         "summary": "Put Piece",
         "description": "Send the next piece of an upload, from `offset`.",
-        "operationId": "put_piece_v1_uploads__upload__put",
+        "operationId": "put_piece",
         "security": [
           {
             "HTTPBearer": []
@@ -2718,7 +2718,7 @@
         ],
         "summary": "Cancel Upload",
         "description": "Abandon an upload and what's arrived of it.",
-        "operationId": "cancel_upload_v1_uploads__upload__delete",
+        "operationId": "cancel_upload",
         "security": [
           {
             "HTTPBearer": []
@@ -2779,7 +2779,7 @@
         ],
         "summary": "Finish Upload",
         "description": "Finish an upload, checked against its SHA-256; it becomes an attachment.",
-        "operationId": "finish_upload_v1_uploads__upload__finish_post",
+        "operationId": "finish_upload",
         "security": [
           {
             "HTTPBearer": []
@@ -2877,7 +2877,7 @@
         ],
         "summary": "List Files",
         "description": "Files Kumo showed you in the chat, each with every version, newest first.",
-        "operationId": "list_files_v1_files_get",
+        "operationId": "list_files",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2914,7 +2914,7 @@
         ],
         "summary": "Get File",
         "description": "One file Kumo showed you, with every version.",
-        "operationId": "get_file_v1_files__file__get",
+        "operationId": "get_file",
         "security": [
           {
             "HTTPBearer": []
@@ -2982,7 +2982,7 @@
         ],
         "summary": "List Recordings",
         "description": "Your recordings, newest first. They're kept, not transcribed, until voice comes back.",
-        "operationId": "list_recordings_v1_recordings_get",
+        "operationId": "list_recordings",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -3019,7 +3019,7 @@
         ],
         "summary": "Delete Recording",
         "description": "Delete a recording and its bytes.",
-        "operationId": "delete_recording_v1_recordings__attachment__delete",
+        "operationId": "delete_recording",
         "security": [
           {
             "HTTPBearer": []
@@ -3080,7 +3080,7 @@
         ],
         "summary": "List Motion",
         "description": "List things in motion, active and done, most recently changed first.",
-        "operationId": "list_motion_v1_motion_get",
+        "operationId": "list_motion",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -3117,7 +3117,7 @@
         ],
         "summary": "Read Motion",
         "description": "Read one thing in motion: its content and your taps.",
-        "operationId": "read_motion_v1_motion__motion__get",
+        "operationId": "read_motion",
         "security": [
           {
             "HTTPBearer": []
@@ -3183,9 +3183,9 @@
         "tags": [
           "motion"
         ],
-        "summary": "Tap",
+        "summary": "Tap Motion",
         "description": "Tick an item, or choose for a place; it shows over what Kumo set until Kumo sets it again.",
-        "operationId": "tap_v1_motion__motion__state_put",
+        "operationId": "tap_motion",
         "security": [
           {
             "HTTPBearer": []
@@ -3273,7 +3273,7 @@
         ],
         "summary": "List Made",
         "description": "List the pages Kumo made for you, most recently changed first.",
-        "operationId": "list_made_v1_made_get",
+        "operationId": "list_made",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -3310,7 +3310,7 @@
         ],
         "summary": "Read Made",
         "description": "Read one page Kumo made, with what you've ticked.",
-        "operationId": "read_made_v1_made__made__get",
+        "operationId": "read_made",
         "security": [
           {
             "HTTPBearer": []
@@ -3376,9 +3376,9 @@
         "tags": [
           "made"
         ],
-        "summary": "Tick",
+        "summary": "Tick Made",
         "description": "Tick an item on a page, or untick it.",
-        "operationId": "tick_v1_made__made__state_put",
+        "operationId": "tick_made",
         "security": [
           {
             "HTTPBearer": []
@@ -3466,7 +3466,7 @@
         ],
         "summary": "Read Understanding",
         "description": "Read Understanding you: Kumo's learning tracks and its questions for you.",
-        "operationId": "read_understanding_v1_understanding_get",
+        "operationId": "read_understanding",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -3501,9 +3501,9 @@
         "tags": [
           "understanding"
         ],
-        "summary": "Answer",
+        "summary": "Answer Question",
         "description": "Answer a question; Kumo files what it learnt, in the background.",
-        "operationId": "answer_v1_understanding_questions__question__answer_post",
+        "operationId": "answer_question",
         "security": [
           {
             "HTTPBearer": []
@@ -3601,7 +3601,7 @@
         ],
         "summary": "Not Now",
         "description": "Leave a question for later; it stays, lower down.",
-        "operationId": "not_now_v1_understanding_questions__question__not_now_post",
+        "operationId": "not_now",
         "security": [
           {
             "HTTPBearer": []
@@ -3669,7 +3669,7 @@
         ],
         "summary": "Read Dream",
         "description": "Read last night's dream, or the one Kumo is dreaming now, with its steps.",
-        "operationId": "read_dream_v1_dream_get",
+        "operationId": "read_dream",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -3704,7 +3704,7 @@
         ],
         "summary": "Dream Now",
         "description": "Ask Kumo to dream now, outside its time; one dream at a time.",
-        "operationId": "dream_now_v1_dream_post",
+        "operationId": "dream_now",
         "responses": {
           "202": {
             "description": "Successful Response",
@@ -3749,9 +3749,9 @@
         "tags": [
           "dream"
         ],
-        "summary": "Seen",
+        "summary": "See Dream",
         "description": "Say you've seen a dream, so it isn't shown as new.",
-        "operationId": "seen_v1_dreams__dream__seen_post",
+        "operationId": "see_dream",
         "security": [
           {
             "HTTPBearer": []
@@ -3819,7 +3819,7 @@
         ],
         "summary": "List Capabilities",
         "description": "List what Ito can be connected to, and how each stands.",
-        "operationId": "list_capabilities_v1_capabilities_get",
+        "operationId": "list_capabilities",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -3854,9 +3854,9 @@
         "tags": [
           "capabilities"
         ],
-        "summary": "Set Up",
+        "summary": "Set Up Capability",
         "description": "Connect a capability with what its setup asks for; it's checked before it's kept.",
-        "operationId": "set_up_v1_capabilities__capability__put",
+        "operationId": "set_up_capability",
         "security": [
           {
             "HTTPBearer": []
@@ -3950,9 +3950,9 @@
         "tags": [
           "capabilities"
         ],
-        "summary": "Turn Off",
+        "summary": "Turn Off Capability",
         "description": "Disconnect a capability and forget what its setup kept.",
-        "operationId": "turn_off_v1_capabilities__capability__delete",
+        "operationId": "turn_off_capability",
         "security": [
           {
             "HTTPBearer": []
@@ -4018,9 +4018,9 @@
         "tags": [
           "capabilities"
         ],
-        "summary": "Connect",
+        "summary": "Connect Capability",
         "description": "Start a capability's sign-in: show the code and address; it turns on once approved.",
-        "operationId": "connect_v1_capabilities__capability__connect_post",
+        "operationId": "connect_capability",
         "security": [
           {
             "HTTPBearer": []
@@ -4116,9 +4116,9 @@
         "tags": [
           "calendar"
         ],
-        "summary": "Events",
+        "summary": "List Events",
         "description": "List the events on every calendar between two instants, Kumo's blocks among them.",
-        "operationId": "events_v1_calendar_events_get",
+        "operationId": "list_events",
         "security": [
           {
             "HTTPBearer": []
@@ -4209,9 +4209,9 @@
         "tags": [
           "calendar"
         ],
-        "summary": "Change",
+        "summary": "Change Event",
         "description": "Move or rename an event by its uid, on any day (#224).",
-        "operationId": "change_v1_calendar_events__uid__patch",
+        "operationId": "change_event",
         "security": [
           {
             "HTTPBearer": []
@@ -4315,9 +4315,9 @@
         "tags": [
           "calendar"
         ],
-        "summary": "Delete",
+        "summary": "Delete Event",
         "description": "Remove an event by its uid.",
-        "operationId": "delete_v1_calendar_events__uid__delete",
+        "operationId": "delete_event",
         "security": [
           {
             "HTTPBearer": []
@@ -4396,9 +4396,9 @@
         "tags": [
           "places"
         ],
-        "summary": "Batch",
+        "summary": "Send Location",
         "description": "Send points and visits from the phone; the same batch again changes nothing.\n\nPoints less sure than 200 m, or that jump faster than a car could, are left out as noise.",
-        "operationId": "batch_v1_location_batches_post",
+        "operationId": "send_location",
         "requestBody": {
           "content": {
             "application/json": {
@@ -4463,9 +4463,9 @@
         "tags": [
           "places"
         ],
-        "summary": "Photos",
+        "summary": "Send Photos",
         "description": "Send where and when photos were taken, to fill in days the phone didn't record.",
-        "operationId": "photos_v1_location_photos_post",
+        "operationId": "send_photos",
         "requestBody": {
           "content": {
             "application/json": {
@@ -4530,9 +4530,9 @@
         "tags": [
           "places"
         ],
-        "summary": "Held",
+        "summary": "Read Location",
         "description": "Read what Ito holds of where you've been, and when the phone last sent any (#225).",
-        "operationId": "held_v1_location_get",
+        "operationId": "read_location",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4567,9 +4567,9 @@
         "tags": [
           "places"
         ],
-        "summary": "Forget",
+        "summary": "Forget Places",
         "description": "Forget where you were over some days: points and visits go for good.",
-        "operationId": "forget_v1_location_forget_post",
+        "operationId": "forget_places",
         "requestBody": {
           "content": {
             "application/json": {
@@ -4636,7 +4636,7 @@
         ],
         "summary": "Whereabouts",
         "description": "Say the phone's time zone now, so Kumo's clock and repeating wake-ups follow you.",
-        "operationId": "whereabouts_v1_devices__device__whereabouts_put",
+        "operationId": "whereabouts",
         "security": [
           {
             "HTTPBearer": []
@@ -4707,7 +4707,7 @@
         ],
         "summary": "List Places",
         "description": "List places, most time first; with start and end, only those visited then.",
-        "operationId": "list_places_v1_places_get",
+        "operationId": "list_places",
         "security": [
           {
             "HTTPBearer": []
@@ -4788,7 +4788,7 @@
         ],
         "summary": "Place Page",
         "description": "Read one place, with its latest visits and Kumo's line on it.\n\nThe line is written on the quick model from what you wrote on days you were there and what's\non your calendar there, and kept until that changes; absent until Kumo has written it.",
-        "operationId": "place_page_v1_places__place__get",
+        "operationId": "place_page",
         "security": [
           {
             "HTTPBearer": []
@@ -4854,7 +4854,7 @@
         ],
         "summary": "Edit Place",
         "description": "Change a place: its name, kind, whether it's your one home, or that it isn't a place.",
-        "operationId": "edit_place_v1_places__place__patch",
+        "operationId": "edit_place",
         "security": [
           {
             "HTTPBearer": []
@@ -4942,7 +4942,7 @@
         ],
         "summary": "Guess Place",
         "description": "Give the phone's guess at a place's name, from Apple's map.\n\nKept as the place's `guess` for you to confirm, and offered first when Kumo asks about it.\nLook one up for each unnamed place that matters, such as a new place made by moving a visit\nnext door. A place with a name since drops the guess and comes back as it is; sending again\nreplaces it.",
-        "operationId": "guess_place_v1_places__place__guess_put",
+        "operationId": "guess_place",
         "security": [
           {
             "HTTPBearer": []
@@ -5030,7 +5030,7 @@
         ],
         "summary": "Split Place",
         "description": "Split a place that was really two, such as a café and the shop next door.\n\nThe visits you choose move to a new place at their middle, with its name and kind if you give\nthem; the place keeps the rest and moves to their middle, so later visits go to whichever is\nnearer. Nothing is lost: every visit and photo stays.",
-        "operationId": "split_place_v1_places__place__split_post",
+        "operationId": "split_place",
         "security": [
           {
             "HTTPBearer": []
@@ -5118,7 +5118,7 @@
         ],
         "summary": "Move Visit",
         "description": "Wrong place? Put a visit at the place it really was, or next door (#242).\n\nWith no `place`, the visit was next door: it moves to a new place at its own spot, for the\nphone's map to guess the name of (`PUT /v1/places/{place}/guess`) and you or Kumo to name.",
-        "operationId": "move_visit_v1_visits__visit__patch",
+        "operationId": "move_visit",
         "security": [
           {
             "HTTPBearer": []
@@ -5206,7 +5206,7 @@
         ],
         "summary": "Day Thread",
         "description": "Read a day as a thread of places and the moves between them.",
-        "operationId": "day_thread_v1_days__day__get",
+        "operationId": "day_thread",
         "security": [
           {
             "HTTPBearer": []
@@ -5263,9 +5263,9 @@
         "tags": [
           "places"
         ],
-        "summary": "Trail",
+        "summary": "Read Trail",
         "description": "Read a day's points, thinned to at most 500, to draw its route.",
-        "operationId": "trail_v1_days__day__trail_get",
+        "operationId": "read_trail",
         "security": [
           {
             "HTTPBearer": []
@@ -5322,9 +5322,9 @@
         "tags": [
           "places"
         ],
-        "summary": "Heat",
+        "summary": "Read Heat",
         "description": "Read where you spent your time as a grid, each cell glowing by its hours.",
-        "operationId": "heat_v1_heat_get",
+        "operationId": "read_heat",
         "security": [
           {
             "HTTPBearer": []
@@ -5405,9 +5405,9 @@
         "tags": [
           "places"
         ],
-        "summary": "Trips",
+        "summary": "List Trips",
         "description": "List trips: days spent over 50 km from home, run together.",
-        "operationId": "trips_v1_trips_get",
+        "operationId": "list_trips",
         "security": [
           {
             "HTTPBearer": []
@@ -5476,7 +5476,7 @@
         ],
         "summary": "List People",
         "description": "List the people in your life by circle, from People pages and Contacts.",
-        "operationId": "list_people_v1_people_get",
+        "operationId": "list_people",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -5513,7 +5513,7 @@
         ],
         "summary": "Order Circles",
         "description": "Put your circles in the order you want them shown.",
-        "operationId": "order_circles_v1_people_circles_put",
+        "operationId": "order_circles",
         "requestBody": {
           "content": {
             "application/json": {
@@ -5578,9 +5578,9 @@
         "tags": [
           "people"
         ],
-        "summary": "Photo",
+        "summary": "Contact Photo",
         "description": "Download the photo on someone's card in Contacts.",
-        "operationId": "photo_v1_people_photos__contact__get",
+        "operationId": "contact_photo",
         "security": [
           {
             "HTTPBearer": []
@@ -5652,9 +5652,9 @@
         "tags": [
           "people"
         ],
-        "summary": "Person",
+        "summary": "Read Person",
         "description": "Read someone's People page, with their card in Contacts when it's linked.",
-        "operationId": "person_v1_people__person__get",
+        "operationId": "read_person",
         "security": [
           {
             "HTTPBearer": []
@@ -5720,9 +5720,9 @@
         "tags": [
           "life"
         ],
-        "summary": "Days",
+        "summary": "Life Days",
         "description": "Read a week, month or year of your life, with Kumo's line for it.\n\nAt most 366 days: a longer range gives its latest 366.",
-        "operationId": "days_v1_life_days_get",
+        "operationId": "life_days",
         "security": [
           {
             "HTTPBearer": []
@@ -5789,9 +5789,9 @@
         "tags": [
           "life"
         ],
-        "summary": "Search",
+        "summary": "Search Life",
         "description": "Search your life: Kumo's answer, memory and past chat, places, people, what's going on.",
-        "operationId": "search_v1_life_search_get",
+        "operationId": "search_life",
         "security": [
           {
             "HTTPBearer": []
@@ -5852,7 +5852,7 @@
         ],
         "summary": "Going On",
         "description": "List what's in motion in your life now, loudest first.",
-        "operationId": "going_on_v1_life_going_on_get",
+        "operationId": "going_on",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -5889,7 +5889,7 @@
         ],
         "summary": "About You",
         "description": "Read what Kumo knows about you, short, with what it learnt lately.",
-        "operationId": "about_you_v1_life_about_you_get",
+        "operationId": "about_you",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -5924,9 +5924,9 @@
         "tags": [
           "capabilities"
         ],
-        "summary": "State",
+        "summary": "Browser State",
         "description": "Read how Kumo's browser stands, and what it needs you for.",
-        "operationId": "state_v1_capabilities_browser_state_get",
+        "operationId": "browser_state",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -5961,9 +5961,9 @@
         "tags": [
           "capabilities"
         ],
-        "summary": "Takeover",
+        "summary": "Take Over Browser",
         "description": "Take over the browser: its page streams to the stream socket, and your taps go to it.",
-        "operationId": "takeover_v1_capabilities_browser_takeover_post",
+        "operationId": "take_over_browser",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -6028,9 +6028,9 @@
         "tags": [
           "capabilities"
         ],
-        "summary": "Hand Back",
+        "summary": "Hand Back Browser",
         "description": "Hand the browser back; Kumo carries on in the thread that asked you.",
-        "operationId": "hand_back_v1_capabilities_browser_hand_back_post",
+        "operationId": "hand_back_browser",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -6097,7 +6097,7 @@
         ],
         "summary": "Share",
         "description": "Share something from the phone: Kumo places it in the thread it belongs to, or a new one.",
-        "operationId": "share_v1_shares_post",
+        "operationId": "share",
         "requestBody": {
           "content": {
             "application/json": {
@@ -6164,7 +6164,7 @@
         ],
         "summary": "Read Share",
         "description": "Read where a share was placed.",
-        "operationId": "read_share_v1_shares__share__get",
+        "operationId": "read_share",
         "security": [
           {
             "HTTPBearer": []
@@ -6232,7 +6232,7 @@
         ],
         "summary": "Read Onboarding",
         "description": "Read how getting started is going.\n\nThe catch-up's progress while Kumo reads, then what it found: beliefs to confirm, bookings it\nadded and what it put in motion. Every change comes as an `onboarding` change.",
-        "operationId": "read_onboarding_v1_onboarding_get",
+        "operationId": "read_onboarding",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -6269,7 +6269,7 @@
         ],
         "summary": "Finish Onboarding",
         "description": "Finish getting started, once the app has shown what Kumo found; again changes nothing.",
-        "operationId": "finish_onboarding_v1_onboarding_done_post",
+        "operationId": "finish_onboarding",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -6306,7 +6306,7 @@
         ],
         "summary": "Replay Onboarding",
         "description": "Run getting started again, to see it.\n\nNothing is wiped: accounts already connected stay connected, and the catch-up reads only an\naccount that connects now. Without one, Kumo names what it believes from memory, and the\nproposal's `motions` is everything in motion now. Kumo asks its first question again. While\ngetting started runs, this changes nothing.",
-        "operationId": "replay_onboarding_v1_onboarding_replay_post",
+        "operationId": "replay_onboarding",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -6343,7 +6343,7 @@
         ],
         "summary": "Answer Belief",
         "description": "Confirm a belief, or correct it in your words.\n\nA correction is Kumo's to make: it fixes its memory in the background, and the belief's\n`answer` follows in an `onboarding` change.",
-        "operationId": "answer_belief_v1_onboarding_beliefs__belief__post",
+        "operationId": "answer_belief",
         "security": [
           {
             "HTTPBearer": []
@@ -6431,9 +6431,9 @@
         "tags": [
           "changes"
         ],
-        "summary": "Follow",
+        "summary": "Follow Changes",
         "description": "Every change after `after`, oldest first, then each new one as it's committed.\n\nEach server-sent event's data is one change: `put` (the item's new value), `delete` or\n`append`. A `reset` instead means the cursor can't be followed: fetch state again. A comment\nline is sent after 15 quiet seconds, so the connection is known to be alive.",
-        "operationId": "follow_v1_changes_get",
+        "operationId": "follow_changes",
         "security": [
           {
             "HTTPBearer": []

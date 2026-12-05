@@ -99,7 +99,7 @@ _change: TypeAdapter[Change] = TypeAdapter(Change)
     dependencies=[Authorized],
     responses=problems(401, 422),
 )
-async def follow(
+async def follow_changes(
     db: StoreDep,
     request: Request,
     after: Annotated[int, Query(ge=0, description="The cursor from your last read or change.")],

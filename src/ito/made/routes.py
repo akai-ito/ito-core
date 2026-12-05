@@ -30,6 +30,6 @@ async def read_made(made: str, request: Request, db: StoreDep) -> MadeDetail:
 
 
 @router.put("/{made}/state", responses=problems(400, 401, 404, 422))
-async def tick(made: str, given: MadeTick, request: Request) -> Made:
+async def tick_made(made: str, given: MadeTick, request: Request) -> Made:
     """Tick an item on a page, or untick it."""
     return await _pages(request).tick(made, given.item, done=given.done)

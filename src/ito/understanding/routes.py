@@ -23,7 +23,7 @@ async def read_understanding(db: StoreDep) -> UnderstandingRead:
 
 
 @router.post("/questions/{question}/answer", responses=problems(400, 401, 404, 409, 422))
-async def answer(question: str, given: QuestionAnswer, request: Request) -> Question:
+async def answer_question(question: str, given: QuestionAnswer, request: Request) -> Question:
     """Answer a question; Kumo files what it learnt, in the background."""
     return await _understanding(request).answer(question, given)
 

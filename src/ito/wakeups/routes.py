@@ -23,18 +23,18 @@ async def list_wake_ups(db: StoreDep) -> WakeUpsRead:
 
 
 @router.patch("/{wake_up}", responses=problems(400, 401, 404, 422))
-async def change(wake_up: str, edit: WakeUpEdit, request: Request) -> WakeUp:
+async def change_wake_up(wake_up: str, edit: WakeUpEdit, request: Request) -> WakeUp:
     """Move a wake-up, change how it repeats, or what it's for."""
     return await _wake_ups(request).change(wake_up, edit)
 
 
 @router.delete("/{wake_up}", status_code=status.HTTP_204_NO_CONTENT, responses=problems(401, 404))
-async def cancel(wake_up: str, request: Request) -> None:
+async def cancel_wake_up(wake_up: str, request: Request) -> None:
     """Cancel a wake-up; a repeating one with every time to come."""
     await _wake_ups(request).drop(wake_up)
 
 
 @router.post("/{wake_up}/skip", responses=problems(401, 404, 422))
-async def skip(wake_up: str, request: Request) -> Skipped:
+async def skip_wake_up(wake_up: str, request: Request) -> Skipped:
     """Skip a repeating wake-up's next time; it comes back at the one after, or goes."""
     return Skipped(wake_up=await _wake_ups(request).skip(wake_up))

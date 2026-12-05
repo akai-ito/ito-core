@@ -243,7 +243,7 @@ async def _where_time_went(
 
 
 @router.get("/days", responses=problems(401, 422))
-async def days(request: Request, start: DayText, end: DayText) -> LifeDays:
+async def life_days(request: Request, start: DayText, end: DayText) -> LifeDays:
     """Read a week, month or year of your life, with Kumo's line for it.
 
     At most 366 days: a longer range gives its latest 366.
@@ -334,7 +334,7 @@ async def days(request: Request, start: DayText, end: DayText) -> LifeDays:
 
 
 @router.get("/search", responses=problems(401, 422))
-async def search(
+async def search_life(
     request: Request, query: Annotated[str, Query(min_length=1, max_length=200, pattern=r"\S")]
 ) -> LifeSearch:
     """Search your life: Kumo's answer, memory and past chat, places, people, what's going on."""

@@ -29,21 +29,21 @@ def _memory(request: Request) -> Memory:
 
 
 @router.get("/in-mind", responses=problems(401))
-async def in_mind(request: Request, db: StoreDep) -> InMindRead:
+async def read_in_mind(request: Request, db: StoreDep) -> InMindRead:
     """Portrait, Now and How to help you: the pages Kumo has in mind on every turn."""
     read = await _memory(request).in_mind_pages()
     return read.model_copy(update={"cursor": await db.read(cursor)})
 
 
 @router.get("/shelves", responses=problems(401))
-async def shelves(request: Request, db: StoreDep) -> Shelves:
+async def list_shelves(request: Request, db: StoreDep) -> Shelves:
     """Each shelf of Kumo's memory, with how many pages it holds."""
     counts = await _memory(request).shelf_counts()
     return Shelves(shelves=tuple(counts), cursor=await db.read(cursor))
 
 
 @router.get("/pages", responses=problems(401, 422))
-async def pages(
+async def list_pages(
     request: Request, db: StoreDep, shelf: Annotated[Shelf, Query(strict=False)]
 ) -> PagesRead:
     """List the pages on a shelf, most recently changed first."""
@@ -52,7 +52,7 @@ async def pages(
 
 
 @router.get("/page", responses=problems(401, 404, 422))
-async def page(
+async def read_page(
     request: Request,
     address: Annotated[
         str,
@@ -68,19 +68,19 @@ async def page(
 
 
 @router.get("/recent", responses=problems(401))
-async def recent(request: Request) -> RecentRead:
+async def recent_changes(request: Request) -> RecentRead:
     """List what changed in memory lately, newest first, with what Kumo learnt."""
     return RecentRead(changes=tuple(await _memory(request).recent()))
 
 
 @router.get("/changes/{change}", responses=problems(401, 404))
-async def change(change: str, request: Request) -> MemoryChangeDetail:
+async def read_change(change: str, request: Request) -> MemoryChangeDetail:
     """Show what one change did to its page: the page before and after."""
     return await _memory(request).change(change)
 
 
 @router.get("/chapters", responses=problems(401))
-async def chapters(request: Request) -> ChaptersRead:
+async def list_chapters(request: Request) -> ChaptersRead:
     """List the chapters of your life, newest first."""
     return ChaptersRead(chapters=tuple(await _memory(request).chapters()))
 
@@ -91,7 +91,7 @@ def _backups(request: Request) -> Backups:
 
 
 @router.get("/backup", responses=problems(401))
-async def backup(request: Request) -> Backup:
+async def read_backup(request: Request) -> Backup:
     """Read where memory is backed up, and when it last went.
 
     While Ito Memory is being installed, reading this looks at GitHub again at once; what changes
@@ -101,7 +101,7 @@ async def backup(request: Request) -> Backup:
 
 
 @router.post("/backup", responses=problems(401, 409, 502))
-async def back_up(request: Request) -> Backup:
+async def back_up_memory(request: Request) -> Backup:
     """Back memory up to GitHub, through Ito Memory, Ito's GitHub app.
 
     Answers with the code to enter on GitHub's page. Once you approve it, GitHub hands the server
@@ -125,6 +125,6 @@ async def stop_backup(request: Request) -> Backup:
 
 
 @router.get("/learnt", responses=problems(401))
-async def learnt(db: StoreDep) -> LearntRead:
+async def list_learnt(db: StoreDep) -> LearntRead:
     """List what Kumo learnt about you lately, in its own words."""
     return LearntRead(learnt=tuple(await db.read(store.learnt_lines)))

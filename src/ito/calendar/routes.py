@@ -16,7 +16,7 @@ def _calendars(request: Request) -> Calendars:
 
 
 @router.get("/events", responses=problems(401, 409, 422, 502))
-async def events(
+async def list_events(
     request: Request,
     start: Annotated[datetime, Query(description="From this instant.")],
     end: Annotated[datetime, Query(description="Up to this instant.")],
@@ -26,7 +26,7 @@ async def events(
 
 
 @router.patch("/events/{uid}", responses=problems(400, 401, 404, 409, 422, 502))
-async def change(uid: str, edit: EventEdit, request: Request) -> CalendarItem:
+async def change_event(uid: str, edit: EventEdit, request: Request) -> CalendarItem:
     """Move or rename an event by its uid, on any day (#224)."""
     return await _calendars(request).change(uid, edit)
 
@@ -34,6 +34,6 @@ async def change(uid: str, edit: EventEdit, request: Request) -> CalendarItem:
 @router.delete(
     "/events/{uid}", status_code=status.HTTP_204_NO_CONTENT, responses=problems(401, 404, 409, 502)
 )
-async def delete(uid: str, request: Request) -> None:
+async def delete_event(uid: str, request: Request) -> None:
     """Remove an event by its uid."""
     await _calendars(request).delete(uid)

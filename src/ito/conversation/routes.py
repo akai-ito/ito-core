@@ -30,7 +30,7 @@ def _conversation(request: Request) -> Conversation:
 @router.post(
     "/messages", status_code=status.HTTP_202_ACCEPTED, responses=problems(400, 401, 404, 422)
 )
-async def send(new: NewMessage, request: Request) -> Message:
+async def send_message(new: NewMessage, request: Request) -> Message:
     """Send a message. Kumo starts a turn on it, or takes it into the turn it's working on."""
     return await _conversation(request).send(new)
 
@@ -72,7 +72,7 @@ async def read_messages(
 
 
 @router.post("/turns/{turn}/stop", responses=problems(401, 404))
-async def stop(turn: str, request: Request) -> Turn:
+async def stop_turn(turn: str, request: Request) -> Turn:
     """Stop a turn. It ends within five seconds, however the engine is doing."""
     return await _conversation(request).stop(turn)
 
@@ -80,6 +80,6 @@ async def stop(turn: str, request: Request) -> Turn:
 @router.post(
     "/turns/{turn}/retry", status_code=status.HTTP_202_ACCEPTED, responses=problems(401, 404, 409)
 )
-async def retry(turn: str, request: Request) -> Turn:
+async def retry_turn(turn: str, request: Request) -> Turn:
     """Try a failed turn again, as a new turn on the same messages."""
     return await _conversation(request).retry(turn)

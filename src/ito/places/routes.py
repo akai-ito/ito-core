@@ -40,7 +40,7 @@ def _places(request: Request) -> Places:
 
 
 @router.post("/location/batches", responses=problems(400, 401, 422))
-async def batch(given: Batch, request: Request) -> BatchResult:
+async def send_location(given: Batch, request: Request) -> BatchResult:
     """Send points and visits from the phone; the same batch again changes nothing.
 
     Points less sure than 200 m, or that jump faster than a car could, are left out as noise.
@@ -49,7 +49,7 @@ async def batch(given: Batch, request: Request) -> BatchResult:
 
 
 @router.post("/location/photos", responses=problems(400, 401, 422))
-async def photos(given: Photos, request: Request) -> Held:
+async def send_photos(given: Photos, request: Request) -> Held:
     """Send where and when photos were taken, to fill in days the phone didn't record."""
     places = _places(request)
     await places.add_photos(given)
@@ -57,13 +57,13 @@ async def photos(given: Photos, request: Request) -> Held:
 
 
 @router.get("/location", responses=problems(401))
-async def held(request: Request) -> Held:
+async def read_location(request: Request) -> Held:
     """Read what Ito holds of where you've been, and when the phone last sent any (#225)."""
     return await _places(request).held()
 
 
 @router.post("/location/forget", responses=problems(400, 401, 422))
-async def forget(given: Forget, request: Request) -> Held:
+async def forget_places(given: Forget, request: Request) -> Held:
     """Forget where you were over some days: points and visits go for good."""
     places = _places(request)
     await places.forget(given.start, given.end)
@@ -150,13 +150,13 @@ async def day_thread(day: DayPath, request: Request) -> DayThread:
 
 
 @router.get("/days/{day}/trail", responses=problems(401, 422))
-async def trail(day: DayPath, request: Request) -> Trail:
+async def read_trail(day: DayPath, request: Request) -> Trail:
     """Read a day's points, thinned to at most 500, to draw its route."""
     return await _places(request).trail(parse_day(day))
 
 
 @router.get("/heat", responses=problems(401, 422))
-async def heat(
+async def read_heat(
     request: Request,
     start: DayText,
     end: DayText,
@@ -167,7 +167,7 @@ async def heat(
 
 
 @router.get("/trips", responses=problems(401, 422))
-async def trips(request: Request, start: DayText, end: DayText) -> TripsRead:
+async def list_trips(request: Request, start: DayText, end: DayText) -> TripsRead:
     """List trips: days spent over 50 km from home, run together."""
     found = await _places(request).trips(parse_day(start), parse_day(end))
     return TripsRead(trips=tuple(found))

@@ -29,6 +29,6 @@ async def dream_now(request: Request) -> Dream:
 
 
 @router.post("/dreams/{dream}/seen", responses=problems(401, 404))
-async def seen(dream: str, request: Request) -> Dream:
+async def see_dream(dream: str, request: Request) -> Dream:
     """Say you've seen a dream, so it isn't shown as new."""
     return await _dreams(request).seen(dream)

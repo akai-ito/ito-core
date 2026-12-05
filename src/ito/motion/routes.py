@@ -33,6 +33,6 @@ async def read_motion(motion: str, request: Request, db: StoreDep) -> MotionDeta
 
 
 @router.put("/{motion}/state", responses=problems(400, 401, 404, 422))
-async def tap(motion: str, given: Tap, request: Request) -> Motion:
+async def tap_motion(motion: str, given: Tap, request: Request) -> Motion:
     """Tick an item, or choose for a place; it shows over what Kumo set until Kumo sets it again."""
     return await _motions(request).tap(motion, given)

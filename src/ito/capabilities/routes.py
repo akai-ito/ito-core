@@ -21,18 +21,18 @@ async def list_capabilities(request: Request) -> CapabilitiesRead:
 
 
 @router.put("/{capability}", responses=problems(400, 401, 404, 422, 502))
-async def set_up(capability: str, setup: Setup, request: Request) -> Capability:
+async def set_up_capability(capability: str, setup: Setup, request: Request) -> Capability:
     """Connect a capability with what its setup asks for; it's checked before it's kept."""
     return await _capabilities(request).set_up(capability, setup.values)
 
 
 @router.post("/{capability}/connect", responses=problems(400, 401, 404, 422, 502))
-async def connect(capability: str, setup: Setup, request: Request) -> SignIn:
+async def connect_capability(capability: str, setup: Setup, request: Request) -> SignIn:
     """Start a capability's sign-in: show the code and address; it turns on once approved."""
     return await _capabilities(request).sign_in(capability, setup.values)
 
 
 @router.delete("/{capability}", responses=problems(401, 404))
-async def turn_off(capability: str, request: Request) -> Capability:
+async def turn_off_capability(capability: str, request: Request) -> Capability:
     """Disconnect a capability and forget what its setup kept."""
     return await _capabilities(request).turn_off(capability)

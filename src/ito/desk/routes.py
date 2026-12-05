@@ -53,13 +53,13 @@ def _day(given: str | None) -> dt.date | None:
 
 
 @router.post("/done/{entry}/undo", responses=problems(401, 404, 409))
-async def undo(entry: str, request: Request) -> DoneEntry:
+async def undo_done(entry: str, request: Request) -> DoneEntry:
     """Undo something Kumo did, while it can still be undone."""
     return await _desk(request).undo(entry)
 
 
 @router.post("/done/{entry}/wrong", responses=problems(400, 401, 404, 422))
-async def wrong(entry: str, said: Wrong, request: Request) -> DoneEntry:
+async def mark_wrong(entry: str, said: Wrong, request: Request) -> DoneEntry:
     """Tell Kumo something it did was wrong: undone where it can be, and learnt from."""
     return await _desk(request).wrong(entry, said.text)
 

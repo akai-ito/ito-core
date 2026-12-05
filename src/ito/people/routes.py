@@ -30,13 +30,13 @@ async def order_circles(given: CircleOrderEdit, request: Request) -> CircleOrder
     response_class=Response,
     responses={200: {"content": {"image/*": {}}}, **problems(401, 404, 502)},
 )
-async def photo(contact: str, request: Request) -> Response:
+async def contact_photo(contact: str, request: Request) -> Response:
     """Download the photo on someone's card in Contacts."""
     data, media = await _people(request).photo(contact)
     return Response(data, media_type=media)
 
 
 @router.get("/{person}", responses=problems(401, 404))
-async def person(person: str, request: Request) -> PersonPage:
+async def read_person(person: str, request: Request) -> PersonPage:
     """Read someone's People page, with their card in Contacts when it's linked."""
     return await _people(request).person(person)
