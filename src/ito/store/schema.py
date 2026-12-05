@@ -1,6 +1,7 @@
 from ito.access import tables as _access
 from ito.background import tables as _background
 from ito.capabilities import tables as _capabilities
+from ito.contacts import tables as _contacts
 from ito.conversation import tables as _conversation
 from ito.desk import tables as _desk
 from ito.dream import tables as _dream
@@ -25,6 +26,7 @@ _ = (
     _access,
     _background,
     _capabilities,
+    _contacts,
     _conversation,
     _desk,
     _dream,

@@ -1,4 +1,5 @@
 from http import HTTPStatus
+from typing import Literal
 from urllib.parse import urljoin
 from xml.etree import ElementTree as ET
 
@@ -7,7 +8,12 @@ import httpx
 from ito.core.models import Model
 
 deadline = 20.0
-_ns = {"d": "DAV:", "c": "urn:ietf:params:xml:ns:caldav", "a": "http://apple.com/ns/ical/"}
+_ns = {
+    "d": "DAV:",
+    "c": "urn:ietf:params:xml:ns:caldav",
+    "card": "urn:ietf:params:xml:ns:carddav",
+    "a": "http://apple.com/ns/ical/",
+}
 
 
 class DavError(Exception):
@@ -33,15 +39,17 @@ def _propfind(*props: str) -> str:
     inner = "".join(props)
     return (
         '<?xml version="1.0" encoding="utf-8"?>'
-        f'<d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" '
+        '<d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" '
+        'xmlns:card="urn:ietf:params:xml:ns:carddav" '
         f'xmlns:a="http://apple.com/ns/ical/"><d:prop>{inner}</d:prop></d:propfind>'
     )
 
 
 # Why: CalDAV is WebDAV with a few XML reports; httpx speaks it directly, async, with deadlines.
 class Dav:
-    def __init__(self, base: str, username: str, password: str) -> None:
+    def __init__(self, base: str, username: str, password: str, *, cards: bool = False) -> None:
         self._base = base
+        self._cards = cards
         self._client = httpx.AsyncClient(
             auth=(username, password), timeout=deadline, follow_redirects=True
         )
@@ -71,9 +79,10 @@ class Dav:
             raise DavError(message)
         return urljoin(str(answer.url), found.strip())
 
-    async def home(self, kind: str = "c:calendar-home-set") -> str:
+    async def home(self) -> str:
         if self._home is None:
             principal = await self._href(self._base, "d:current-user-principal")
+            kind = "card:addressbook-home-set" if self._cards else "c:calendar-home-set"
             self._home = await self._href(principal, kind)
         return self._home
 
@@ -84,7 +93,8 @@ class Dav:
         found: list[Collection] = []
         for response in ET.fromstring(answer.content).findall("d:response", _ns):
             kinds = response.find(".//d:resourcetype", _ns)
-            if kinds is None or kinds.find("c:calendar", _ns) is None:
+            wanted = "card:addressbook" if self._cards else "c:calendar"
+            if kinds is None or kinds.find(wanted, _ns) is None:
                 continue
             href = urljoin(home, (response.findtext("d:href", "", _ns) or "").strip())
             name = (
@@ -116,7 +126,9 @@ class Dav:
             raise DavError(message)
         found: list[Resource] = []
         for response in ET.fromstring(answer.content).findall("d:response", _ns):
-            data = response.findtext(".//c:calendar-data", None, _ns)
+            data = response.findtext(
+                ".//card:address-data" if self._cards else ".//c:calendar-data", None, _ns
+            )
             if data is None:
                 continue
             found.append(
@@ -128,16 +140,18 @@ class Dav:
             )
         return found
 
-    async def put(self, href: str, data: str, etag: str | None) -> None:
-        headers = {"Content-Type": "text/calendar; charset=utf-8"}
+    async def put(self, href: str, data: str, etag: str | None) -> str | None:
+        kind = "text/vcard" if self._cards else "text/calendar"
+        headers = {"Content-Type": f"{kind}; charset=utf-8"}
         headers |= {"If-Match": etag} if etag else {"If-None-Match": "*"}
         answer = await self._request("PUT", href, data, headers)
         if answer.status_code == HTTPStatus.PRECONDITION_FAILED:
             message = "It changed on the calendar meanwhile: read it again."
             raise DavError(message)
         if answer.is_error:
-            message = f"The calendar didn't keep it ({answer.status_code})."
+            message = f"The server didn't keep it ({answer.status_code})."
             raise DavError(message)
+        return answer.headers.get("ETag")
 
     async def delete(self, href: str, etag: str | None) -> None:
         answer = await self._request("DELETE", href, None, {"If-Match": etag} if etag else {})
@@ -168,4 +182,19 @@ def uid_query(uid: str) -> str:
         '</d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT">'
         f'<c:prop-filter name="UID"><c:text-match collation="i;octet">{safe}</c:text-match>'
         "</c:prop-filter></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>"
+    )
+
+
+type DavKind = Literal["calendar", "cards"]
+
+
+def make_dav(base: str, username: str, password: str, kind: DavKind) -> Dav:
+    return Dav(base, username, password, cards=kind == "cards")
+
+
+def cards_query() -> str:
+    return (
+        '<?xml version="1.0" encoding="utf-8"?><card:addressbook-query xmlns:d="DAV:" '
+        'xmlns:card="urn:ietf:params:xml:ns:carddav"><d:prop><d:getetag/><card:address-data/>'
+        "</d:prop></card:addressbook-query>"
     )

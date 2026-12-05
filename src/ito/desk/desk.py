@@ -81,6 +81,7 @@ class Desk:
         self.tracks: Corrections | None = None
         self.undoers: dict[str, Undoer] = {}
         self.handlers: dict[CardKind, CardHandler] = {}
+        self.actions: dict[str, CardHandler] = {}
         self._changed = asyncio.Event()
         self._acting: set[asyncio.Task[None]] = set()
 
@@ -172,7 +173,9 @@ class Desk:
                 return card
             raise ConflictError("Kumo is already acting on your answer.")
         _check(card, answer)
-        handler = self.handlers.get(card.kind)
+        action = (card.detail or {}).get("action")
+        handler = self.actions.get(action) if isinstance(action, str) else None
+        handler = handler or self.handlers.get(card.kind)
         if handler is not None:
             working = await self._store.write(store.set_card_state, id_, CardState.WORKING, answer)
             self._act(self._handle(working, answer, handler))

@@ -134,6 +134,8 @@ ignore = [
 ]
 "tests/support/dav.py" = [
   "PLR0911", # one answer per WebDAV method and path, as a server's would be
+  "PLR0912",
+  "C901",
   "E501",    # the XML a CalDAV server answers, kept whole to read
 ]
 "tests/support/server.py" = [

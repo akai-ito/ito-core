@@ -93,7 +93,7 @@ async def running(home: Path, clock: FakeClock) -> AsyncGenerator[Running]:
             apns,
             WordEmbedder(),
             lambda servers: FakeMailbox(mail, servers),
-            lambda _, user, password: Dav(dav_url, user, password),
+            lambda _, user, password, kind: Dav(dav_url, user, password, cards=kind == "cards"),
         )
         settings = uvicorn.Config(
             app, host="127.0.0.1", port=0, log_config=None, timeout_graceful_shutdown=1

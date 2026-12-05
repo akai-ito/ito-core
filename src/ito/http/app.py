@@ -13,7 +13,7 @@ from fastapi import Depends, FastAPI
 from ito import __version__
 from ito.access import routes as access_routes
 from ito.calendar import routes as calendar_routes
-from ito.calendar.dav import Dav
+from ito.calendar.dav import Dav, DavKind, make_dav
 from ito.capabilities import routes as capability_routes
 from ito.conversation import routes as conversation_routes
 from ito.core.clock import Clock, SystemClock
@@ -76,7 +76,7 @@ def create_app(
     apns: Apns | None = None,
     embedder: Embedder | None = None,
     mailbox: Callable[[Servers], Mailbox] = ImapMailbox,
-    dav: Callable[[str, str, str], Dav] = Dav,
+    dav: Callable[[str, str, str, DavKind], Dav] = make_dav,
 ) -> FastAPI:
     kumo = Kumo(config, store, clock, engine, ids, apns, embedder, mailbox, dav)
     chat_tools = build_chat(kumo)
@@ -105,6 +105,7 @@ def create_app(
                 group.create_task(kumo.dreams.schedule_forever()),
                 group.create_task(kumo.mails.watch_forever()),
                 group.create_task(kumo.mails.send_forever()),
+                group.create_task(kumo.contacts.refresh_forever()),
             ]
             try:
                 yield

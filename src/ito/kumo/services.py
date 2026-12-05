@@ -3,8 +3,9 @@ from pathlib import Path
 
 from ito.background.runs import Background
 from ito.calendar.calendar import Calendars
-from ito.calendar.dav import Dav
+from ito.calendar.dav import Dav, DavKind, make_dav
 from ito.capabilities.capabilities import Capabilities
+from ito.contacts.contacts import Contacts
 from ito.conversation.models import Message, Outcome, StartedBy, Turn
 from ito.conversation.turns import Conversation
 from ito.core.clock import Clock
@@ -49,7 +50,7 @@ class Kumo:
         apns: Apns | None = None,
         embedder: Embedder | None = None,
         mailbox: Callable[[Servers], Mailbox] = ImapMailbox,
-        dav: Callable[[str, str, str], Dav] = Dav,
+        dav: Callable[[str, str, str, DavKind], Dav] = make_dav,
     ) -> None:
         self.config = config
         self.store = db
@@ -97,10 +98,22 @@ class Kumo:
             mailbox,
         )
         self.mails.sent.append(self._mail_sent)
-        self.calendars = Calendars(db, clock, ids, self.issues, dav)
+        self.calendars = Calendars(
+            db,
+            clock,
+            ids,
+            self.issues,
+            lambda base, user, password: dav(base, user, password, "calendar"),
+        )
         self.wake_ups.event_line = self.calendars.event_line
-        self.capabilities.connects["icloud"] = [self.calendars.connect]
-        self.capabilities.disconnects["icloud"] = [self.calendars.disconnect]
+        self.contacts = Contacts(
+            db, clock, self.desk, lambda base, user, password: dav(base, user, password, "cards")
+        )
+        self.capabilities.connects["icloud"] = [self.calendars.connect, self.contacts.connect]
+        self.capabilities.disconnects["icloud"] = [
+            self.calendars.disconnect,
+            self.contacts.disconnect,
+        ]
         for provider in ("icloud", "gmail"):
             self.capabilities.connects.setdefault(provider, []).append(self._connector(provider))
             self.capabilities.disconnects.setdefault(provider, []).append(
@@ -188,3 +201,4 @@ class Kumo:
         await self.memory.close()
         await self.mails.close()
         await self.calendars.close()
+        await self.contacts.close()

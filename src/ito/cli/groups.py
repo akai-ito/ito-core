@@ -11,6 +11,7 @@ from ito.core.models import Model
 
 groups = {
     "mail": "Their mail: search, read, file, draft, send (with auto-send), raw .eml.",
+    "contacts": "Their iCloud Contacts: search, read, add, update, propose merges and deletes.",
 }
 
 

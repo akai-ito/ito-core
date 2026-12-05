@@ -7,6 +7,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
 
 from ito.calendar import tools as calendar_tools
+from ito.contacts import tools as contacts_tools
 from ito.conversation import store
 from ito.conversation.models import StartedBy, ThreadState, main
 from ito.core import times
@@ -445,6 +446,7 @@ def build_chat(kumo: Kumo) -> MCPServer:
 def build_cli(kumo: Kumo) -> MCPServer:
     tools = MCPServer("ito-cli")
     mail_tools.register(tools, kumo.mails)
+    contacts_tools.register(tools, kumo.contacts)
     return tools
 
 
