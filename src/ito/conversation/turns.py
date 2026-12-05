@@ -134,11 +134,11 @@ class Conversation:
         local = self.clock.now().astimezone(ZoneInfo(settings.time_zone))
         now = f"{local:%A} {local.day} {local:%B %Y}, {local:%H:%M}"
         return TurnContext(
-            instructions=prompts.render("kumo.md", lead_name=settings.lead_name),
+            instructions=prompts.render("kumo.md.jinja", lead_name=settings.lead_name),
             in_mind=prompts.render(
-                "in-mind.md", thread=None if here.id == main else here, side_threads=sides
+                "in-mind.md.jinja", thread=None if here.id == main else here, side_threads=sides
             ),
-            now=prompts.render("now.md", now=now, time_zone=settings.time_zone),
+            now=prompts.render("now.md.jinja", now=now, time_zone=settings.time_zone),
             model=settings.model,
             effort=settings.effort,
             tools=self._tools(thread),
