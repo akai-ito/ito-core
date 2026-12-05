@@ -19,6 +19,7 @@ class LineInput(Model):
     wake_up: str | None = None
     event: str | None = None
     message: str | None = None
+    done: str | None = None
 
 
 def _run_of(callers: Callers, context: Context) -> str | None:
@@ -61,7 +62,8 @@ def register(tools: MCPServer, dreams: Dreams, callers: Callers, *, work: bool) 
         """Leave the record of this dream: a headline for the night and short lines.
 
         Each line is in one group (planned, tidied, noticed or saved) and points at what it
-        changed, by page address, wake-up id, your block's uid or message id, so they can open it.
+        changed, by page address, wake-up id, your block's uid or message id, so they can open it,
+        and at the Done entry you recorded for it (done), so they can undo it.
         Calling it again replaces the lines.
         """
         run = _run_of(callers, context)

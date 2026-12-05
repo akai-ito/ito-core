@@ -45,6 +45,11 @@ class DreamLine(Model):
     wake_up: str | None = None
     event: str | None = None
     message: str | None = None
+    done: Annotated[
+        str | None, Field(description="The Done entry its change made, to undo or call wrong.")
+    ] = None
+    undo: Annotated[bool, Field(description="Whether that change can still be taken back.")] = False
+    undone: Annotated[bool, Field(description="Whether it was taken back.")] = False
 
 
 class Dream(Model):

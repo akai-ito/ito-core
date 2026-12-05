@@ -1,7 +1,7 @@
 {
   "scenario": {
     "title": "Kumo dreams at night",
-    "summary": "During the day Kumo notes a moment for the journal. At four in the morning it dreams: it reads back, writes the journal (the app weaves its steps), and leaves a headline with a few lines. Your phone gets the headline when it's done; a second dream that night doesn't happen."
+    "summary": "During the day Kumo notes a moment for the journal. At four in the morning it dreams: it reads back, writes the journal (the app weaves its steps), and leaves a headline with a few lines. A line points at the Done entry its change made. Your phone gets the headline when it's done; a second dream that night doesn't happen."
   },
   "steps": [
     {
@@ -373,6 +373,31 @@
       "event": {
         "id": 13,
         "at": "2026-12-05T04:00:00.000Z",
+        "kind": "done",
+        "op": "put",
+        "key": "d_1",
+        "value": {
+          "id": "d_1",
+          "at": "2026-12-05T04:00:00.000Z",
+          "text": "Moved Saturday's run to the morning",
+          "reason": null,
+          "quiet": false,
+          "undo": false,
+          "undone_at": null,
+          "wrong_at": null,
+          "mail": null,
+          "event": null,
+          "motion": null,
+          "track": null,
+          "dream": "dr_1"
+        }
+      }
+    },
+    {
+      "at": 68400000,
+      "event": {
+        "id": 14,
+        "at": "2026-12-05T04:00:00.000Z",
         "kind": "dream",
         "op": "put",
         "key": "dr_1",
@@ -390,7 +415,21 @@
               "page": "memory:journal/2026-12-04",
               "wake_up": null,
               "event": null,
-              "message": null
+              "message": null,
+              "done": null,
+              "undo": false,
+              "undone": false
+            },
+            {
+              "group": "planned",
+              "text": "Saturday's run is first thing",
+              "page": null,
+              "wake_up": null,
+              "event": null,
+              "message": null,
+              "done": "d_1",
+              "undo": false,
+              "undone": false
             }
           ],
           "steps": [
@@ -413,7 +452,7 @@
     {
       "at": 68400000,
       "event": {
-        "id": 14,
+        "id": 15,
         "at": "2026-12-05T04:00:00.000Z",
         "kind": "dream",
         "op": "put",
@@ -432,7 +471,21 @@
               "page": "memory:journal/2026-12-04",
               "wake_up": null,
               "event": null,
-              "message": null
+              "message": null,
+              "done": null,
+              "undo": false,
+              "undone": false
+            },
+            {
+              "group": "planned",
+              "text": "Saturday's run is first thing",
+              "page": null,
+              "wake_up": null,
+              "event": null,
+              "message": null,
+              "done": "d_1",
+              "undo": false,
+              "undone": false
             }
           ],
           "steps": [
@@ -481,7 +534,21 @@
                 "page": "memory:journal/2026-12-04",
                 "wake_up": null,
                 "event": null,
-                "message": null
+                "message": null,
+                "done": null,
+                "undo": false,
+                "undone": false
+              },
+              {
+                "group": "planned",
+                "text": "Saturday's run is first thing",
+                "page": null,
+                "wake_up": null,
+                "event": null,
+                "message": null,
+                "done": "d_1",
+                "undo": false,
+                "undone": false
               }
             ],
             "steps": [
@@ -499,7 +566,7 @@
             "failed": null,
             "seen_at": null
           },
-          "cursor": 14
+          "cursor": 15
         }
       }
     }

@@ -631,6 +631,7 @@ def build_work(kumo: Kumo) -> MCPServer:
     @tools.tool()
     async def done(
         text: Annotated[str, Field(description="What you did, in a line.")],
+        context: Context,
         reason: Annotated[str | None, Field(description="Why, in a line.")] = None,
         track: Annotated[
             str | None, Field(description="The learning track it's in, by id.")
@@ -647,7 +648,12 @@ def build_work(kumo: Kumo) -> MCPServer:
         if track is not None and not await kumo.understanding.exists(track):
             message = f"There's no track {track}."
             raise ToolError(message)
-        entry = await kumo.desk.add_done(NewDone(text=line, reason=reason, track=track))
+        run = _caller(kumo, context).run
+        dream = None if run is None else kumo.dreams.run_of(run)
+        new = NewDone(
+            text=line, reason=reason, track=track, dream=None if dream is None else dream.id
+        )
+        entry = await kumo.desk.add_done(new)
         return f"Recorded {entry.id}."
 
     return tools

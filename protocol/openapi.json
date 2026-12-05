@@ -4626,6 +4626,114 @@
         }
       }
     },
+    "/v1/calendar/events/{uid}/guess": {
+      "post": {
+        "tags": [
+          "calendar"
+        ],
+        "summary": "Answer Guess",
+        "description": "Answer one of Kumo's guesses at your day: right, what it really was, or your words.\n\nIt becomes yours rather than a guess, and Kumo's next guesses learn from it.",
+        "operationId": "answer_guess",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Uid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuessAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "That can't happen now: the detail says why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something Ito relies on didn't answer.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/location/batches": {
       "post": {
         "tags": [
@@ -9538,6 +9646,30 @@
               }
             ],
             "title": "Message"
+          },
+          "done": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done",
+            "description": "The Done entry its change made, to undo or call wrong."
+          },
+          "undo": {
+            "type": "boolean",
+            "title": "Undo",
+            "description": "Whether that change can still be taken back.",
+            "default": false
+          },
+          "undone": {
+            "type": "boolean",
+            "title": "Undone",
+            "description": "Whether it was taken back.",
+            "default": false
           }
         },
         "type": "object",
@@ -9899,6 +10031,85 @@
           "why"
         ],
         "title": "Guess"
+      },
+      "GuessAnswer": {
+        "oneOf": [
+          {
+            "properties": {
+              "right": {
+                "const": true
+              }
+            },
+            "required": [
+              "right"
+            ]
+          },
+          {
+            "properties": {
+              "activity": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            },
+            "required": [
+              "activity"
+            ]
+          },
+          {
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ]
+          }
+        ],
+        "properties": {
+          "right": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "const": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Right",
+            "description": "The guess was right."
+          },
+          "activity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Activity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What it really was, from Not right?"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text",
+            "description": "Something else, in a few words, which becomes its title."
+          }
+        },
+        "type": "object",
+        "title": "GuessAnswer",
+        "description": "Your answer to one of Kumo's guesses at your day: right, the activity, or your words."
       },
       "HTTPValidationError": {
         "properties": {

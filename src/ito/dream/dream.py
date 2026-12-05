@@ -16,6 +16,7 @@ from ito.core.clock import Clock
 from ito.core.ids import Ids
 from ito.core.problems import ConflictError, InvalidError, ItoError, NotFoundError
 from ito.desk import store as desk_store
+from ito.desk.tables import done
 from ito.dream.models import Dream, DreamChange, DreamLine, DreamRead, DreamStep, StepGroup, Trigger
 from ito.dream.tables import day_notes, dreams
 from ito.settings.store import current
@@ -43,16 +44,41 @@ _steps: dict[str, tuple[StepGroup, str]] = {
 }
 
 
+def _lined(connection: Connection, dream: Dream) -> Dream:
+    # Why: whether a line's change can still be undone, or was, is the Done entry's, read now.
+    ids = [line.done for line in dream.lines if line.done is not None]
+    if not ids:
+        return dream
+    rows = connection.execute(
+        select(done.c.id, done.c.undo, done.c.undone_at).where(done.c.id.in_(ids))
+    )
+    states = {
+        row.id: (row.undo is not None and row.undone_at is None, row.undone_at is not None)
+        for row in rows
+    }
+    lines = tuple(
+        line
+        if line.done not in states
+        else line.model_copy(update={"undo": states[line.done][0], "undone": states[line.done][1]})
+        for line in dream.lines
+    )
+    return dream.model_copy(update={"lines": lines})
+
+
 def _dream(connection: Connection, id_: str) -> Dream | None:
     row = connection.execute(select(dreams.c.body).where(dreams.c.id == id_)).first()
-    return None if row is None else Dream.model_validate_json(row.body, strict=False)
+    if row is None:
+        return None
+    return _lined(connection, Dream.model_validate_json(row.body, strict=False))
 
 
 def latest(connection: Connection) -> Dream | None:
     row = connection.execute(
         select(dreams.c.body).order_by(dreams.c.started_at.desc()).limit(1)
     ).first()
-    return None if row is None else Dream.model_validate_json(row.body, strict=False)
+    if row is None:
+        return None
+    return _lined(connection, Dream.model_validate_json(row.body, strict=False))
 
 
 def read(connection: Connection) -> DreamRead:
@@ -82,6 +108,7 @@ def _save(tx: Tx, dream: Dream, *, new: bool) -> Dream:
         )
     else:
         tx.execute(update(dreams).where(dreams.c.id == dream.id).values(body=body))
+    dream = _lined(tx.connection, dream)
     tx.change(DreamChange(**tx.stamp(), key=dream.id, value=dream))
     return dream
 

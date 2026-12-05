@@ -14,7 +14,8 @@ async def test_kumo_dreams_at_night(scenario: Scenario) -> None:
 
     During the day Kumo notes a moment for the journal. At four in the morning it dreams: it reads
     back, writes the journal (the app weaves its steps), and leaves a headline with a few lines.
-    Your phone gets the headline when it's done; a second dream that night doesn't happen.
+    A line points at the Done entry its change made. Your phone gets the headline when it's done;
+    a second dream that night doesn't happen.
     """
     engine = scenario.server.engine
     engine.next_turn(
@@ -31,6 +32,7 @@ async def test_kumo_dreams_at_night(scenario: Scenario) -> None:
                 "note": "The day's journal",
             },
         ),
+        Call(tool="done", arguments={"text": "Moved Saturday's run to the morning"}),
         Call(
             tool="record_dream",
             arguments={
@@ -40,7 +42,8 @@ async def test_kumo_dreams_at_night(scenario: Scenario) -> None:
                         "group": "saved",
                         "text": "Wrote Friday's journal",
                         "page": "memory:journal/2026-12-04",
-                    }
+                    },
+                    {"group": "planned", "text": "Saturday's run is first thing", "done": "d_1"},
                 ],
             },
         ),
@@ -61,6 +64,7 @@ async def test_kumo_dreams_at_night(scenario: Scenario) -> None:
         scenario.server.clock.advance(timedelta(minutes=30))
     dream = ended[-1]["value"]
     assert dream["headline"] == "A proud day for Leo"
+    assert dream["lines"][1]["done"] == "d_1"
     assert [step["text"] for step in dream["steps"]] == [
         "Reading back over the day",
         "Writing the journal for 2026-12-04",
