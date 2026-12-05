@@ -13,6 +13,7 @@ from ito.core.ids import Ids
 from ito.core.models import Model, Moment
 from ito.push.models import Push, PushKind
 from ito.push.notifier import Notifier, first_line
+from ito.store.database import Store, Tx
 
 # Why: a watcher that falls behind skips frames rather than queueing a stale picture.
 backlog = 2
@@ -39,11 +40,21 @@ class BrowserChange(Model):
     value: BrowserState
 
 
+def _announce(tx: Tx, state: BrowserState) -> None:
+    tx.change(BrowserChange(**tx.stamp(), value=state))
+
+
 # Why: the browser is a hand Kumo uses for them; when it needs them, their phone shows the page
 # live and their taps go to it, until they hand it back and Kumo carries on in the same thread.
 class BrowserHand:
     def __init__(
-        self, host: Host, conversation: Conversation, notifier: Notifier, clock: Clock, ids: Ids
+        self,
+        host: Host,
+        conversation: Conversation,
+        notifier: Notifier,
+        clock: Clock,
+        ids: Ids,
+        db: Store | None = None,
     ) -> None:
         self._host = host
         self._conversation = conversation
@@ -51,6 +62,7 @@ class BrowserHand:
         self._clock = clock
         self._ids = ids
         self.state = BrowserState(state="off")
+        self.store = db
         self._watchers: set[asyncio.Queue[str]] = set()
         host.topics["browser:state"] = [self._changed]
         host.topics["browser:frame"] = [self._frame]
@@ -62,6 +74,8 @@ class BrowserHand:
         self.state = BrowserState.model_validate(given, strict=False).model_copy(
             update={"at": self._clock.now()}
         )
+        if self.store is not None and self.state != before:
+            await self.store.write(_announce, self.state)
         if self.state.state == "needs_you" and before.state != "needs_you":
             text = first_line(self.state.why or "Kumo's browser needs your hand")
             await self._notifier.push(

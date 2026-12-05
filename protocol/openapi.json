@@ -7327,6 +7327,45 @@
         "title": "BlockKind",
         "description": "On Kumo's own calendar: a plan it made or agreed with you, a guess, or a held time."
       },
+      "BrowserChange": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment"
+          },
+          "kind": {
+            "type": "string",
+            "const": "browser",
+            "title": "Kind",
+            "default": "browser"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "const": "browser",
+            "title": "Key",
+            "default": "browser"
+          },
+          "value": {
+            "$ref": "#/components/schemas/BrowserState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "value"
+        ],
+        "title": "BrowserChange"
+      },
       "BrowserState": {
         "properties": {
           "state": {
@@ -8112,6 +8151,9 @@
             "$ref": "#/components/schemas/OnboardingChange"
           },
           {
+            "$ref": "#/components/schemas/BrowserChange"
+          },
+          {
             "$ref": "#/components/schemas/Reset"
           }
         ],
@@ -8122,6 +8164,7 @@
             "ask": "#/components/schemas/AskChange",
             "attachment": "#/components/schemas/AttachmentChange",
             "backup": "#/components/schemas/BackupChange",
+            "browser": "#/components/schemas/BrowserChange",
             "calendar": "#/components/schemas/CalendarChange",
             "capability": "#/components/schemas/CapabilityChange",
             "card": "#/components/schemas/CardChange",

@@ -174,7 +174,7 @@ class Kumo:
         self.host = Host(self.issues, config.home / "capabilities")
         self.host.ask = self.conversation.ask
         self.browser = BrowserHand(
-            self.host, self.conversation, self.notifier, self.clock, self.ids
+            self.host, self.conversation, self.notifier, self.clock, self.ids, self.store
         )
         self.capabilities.connects["browser"] = [self._launch_browser]
         self.capabilities.resumes["browser"] = [self._launch_browser]
