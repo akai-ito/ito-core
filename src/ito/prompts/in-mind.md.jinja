@@ -1,14 +1,24 @@
 {# used by: every turn (sent again only when it changes) and every piece of background work, as a
    developer message
-   filled with: thread (the side thread this turn is in, or none), side_threads (open ones),
-   sections (each part's own text, already written, such as wake-ups or the Desk) #}
+   filled with: thread (the side thread this turn is in, or none), anchor (the main chat's message
+   they started it by replying to, or none), side_threads (open ones), sections (each part's own
+   text, already written, such as wake-ups or the Desk) #}
 {% if thread %}
 You're in a side thread with them, "{{ thread.title }}" ({{ thread.id }}), {{ "marked done" if thread.state == "done" else "open" }}.
+{% if thread.result %}
+Its line now: "{{ thread.result }}". Keep it to where it stands with update_thread's result.
+{% else %}
+It has no line yet: once you've answered, give it one with update_thread's result.
+{% endif %}
+{% if anchor %}
+They started it by replying to this message in the main chat: "{{ anchor }}"
+{% endif %}
 {% endif %}
 {% if side_threads %}
 Their open side threads, each a conversation of its own:
 {% for side in side_threads %}
-- {{ side.title }} ({{ side.id }})
+- {{ side.title }} ({{ side.id }}){% if side.result %}: {{ side.result }}{% endif %}
+
 {% endfor %}
 {% endif %}
 {% for section in sections %}

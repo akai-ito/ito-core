@@ -439,6 +439,10 @@ def upgrade() -> None:
         )
 
     with op.batch_alter_table("messages", schema=None) as batch_op:
+        batch_op.add_column(sa.Column("quotes_message", sa.String(), nullable=True))
+        batch_op.add_column(sa.Column("quotes_text", sa.String(), nullable=True))
+        batch_op.add_column(sa.Column("done", sa.String(), nullable=True))
+        batch_op.add_column(sa.Column("moved_from", sa.String(), nullable=True))
         batch_op.create_index(batch_op.f("ix_messages_at"), ["at"], unique=False)
 
     op.create_table(
@@ -477,6 +481,16 @@ def upgrade() -> None:
         batch_op.add_column(
             sa.Column("heard", sa.Integer(), server_default=sa.text("0"), nullable=False)
         )
+        batch_op.add_column(sa.Column("anchor", sa.String(), nullable=True))
+        batch_op.add_column(sa.Column("result", sa.String(), nullable=True))
+        batch_op.add_column(sa.Column("news_message", sa.String(), nullable=True))
+        batch_op.add_column(sa.Column("news_text", sa.String(), nullable=True))
+        batch_op.add_column(sa.Column("news_at", ito.core.sqltypes.UtcDateTime(), nullable=True))
+        batch_op.add_column(
+            sa.Column("named", sa.Boolean(), server_default=sa.text("1"), nullable=False)
+        )
+        batch_op.create_index(batch_op.f("ix_threads_anchor"), ["anchor"], unique=False)
+        batch_op.create_index(batch_op.f("ix_threads_state"), ["state", "started_at"], unique=False)
 
     # ### end Alembic commands ###
     # Why: recall finds past conversations by their words. SQLite keeps the index in step with

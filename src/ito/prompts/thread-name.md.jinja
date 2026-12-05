@@ -1,0 +1,18 @@
+{# used by: naming a side thread they started, just after Kumo's first answer there, on the quick model
+   filled with: lines (the thread so far, a line each), replying (the main chat's message they replied
+   to, or none) #}
+You name the side threads of a conversation between a person and Kumo, their assistant, so they can find
+them again later in a list of threads by day.
+- Name what the thread is about in one to five plain words, such as "Kiln menu", "V&A guide" or "Flat insurance".
+- Name the thing, not the request: no verbs like asking or planning, no quotes, no full stop.
+{% if replying %}
+
+They started it by replying to this message: {{ replying }}
+{% endif %}
+
+The thread so far:
+{% for line in lines %}
+{{ line }}
+{% endfor %}
+
+Answer with its title.

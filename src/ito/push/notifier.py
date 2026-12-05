@@ -1,7 +1,6 @@
 import asyncio
 import contextlib
 import logging
-import re
 from datetime import timedelta
 
 from pydantic import JsonValue
@@ -9,6 +8,7 @@ from pydantic import JsonValue
 from ito.conversation import store as conversation_store
 from ito.conversation.models import Ask, Message, Outcome, StartedBy, Turn, main
 from ito.core.clock import Clock
+from ito.core.text import first_line
 from ito.engine.events import Failed
 from ito.health.issues import Issues, Trouble
 from ito.health.models import Issue
@@ -21,7 +21,6 @@ from ito.store.database import Store
 
 log = logging.getLogger(__name__)
 
-push_text_length = 200
 expiry = timedelta(hours=24)
 delivery_issue = "push:delivery"
 key_issue = "push"
@@ -36,19 +35,6 @@ _category: dict[PushKind, str] = {
     PushKind.DREAM: "dream",
     PushKind.ISSUE: "issues",
 }
-
-
-def first_line(markdown: str) -> str:
-    for raw in markdown.splitlines():
-        line = re.sub(r"^#+\s+|^\s*[-*+]\s+|^\s*>\s?", "", raw)
-        line = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", line)
-        line = re.sub(r"[*_`~]", "", line).strip()
-        if line:
-            if len(line) <= push_text_length:
-                return line
-            cut = line.rfind(" ", 0, push_text_length - 1)
-            return line[: cut if cut > 0 else push_text_length - 1] + "…"
-    return ""
 
 
 def level_for(notifications: Notifications, kind: PushKind) -> Level:

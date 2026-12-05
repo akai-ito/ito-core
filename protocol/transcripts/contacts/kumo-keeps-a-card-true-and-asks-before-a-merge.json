@@ -108,7 +108,9 @@
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
           "outcome": null,
-          "attachments": []
+          "attachments": [],
+          "quotes": null,
+          "done": null
         }
       }
     },
@@ -172,7 +174,9 @@
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
           "outcome": null,
-          "attachments": []
+          "attachments": [],
+          "quotes": null,
+          "done": null
         }
       }
     },
@@ -374,7 +378,9 @@
           "at": "2026-12-04T09:00:00.000Z",
           "position": 5,
           "outcome": null,
-          "attachments": []
+          "attachments": [],
+          "quotes": null,
+          "done": null
         }
       }
     },
@@ -408,7 +414,9 @@
           "at": "2026-12-04T09:00:00.000Z",
           "position": 5,
           "outcome": "completed",
-          "attachments": []
+          "attachments": [],
+          "quotes": null,
+          "done": null
         }
       }
     },

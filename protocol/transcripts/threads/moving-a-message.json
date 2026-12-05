@@ -1,0 +1,822 @@
+{
+  "scenario": {
+    "title": "Moving a message",
+    "summary": "A message you sent in the main chat belongs in a thread: you move it there, and back again. Kumo hears of the move with its next turn in the thread. A message a thread hangs from stays in the main chat."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/changes?after=0"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/event-stream; charset=utf-8"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/threads",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "title": "Lisbon in March"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "th_1",
+          "title": "Lisbon in March",
+          "state": "open",
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "anchor": null,
+          "result": null,
+          "news": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-1",
+          "text": "What to pack for Lisbon?"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 202,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "you",
+          "kind": null,
+          "text": "What to pack for Lisbon?",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 1,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "thread",
+        "op": "put",
+        "key": "th_1",
+        "value": {
+          "id": "th_1",
+          "title": "Lisbon in March",
+          "state": "open",
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "anchor": null,
+          "result": null,
+          "news": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 2,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "msg-1",
+        "value": {
+          "id": "msg-1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "you",
+          "kind": null,
+          "text": "What to pack for Lisbon?",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 3,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_1",
+        "value": {
+          "id": "t_1",
+          "thread": "main",
+          "started_by": "you",
+          "inputs": [
+            "msg-1"
+          ],
+          "state": "running",
+          "status": null,
+          "outcome": null,
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 4,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_1",
+        "value": {
+          "id": "m_1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 2,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 5,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "append",
+        "key": "m_1",
+        "offset": 0,
+        "text": "Light layers; it rains in March."
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 6,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_1",
+        "value": {
+          "id": "m_1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "Light layers; it rains in March.",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 2,
+          "outcome": "completed",
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 7,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_1",
+        "value": {
+          "id": "t_1",
+          "thread": "main",
+          "started_by": "you",
+          "inputs": [
+            "msg-1"
+          ],
+          "state": "ended",
+          "status": null,
+          "outcome": "completed",
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/messages/msg-1/move",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "thread": "th_1"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-1",
+          "thread": "th_1",
+          "turn": "t_1",
+          "role": "you",
+          "kind": null,
+          "text": "What to pack for Lisbon?",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 8,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "msg-1",
+        "value": {
+          "id": "msg-1",
+          "thread": "th_1",
+          "turn": "t_1",
+          "role": "you",
+          "kind": null,
+          "text": "What to pack for Lisbon?",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-2",
+          "thread": "th_1",
+          "text": "And shoes?"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 202,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-2",
+          "thread": "th_1",
+          "turn": "t_2",
+          "role": "you",
+          "kind": null,
+          "text": "And shoes?",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 2,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 9,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "msg-2",
+        "value": {
+          "id": "msg-2",
+          "thread": "th_1",
+          "turn": "t_2",
+          "role": "you",
+          "kind": null,
+          "text": "And shoes?",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 2,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 10,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_2",
+        "value": {
+          "id": "t_2",
+          "thread": "th_1",
+          "started_by": "you",
+          "inputs": [
+            "msg-2"
+          ],
+          "state": "running",
+          "status": null,
+          "outcome": null,
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 11,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_2",
+        "value": {
+          "id": "m_2",
+          "thread": "th_1",
+          "turn": "t_2",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 3,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 12,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "append",
+        "key": "m_2",
+        "offset": 0,
+        "text": "Done."
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 13,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_2",
+        "value": {
+          "id": "m_2",
+          "thread": "th_1",
+          "turn": "t_2",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "Done.",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 3,
+          "outcome": "completed",
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 14,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "thread",
+        "op": "put",
+        "key": "th_1",
+        "value": {
+          "id": "th_1",
+          "title": "Lisbon in March",
+          "state": "open",
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "anchor": null,
+          "result": null,
+          "news": {
+            "message": "m_2",
+            "text": "Done.",
+            "at": "2026-12-04T09:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 15,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_2",
+        "value": {
+          "id": "t_2",
+          "thread": "th_1",
+          "started_by": "you",
+          "inputs": [
+            "msg-2"
+          ],
+          "state": "ended",
+          "status": null,
+          "outcome": "completed",
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/messages/msg-1/move",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {}
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "you",
+          "kind": null,
+          "text": "What to pack for Lisbon?",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 3,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 16,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "msg-1",
+        "value": {
+          "id": "msg-1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "you",
+          "kind": null,
+          "text": "What to pack for Lisbon?",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 3,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-3",
+          "text": "Thanks",
+          "reply_to": "msg-1"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 202,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-3",
+          "thread": "th_2",
+          "turn": "t_3",
+          "role": "you",
+          "kind": null,
+          "text": "Thanks",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 17,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "thread",
+        "op": "put",
+        "key": "th_2",
+        "value": {
+          "id": "th_2",
+          "title": "Thanks",
+          "state": "open",
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "anchor": "msg-1",
+          "result": null,
+          "news": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 18,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "msg-3",
+        "value": {
+          "id": "msg-3",
+          "thread": "th_2",
+          "turn": "t_3",
+          "role": "you",
+          "kind": null,
+          "text": "Thanks",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 19,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_3",
+        "value": {
+          "id": "t_3",
+          "thread": "th_2",
+          "started_by": "you",
+          "inputs": [
+            "msg-3"
+          ],
+          "state": "running",
+          "status": null,
+          "outcome": null,
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 20,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_3",
+        "value": {
+          "id": "m_3",
+          "thread": "th_2",
+          "turn": "t_3",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 2,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 21,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "append",
+        "key": "m_3",
+        "offset": 0,
+        "text": "Done."
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 22,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_3",
+        "value": {
+          "id": "m_3",
+          "thread": "th_2",
+          "turn": "t_3",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "Done.",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 2,
+          "outcome": "completed",
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 23,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "thread",
+        "op": "put",
+        "key": "th_2",
+        "value": {
+          "id": "th_2",
+          "title": "Thanks",
+          "state": "open",
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "anchor": "msg-1",
+          "result": null,
+          "news": {
+            "message": "m_3",
+            "text": "Done.",
+            "at": "2026-12-04T09:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 24,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_3",
+        "value": {
+          "id": "t_3",
+          "thread": "th_2",
+          "started_by": "you",
+          "inputs": [
+            "msg-3"
+          ],
+          "state": "ended",
+          "status": null,
+          "outcome": "completed",
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/messages/msg-1/move",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "thread": "th_1"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 409,
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "body": {
+          "type": "about:blank",
+          "title": "A thread hangs from this message, so it stays in the main chat.",
+          "status": 409,
+          "code": "conflict"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/messages/msg-9/move",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "thread": "th_1"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 404,
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "body": {
+          "type": "about:blank",
+          "title": "There's no such message.",
+          "status": 404,
+          "code": "not_found"
+        }
+      }
+    }
+  ]
+}

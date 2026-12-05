@@ -1,4 +1,4 @@
-from sqlalchemy import Column, ForeignKey, Index, Integer, String, Table, text
+from sqlalchemy import Boolean, Column, ForeignKey, Index, Integer, String, Table, text
 
 from ito.core.sqltypes import UtcDateTime
 from ito.store.tables import metadata
@@ -15,6 +15,16 @@ threads = Table(
     # Why: messages Kumo sent from background work after this position aren't yet known to the
     # thread's engine conversation; the next turn tells it.
     Column("heard", Integer, nullable=False, server_default=text("0")),
+    # Why: a thread you start by replying to a message in the main chat hangs from that message.
+    Column("anchor", String, nullable=True),
+    Column("result", String, nullable=True),
+    Column("news_message", String, nullable=True),
+    Column("news_text", String, nullable=True),
+    Column("news_at", UtcDateTime, nullable=True),
+    # Why: a thread you start carries your first words until Kumo names it after answering.
+    Column("named", Boolean, nullable=False, server_default=text("1")),
+    Index(None, "anchor"),
+    Index(None, "state", "started_at"),
 )
 
 messages = Table(
@@ -29,6 +39,11 @@ messages = Table(
     Column("at", UtcDateTime, nullable=False),
     Column("position", Integer, nullable=False),
     Column("outcome", String, nullable=True),
+    Column("quotes_message", String, nullable=True),
+    Column("quotes_text", String, nullable=True),
+    Column("done", String, nullable=True),
+    # Why: a message moved in from elsewhere is told to Kumo with its next turn in the thread.
+    Column("moved_from", String, nullable=True),
     Index(None, "thread", "position"),
     Index(None, "at"),
 )

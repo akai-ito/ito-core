@@ -2,7 +2,19 @@ import json
 from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy import Connection, Row, func, insert, select, update
+from sqlalchemy import (
+    ColumnElement,
+    Connection,
+    Row,
+    and_,
+    bindparam,
+    func,
+    insert,
+    or_,
+    select,
+    text,
+    update,
+)
 from sqlalchemy.dialects.sqlite import insert as insert_or
 
 from ito.conversation.models import (
@@ -15,6 +27,7 @@ from ito.conversation.models import (
     MessagesRead,
     NewMessage,
     Outcome,
+    Quote,
     Role,
     StartedBy,
     Step,
@@ -22,6 +35,7 @@ from ito.conversation.models import (
     StepState,
     Thread,
     ThreadChange,
+    ThreadNews,
     ThreadsRead,
     ThreadState,
     Turn,
@@ -30,19 +44,46 @@ from ito.conversation.models import (
     main,
 )
 from ito.conversation.tables import asks, messages, steps, threads, turns
-from ito.core.problems import NotFoundError
+from ito.core.models import Model
+from ito.core.problems import ConflictError, NotFoundError
+from ito.core.text import first_line
+from ito.desk.tables import done
 from ito.engine.events import Input, MessageKind, StepKind, StepStarted, StepUpdated
 from ito.files import store as files_store
 from ito.files.models import Attachment, AttachmentKind
 from ito.store.database import Tx, cursor
 
 page = 50
+title_words = 5
 
 
 def _thread(row: Row[tuple[object, ...]]) -> Thread:
-    return Thread(
-        id=row.id, title=row.title, state=ThreadState(row.state), started_at=row.started_at
+    news = (
+        None
+        if row.news_message is None
+        else ThreadNews(message=row.news_message, text=row.news_text, at=row.news_at)
     )
+    return Thread(
+        id=row.id,
+        title=row.title,
+        state=ThreadState(row.state),
+        started_at=row.started_at,
+        anchor=row.anchor,
+        result=row.result,
+        news=news,
+    )
+
+
+def line_of(text: str, attachments: Sequence[Attachment] = ()) -> str:
+    if line := first_line(text):
+        return line
+    if any(a.kind is AttachmentKind.IMAGE for a in attachments):
+        return "A photo"
+    return "A file" if attachments else "A message"
+
+
+def first_words(text: str, attachments: Sequence[Attachment] = ()) -> str:
+    return " ".join(line_of(text, attachments).rstrip("…").split()[:title_words])
 
 
 def _message(row: Row[tuple[object, ...]]) -> Message:
@@ -56,6 +97,12 @@ def _message(row: Row[tuple[object, ...]]) -> Message:
         at=row.at,
         position=row.position,
         outcome=None if row.outcome is None else Outcome(row.outcome),
+        quotes=(
+            None
+            if row.quotes_message is None
+            else Quote(message=row.quotes_message, text=row.quotes_text)
+        ),
+        done=row.done,
     )
 
 
@@ -199,47 +246,171 @@ def interrupt_unfinished(tx: Tx) -> None:
         settle_ask(tx, ask, None)
 
 
-def start_thread(tx: Tx, id_: str, title: str) -> Thread:
+def start_thread(
+    tx: Tx, id_: str, title: str, *, anchor: str | None = None, named: bool = True
+) -> Thread:
     values = {"id": id_, "title": title, "state": ThreadState.OPEN, "started_at": tx.now}
-    tx.execute(insert(threads).values(**values, next_position=1))
+    tx.execute(insert(threads).values(**values, next_position=1, anchor=anchor, named=named))
     return _put_thread(tx, id_)
 
 
-def edit_thread(tx: Tx, id_: str, state: ThreadState) -> Thread | None:
-    if tx.execute(update(threads).where(threads.c.id == id_).values(state=state)).rowcount == 0:
+def edit_thread(
+    tx: Tx,
+    id_: str,
+    state: ThreadState | None = None,
+    *,
+    title: str | None = None,
+    result: str | None = None,
+) -> Thread | None:
+    values: dict[str, object] = {"state": state, "result": result}
+    values = {key: value for key, value in values.items() if value is not None}
+    if title is not None:
+        values |= {"title": title, "named": True}
+    found = select(threads.c.id).where(threads.c.id == id_)
+    if tx.execute(found).first() is None:
         return None
+    if values:
+        tx.execute(update(threads).where(threads.c.id == id_).values(**values))
     return _put_thread(tx, id_)
 
 
-def receive(tx: Tx, new: NewMessage, start: str | None) -> tuple[Message, bool] | None:
+def see_thread(tx: Tx, id_: str) -> Thread | None:
+    found = tx.execute(select(threads.c.news_message).where(threads.c.id == id_)).first()
+    if found is None:
+        return None
+    if found.news_message is None:
+        return read_thread(tx.connection, id_)
+    tx.execute(update(threads).where(threads.c.id == id_).values(**_no_news))
+    return _put_thread(tx, id_)
+
+
+_no_news = {"news_message": None, "news_text": None, "news_at": None}
+
+
+def _news(tx: Tx, message: str) -> None:
+    # Why: what Kumo finished saying in a side thread is news there until you've seen it.
+    row = tx.execute(select(messages).where(messages.c.id == message)).one()
+    if row.thread == main or row.kind != MessageKind.REPLY or not row.text.strip():
+        return
+    if row.outcome != Outcome.COMPLETED:
+        return
+    attached = files_store.of_messages(tx.connection, [message]).get(message, [])
+    news = {"news_message": message, "news_text": line_of(row.text, attached), "news_at": row.at}
+    tx.execute(update(threads).where(threads.c.id == row.thread).values(**news))
+    _put_thread(tx, row.thread)
+
+
+# Why: where a message you send goes is read before its thread's lane is taken: a thread, or
+# none yet when it starts one, and what it quotes.
+class Placement(Model):
+    thread: str | None
+    anchor: str | None = None
+    quotes: Quote | None = None
+
+
+def place(connection: Connection, new: NewMessage) -> Placement:
+    known = select(messages.c.thread).where(messages.c.id == new.id)
+    if (thread := connection.execute(known).scalar_one_or_none()) is not None:
+        return Placement(thread=thread)
+    if new.reply_to is None:
+        return Placement(thread=None if new.new_thread else new.thread)
+    target = connection.execute(select(messages).where(messages.c.id == new.reply_to)).first()
+    if target is None:
+        message = f"There's no message {new.reply_to} to reply to."
+        raise NotFoundError(message)
+    if target.thread != main:
+        attached = files_store.of_messages(connection, [target.id]).get(target.id, [])
+        quote = Quote(message=target.id, text=line_of(target.text, attached))
+        return Placement(thread=target.thread, quotes=quote)
+    anchored = select(threads.c.id).where(threads.c.anchor == target.id).limit(1)
+    if (thread := connection.execute(anchored).scalar_one_or_none()) is not None:
+        return Placement(thread=thread)
+    return Placement(thread=None, anchor=target.id)
+
+
+def move_message(tx: Tx, id_: str, thread: str) -> Message | None:
+    row = tx.execute(select(messages.c.thread).where(messages.c.id == id_)).first()
+    if row is None:
+        return None
+    if tx.execute(select(threads.c.id).where(threads.c.id == thread)).first() is None:
+        message = f"There's no thread {thread}."
+        raise NotFoundError(message)
+    anchored = select(threads.c.id).where(threads.c.anchor == id_).limit(1)
+    if tx.execute(anchored).first() is not None:
+        message = "A thread hangs from this message, so it stays in the main chat."
+        raise ConflictError(message)
+    if row.thread == thread:
+        return _attached(tx.connection, [_message(_row(tx, id_))])[0]
+    tx.execute(
+        update(messages)
+        .where(messages.c.id == id_)
+        .values(thread=thread, position=_position(tx, thread), moved_from=row.thread)
+    )
+    return _put_message(tx, id_)
+
+
+def _row(tx: Tx, id_: str) -> Row[tuple[object, ...]]:
+    return tx.execute(select(messages).where(messages.c.id == id_)).one()
+
+
+class Destination(Model):
+    thread: str
+    starts: bool = False
+    anchor: str | None = None
+    quotes: Quote | None = None
+
+
+def receive(
+    tx: Tx, new: NewMessage, start: str | None, to: Destination
+) -> tuple[Message, bool] | None:
     # Why: the app makes the id, so a message id already known is the same message sent again.
     known = tx.execute(select(messages).where(messages.c.id == new.id)).first()
     if known is not None:
         return _message(known), False
-    if tx.execute(select(threads.c.id).where(threads.c.id == new.thread)).first() is None:
+    thread = to.thread
+    if to.starts:
+        attached = files_store.of_ids(tx.connection, new.attachments)
+        title = first_words(new.text, attached)
+        start_thread(tx, thread, title, anchor=to.anchor, named=False)
+    elif tx.execute(select(threads.c.id).where(threads.c.id == thread)).first() is None:
         return None
     if missing := files_store.missing(tx.connection, new.attachments):
         message = f"There's no attachment {', '.join(missing)}: send it first."
         raise NotFoundError(message)
-    position = _position(tx, new.thread)
+    position = _position(tx, thread)
     if start is not None:
-        _insert_turn(tx, start, new.thread, [new.id], StartedBy.YOU)
+        _insert_turn(tx, start, thread, [new.id], StartedBy.YOU)
+    quotes = to.quotes
     tx.execute(
         insert(messages).values(
             id=new.id,
-            thread=new.thread,
+            thread=thread,
             turn=start,
             role=Role.YOU,
             text=new.text,
             at=tx.now,
             position=position,
+            quotes_message=None if quotes is None else quotes.message,
+            quotes_text=None if quotes is None else quotes.text,
+            done=new.done,
         )
     )
     files_store.link(tx, new.id, new.attachments)
+    if thread != main and not to.starts:
+        _replied_in(tx, thread)
     message = _put_message(tx, new.id)
     if start is not None:
         _put_turn(tx, start)
     return message, True
+
+
+def _replied_in(tx: Tx, thread: str) -> None:
+    # Why: your message in a thread opens it again if it was done, and you've seen what's new.
+    stale = (threads.c.id == thread) & (
+        (threads.c.state == ThreadState.DONE) | threads.c.news_message.is_not(None)
+    )
+    if tx.execute(update(threads).where(stale).values(state=ThreadState.OPEN, **_no_news)).rowcount:
+        _put_thread(tx, thread)
 
 
 def _insert_turn(tx: Tx, id_: str, thread: str, inputs: Sequence[str], by: StartedBy) -> None:
@@ -338,7 +509,9 @@ def say(tx: Tx, id_: str, turn: str, thread: str, text: str, attachments: Sequen
         )
     )
     files_store.link(tx, id_, attachments)
-    return _put_message(tx, id_)
+    said = _put_message(tx, id_)
+    _news(tx, id_)
+    return said
 
 
 def append_text(tx: Tx, message: str, text: str) -> None:
@@ -350,7 +523,9 @@ def append_text(tx: Tx, message: str, text: str) -> None:
 
 def end_text(tx: Tx, message: str, outcome: Outcome) -> Message:
     tx.execute(update(messages).where(messages.c.id == message).values(outcome=outcome))
-    return _put_message(tx, message)
+    ended = _put_message(tx, message)
+    _news(tx, message)
+    return ended
 
 
 def start_step(tx: Tx, id_: str, turn: str, thread: str, started: StepStarted) -> Step:
@@ -415,26 +590,27 @@ def post(
         )
     )
     posted = _put_message(tx, message)
+    _news(tx, message)
     end_turn(tx, turn, Outcome.COMPLETED, None)
     return posted
 
 
-def hear(tx: Tx, thread: str) -> list[Message]:
+def hear(tx: Tx, thread: str) -> tuple[list[Message], list[Message]]:
     heard = tx.execute(select(threads.c.heard).where(threads.c.id == thread)).scalar_one()
-    unheard = (
-        (messages.c.thread == thread)
-        & (messages.c.position >= heard)
-        & (turns.c.started_by != StartedBy.YOU)
-    )
+    since = (messages.c.thread == thread) & (messages.c.position >= heard)
+    unheard = since & (turns.c.started_by != StartedBy.YOU) & messages.c.moved_from.is_(None)
     rows = tx.execute(
         select(messages)
         .join(turns, turns.c.id == messages.c.turn)
         .where(unheard)
         .order_by(messages.c.position)
     )
-    found = [_message(row) for row in rows]
+    posts = [_message(row) for row in rows]
+    moved = since & messages.c.moved_from.is_not(None)
+    rows = tx.execute(select(messages).where(moved).order_by(messages.c.position))
+    moved_in = [_message(row) for row in rows]
     tx.execute(update(threads).where(threads.c.id == thread).values(heard=threads.c.next_position))
-    return found
+    return posts, moved_in
 
 
 def last_reply(connection: Connection, turn: str) -> Message | None:
@@ -472,8 +648,17 @@ def today_lines(connection: Connection, since: datetime, limit: int = 40) -> lis
 
 
 def read_inputs(connection: Connection, ids: Sequence[str]) -> list[Input]:
-    rows = connection.execute(select(messages.c.id, messages.c.text).where(messages.c.id.in_(ids)))
-    texts = {row.id: row.text for row in rows}
+    rows = list(
+        connection.execute(
+            select(messages.c.id, messages.c.text, messages.c.quotes_text, messages.c.done).where(
+                messages.c.id.in_(ids)
+            )
+        )
+    )
+    entries = [row.done for row in rows if row.done is not None]
+    found = connection.execute(select(done.c.id, done.c.text).where(done.c.id.in_(entries)))
+    done_texts: dict[str, str] = {row.id: row.text for row in found}
+    texts = {row.id: _with_context(row.text, row.quotes_text, row.done, done_texts) for row in rows}
     attached = files_store.of_messages(connection, list(texts))
     inputs: list[Input] = []
     for id_ in ids:
@@ -492,6 +677,15 @@ def read_inputs(connection: Connection, ids: Sequence[str]) -> list[Input]:
         text = "\n\n".join(part for part in [texts[id_], *notes] if part)
         inputs.append(Input(message=id_, text=text or "(a photo)", images=images))
     return inputs
+
+
+def _with_context(said: str, quotes: str | None, entry: str | None, texts: dict[str, str]) -> str:
+    if quotes is not None:
+        said = f'(Replying to: "{quotes}")\n\n{said}'
+    if entry is not None:
+        about = texts.get(entry, "an entry no longer kept")
+        said = f'(About this entry in your Done list: "{about}")\n\n{said}'
+    return said
 
 
 def _attachment_note(attachment: Attachment, path: str) -> str:
@@ -514,9 +708,71 @@ def read_turn(connection: Connection, id_: str) -> Turn | None:
     return None if row is None else _turn(row)
 
 
-def read_threads(connection: Connection) -> ThreadsRead:
-    rows = connection.execute(select(threads).order_by(threads.c.started_at, threads.c.id))
-    return ThreadsRead(threads=tuple(_thread(row) for row in rows), cursor=cursor(connection))
+def _matching(words: Sequence[str]) -> list[ColumnElement[bool]]:
+    # Why: every word must be in the thread's name, its line or one of its messages, which the
+    # message index finds without reading each thread's messages.
+    found: list[ColumnElement[bool]] = []
+    for word in words:
+        named = func.lower(threads.c.title + " " + func.coalesce(threads.c.result, ""))
+        said = text(
+            "SELECT m.thread FROM message_search s JOIN messages m ON m.rowid = s.rowid "
+            "WHERE message_search MATCH :word"
+        ).bindparams(bindparam("word", f'"{word}"', unique=True))
+        found.append(or_(named.contains(word), threads.c.id.in_(said)))
+    return found
+
+
+def read_threads(
+    connection: Connection, query: str = "", before: str | None = None, limit: int = page
+) -> ThreadsRead | None:
+    words = [w for w in "".join(c if c.isalnum() else " " for c in query.lower()).split() if w]
+    matching = and_(*_matching(words)) if words else None
+    shown: list[Thread] = []
+    done = threads.c.state == ThreadState.DONE
+    if matching is not None:
+        done &= matching
+    if before is None:
+        open_ = select(threads).where(threads.c.state == ThreadState.OPEN)
+        if matching is not None:
+            open_ = open_.where(matching)
+        rows = connection.execute(open_.order_by(threads.c.started_at, threads.c.id))
+        shown.extend(_thread(row) for row in rows)
+    else:
+        after = connection.execute(select(threads).where(threads.c.id == before)).first()
+        if after is None:
+            return None
+        done &= (threads.c.started_at < after.started_at) | (
+            (threads.c.started_at == after.started_at) & (threads.c.id < after.id)
+        )
+    newest = threads.c.started_at.desc(), threads.c.id.desc()
+    rows = list(connection.execute(select(threads).where(done).order_by(*newest).limit(limit + 1)))
+    shown.extend(_thread(row) for row in rows[:limit])
+    return ThreadsRead(threads=tuple(shown), more=len(rows) > limit, cursor=cursor(connection))
+
+
+def unnamed(connection: Connection, thread: str) -> tuple[Thread, Message | None] | None:
+    row = connection.execute(select(threads).where(threads.c.id == thread)).first()
+    if row is None or row.named:
+        return None
+    anchor = None
+    if row.anchor is not None:
+        found = connection.execute(select(messages).where(messages.c.id == row.anchor)).first()
+        anchor = None if found is None else _message(found)
+    return _thread(row), anchor
+
+
+def name_thread(tx: Tx, id_: str, title: str) -> Thread | None:
+    unnamed_here = (threads.c.id == id_) & threads.c.named.is_(False)
+    if tx.execute(update(threads).where(unnamed_here).values(title=title, named=True)).rowcount:
+        return _put_thread(tx, id_)
+    return None
+
+
+def anchor_of(connection: Connection, thread: Thread) -> Message | None:
+    if thread.anchor is None:
+        return None
+    row = connection.execute(select(messages).where(messages.c.id == thread.anchor)).first()
+    return None if row is None else _message(row)
 
 
 def read_messages(

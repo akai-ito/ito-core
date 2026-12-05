@@ -11,6 +11,7 @@ from ito.capabilities.hand import BrowserHand
 from ito.capabilities.host import Host
 from ito.contacts.contacts import Contacts
 from ito.conversation.models import Message, Outcome, StartedBy, Turn
+from ito.conversation.naming import Naming
 from ito.conversation.turns import Conversation
 from ito.core.clock import Clock
 from ito.core.config import Config
@@ -150,6 +151,8 @@ class Kumo:
 
     def _wire_mind(self) -> None:
         self.lines = Lines(self.store, self.clock, self.engine)
+        self.naming = Naming(self.store, self.engine)
+        self.conversation.ended.append(self.naming.turn_ended)
         self.getting_started = GettingStarted(
             self.store, self.ids, self.background, self.mails, self._active_motions
         )
@@ -261,6 +264,7 @@ class Kumo:
 
     async def close(self) -> None:
         await self.conversation.close()
+        await self.naming.close()
         await self.wake_ups.close()
         await self.dreams.close()
         await self.desk.close()

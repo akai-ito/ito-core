@@ -121,7 +121,9 @@
           "at": "2026-12-04T12:00:00.000Z",
           "position": 1,
           "outcome": "completed",
-          "attachments": []
+          "attachments": [],
+          "quotes": null,
+          "done": null
         }
       }
     }

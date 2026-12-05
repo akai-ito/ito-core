@@ -6,12 +6,14 @@ from ito.conversation import store
 from ito.conversation.models import (
     Message,
     MessagesRead,
+    MoveMessage,
     NewMessage,
     NewThread,
     Thread,
     ThreadEdit,
     ThreadsRead,
     Turn,
+    main,
 )
 from ito.conversation.turns import Conversation
 from ito.core.problems import NotFoundError
@@ -35,10 +37,27 @@ async def send_message(new: NewMessage, request: Request) -> Message:
     return await _conversation(request).send(new)
 
 
-@router.get("/threads", responses=problems(401))
-async def list_threads(db: StoreDep) -> ThreadsRead:
-    """Every thread: the main chat and the side threads."""
-    return await db.read(store.read_threads)
+@router.get("/threads", responses=problems(401, 404, 422))
+async def list_threads(
+    db: StoreDep,
+    query: Annotated[
+        str,
+        Query(
+            max_length=200,
+            description="Words to look for in a thread's name, line or messages; all must match.",
+        ),
+    ] = "",
+    before: Annotated[
+        str | None,
+        Query(min_length=1, max_length=64, description="A done thread: the ones older than it."),
+    ] = None,
+    limit: Annotated[int, Query(ge=1, le=200, description="How many done threads.")] = 50,
+) -> ThreadsRead:
+    """Every open thread (the main chat first), then done ones newest first, a page at a time."""
+    found = await db.read(store.read_threads, query, before, limit)
+    if found is None:
+        raise NotFoundError("There's no such thread to page from.")
+    return found
 
 
 @router.post("/threads", status_code=status.HTTP_201_CREATED, responses=problems(400, 401, 422))
@@ -49,11 +68,34 @@ async def start_thread(new: NewThread, request: Request, db: StoreDep) -> Thread
 
 @router.patch("/threads/{thread}", responses=problems(400, 401, 404, 422))
 async def edit_thread(thread: str, edit: ThreadEdit, db: StoreDep) -> Thread:
-    """Mark a side thread done, or open it again."""
-    edited = await db.write(store.edit_thread, thread, edit.state)
+    """Rename a side thread, or mark it done or open again."""
+    title = None if edit.title is None else " ".join(edit.title.split())
+    edited = await db.write(store.edit_thread, thread, edit.state, title=title)
     if edited is None:
         raise NotFoundError("There's no such thread.")
     return edited
+
+
+@router.post("/threads/{thread}/seen", responses=problems(401, 404))
+async def see_thread(thread: str, db: StoreDep) -> Thread:
+    """Say you've seen a thread's news: it's cleared on every app. Replying in it does the same."""
+    seen = await db.write(store.see_thread, thread)
+    if seen is None:
+        raise NotFoundError("There's no such thread.")
+    return seen
+
+
+@router.post("/messages/{message}/move", responses=problems(400, 401, 404, 409, 422))
+async def move_message(message: str, move: MoveMessage, db: StoreDep) -> Message:
+    """Move a message, yours or Kumo's, into a thread, or back to the main chat.
+
+    It takes the next place in that thread; Kumo hears of it with its next turn there. A message
+    a thread hangs from stays in the main chat.
+    """
+    moved = await db.write(store.move_message, message, move.thread or main)
+    if moved is None:
+        raise NotFoundError("There's no such message.")
+    return moved
 
 
 @router.get("/threads/{thread}/messages", responses=problems(401, 404, 422))

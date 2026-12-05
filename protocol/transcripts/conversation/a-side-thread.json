@@ -28,7 +28,10 @@
           "id": "th_1",
           "title": "Job offers",
           "state": "open",
-          "started_at": "2026-12-04T09:00:00.000Z"
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "anchor": null,
+          "result": null,
+          "news": null
         }
       }
     },
@@ -64,7 +67,9 @@
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
           "outcome": null,
-          "attachments": []
+          "attachments": [],
+          "quotes": null,
+          "done": null
         }
       }
     },
@@ -96,7 +101,10 @@
           "id": "th_1",
           "title": "Job offers",
           "state": "open",
-          "started_at": "2026-12-04T09:00:00.000Z"
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "anchor": null,
+          "result": null,
+          "news": null
         }
       }
     },
@@ -118,7 +126,9 @@
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
           "outcome": null,
-          "attachments": []
+          "attachments": [],
+          "quotes": null,
+          "done": null
         }
       }
     },
@@ -164,7 +174,9 @@
           "at": "2026-12-04T09:00:00.000Z",
           "position": 2,
           "outcome": null,
-          "attachments": []
+          "attachments": [],
+          "quotes": null,
+          "done": null
         }
       }
     },
@@ -198,7 +210,9 @@
           "at": "2026-12-04T09:00:00.000Z",
           "position": 2,
           "outcome": "completed",
-          "attachments": []
+          "attachments": [],
+          "quotes": null,
+          "done": null
         }
       }
     },
@@ -206,6 +220,29 @@
       "at": 0,
       "event": {
         "id": 7,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "thread",
+        "op": "put",
+        "key": "th_1",
+        "value": {
+          "id": "th_1",
+          "title": "Job offers",
+          "state": "open",
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "anchor": null,
+          "result": null,
+          "news": {
+            "message": "m_1",
+            "text": "Done.",
+            "at": "2026-12-04T09:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 8,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "turn",
         "op": "put",
@@ -246,16 +283,27 @@
               "id": "main",
               "title": "Kumo",
               "state": "open",
-              "started_at": "2026-12-04T09:00:00.000Z"
+              "started_at": "2026-12-04T09:00:00.000Z",
+              "anchor": null,
+              "result": null,
+              "news": null
             },
             {
               "id": "th_1",
               "title": "Job offers",
               "state": "open",
-              "started_at": "2026-12-04T09:00:00.000Z"
+              "started_at": "2026-12-04T09:00:00.000Z",
+              "anchor": null,
+              "result": null,
+              "news": {
+                "message": "m_1",
+                "text": "Done.",
+                "at": "2026-12-04T09:00:00.000Z"
+              }
             }
           ],
-          "cursor": 7
+          "more": false,
+          "cursor": 8
         }
       }
     },
@@ -283,7 +331,14 @@
           "id": "th_1",
           "title": "Job offers",
           "state": "done",
-          "started_at": "2026-12-04T09:00:00.000Z"
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "anchor": null,
+          "result": null,
+          "news": {
+            "message": "m_1",
+            "text": "Done.",
+            "at": "2026-12-04T09:00:00.000Z"
+          }
         }
       }
     }

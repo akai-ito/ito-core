@@ -407,20 +407,47 @@ def _shared(kumo: Kumo, tools: MCPServer, *, work: bool) -> None:
 
     @tools.tool()
     async def update_thread(
-        state: Literal["open", "done"],
         context: Context,
+        state: Literal["open", "done"] | None = None,
+        result: Annotated[
+            str | None,
+            Field(
+                description="Where it stands or how it ended, in a short line, such as "
+                '"Noodles, laab, skewers · £47 for two"; it shows beside it in their threads.',
+                max_length=90,
+            ),
+        ] = None,
+        title: Annotated[
+            str | None, Field(description="A better name, of one to five words.", max_length=60)
+        ] = None,
         thread: Annotated[str | None, Field(description="Left out, the thread you're in.")] = None,
     ) -> str:
-        """Mark a side thread done once its subject is settled, or open it again."""
+        """Keep a side thread up to date: mark it done or open, give its line, or rename it.
+
+        Mark it done once its subject is settled. Its line says where it stands in a few words,
+        and shows beside it in their list of threads.
+        """
         target = thread or _caller(kumo, context).thread
         if target is None:
             message = "Say which thread."
             raise ToolError(message)
-        updated = await kumo.store.write(store.edit_thread, target, ThreadState(state))
+        name = None if title is None else " ".join(title.split())
+        if name is not None and not 0 < len(name.split()) <= store.title_words:
+            message = "A title is one to five words."
+            raise ToolError(message)
+        line = None if result is None else " ".join(result.split()) or None
+        updated = await kumo.store.write(
+            store.edit_thread,
+            target,
+            None if state is None else ThreadState(state),
+            title=name,
+            result=line,
+        )
         if updated is None:
             message = "There's no such thread."
             raise ToolError(message)
-        return f"{updated.title} is {state}."
+        where = "" if updated.result is None else f": {updated.result}"
+        return f"{updated.title} is {updated.state}{where}."
 
 
 def build_chat(kumo: Kumo) -> MCPServer:

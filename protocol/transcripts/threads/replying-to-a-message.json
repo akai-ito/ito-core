@@ -1,0 +1,1036 @@
+{
+  "scenario": {
+    "title": "Replying to a message",
+    "summary": "Kumo suggests a restaurant in the main chat and you reply to that message: a thread starts under it with your message, carrying your first words until Kumo, once it has answered there, names it. Kumo's answer is news in the thread. Replying to that answer inside the thread quotes it and clears the news; replying to the main chat's message again goes to the same thread."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/changes?after=0"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/event-stream; charset=utf-8"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-1",
+          "text": "Somewhere for dinner on Saturday?"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 202,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "you",
+          "kind": null,
+          "text": "Somewhere for dinner on Saturday?",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 1,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "msg-1",
+        "value": {
+          "id": "msg-1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "you",
+          "kind": null,
+          "text": "Somewhere for dinner on Saturday?",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 2,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_1",
+        "value": {
+          "id": "t_1",
+          "thread": "main",
+          "started_by": "you",
+          "inputs": [
+            "msg-1"
+          ],
+          "state": "running",
+          "status": null,
+          "outcome": null,
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 3,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_1",
+        "value": {
+          "id": "m_1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 2,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 4,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "append",
+        "key": "m_1",
+        "offset": 0,
+        "text": "Kiln on Saturday? They do a set menu."
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 5,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_1",
+        "value": {
+          "id": "m_1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "Kiln on Saturday? They do a set menu.",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 2,
+          "outcome": "completed",
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 6,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_1",
+        "value": {
+          "id": "t_1",
+          "thread": "main",
+          "started_by": "you",
+          "inputs": [
+            "msg-1"
+          ],
+          "state": "ended",
+          "status": null,
+          "outcome": "completed",
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/threads/main/messages"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "messages": [
+            {
+              "id": "msg-1",
+              "thread": "main",
+              "turn": "t_1",
+              "role": "you",
+              "kind": null,
+              "text": "Somewhere for dinner on Saturday?",
+              "at": "2026-12-04T09:00:00.000Z",
+              "position": 1,
+              "outcome": null,
+              "attachments": [],
+              "quotes": null,
+              "done": null
+            },
+            {
+              "id": "m_1",
+              "thread": "main",
+              "turn": "t_1",
+              "role": "kumo",
+              "kind": "reply",
+              "text": "Kiln on Saturday? They do a set menu.",
+              "at": "2026-12-04T09:00:00.000Z",
+              "position": 2,
+              "outcome": "completed",
+              "attachments": [],
+              "quotes": null,
+              "done": null
+            }
+          ],
+          "turns": [
+            {
+              "id": "t_1",
+              "thread": "main",
+              "started_by": "you",
+              "inputs": [
+                "msg-1"
+              ],
+              "state": "ended",
+              "status": null,
+              "outcome": "completed",
+              "error": null,
+              "started_at": "2026-12-04T09:00:00.000Z",
+              "ended_at": "2026-12-04T09:00:00.000Z"
+            }
+          ],
+          "steps": [],
+          "more": false,
+          "cursor": 6
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-2",
+          "text": "What's on the menu there?",
+          "reply_to": "m_1"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 202,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-2",
+          "thread": "th_1",
+          "turn": "t_2",
+          "role": "you",
+          "kind": null,
+          "text": "What's on the menu there?",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 7,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "thread",
+        "op": "put",
+        "key": "th_1",
+        "value": {
+          "id": "th_1",
+          "title": "What's on the menu there?",
+          "state": "open",
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "anchor": "m_1",
+          "result": null,
+          "news": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 8,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "msg-2",
+        "value": {
+          "id": "msg-2",
+          "thread": "th_1",
+          "turn": "t_2",
+          "role": "you",
+          "kind": null,
+          "text": "What's on the menu there?",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 9,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_2",
+        "value": {
+          "id": "t_2",
+          "thread": "th_1",
+          "started_by": "you",
+          "inputs": [
+            "msg-2"
+          ],
+          "state": "running",
+          "status": null,
+          "outcome": null,
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 10,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_2",
+        "value": {
+          "id": "m_2",
+          "thread": "th_1",
+          "turn": "t_2",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 2,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 11,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "append",
+        "key": "m_2",
+        "offset": 0,
+        "text": "Noodles, laab and skewers, about £47 for two."
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 12,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_2",
+        "value": {
+          "id": "m_2",
+          "thread": "th_1",
+          "turn": "t_2",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "Noodles, laab and skewers, about £47 for two.",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 2,
+          "outcome": "completed",
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 13,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "thread",
+        "op": "put",
+        "key": "th_1",
+        "value": {
+          "id": "th_1",
+          "title": "What's on the menu there?",
+          "state": "open",
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "anchor": "m_1",
+          "result": null,
+          "news": {
+            "message": "m_2",
+            "text": "Noodles, laab and skewers, about £47 for two.",
+            "at": "2026-12-04T09:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 14,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_2",
+        "value": {
+          "id": "t_2",
+          "thread": "th_1",
+          "started_by": "you",
+          "inputs": [
+            "msg-2"
+          ],
+          "state": "ended",
+          "status": null,
+          "outcome": "completed",
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 15,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "thread",
+        "op": "put",
+        "key": "th_1",
+        "value": {
+          "id": "th_1",
+          "title": "Kiln menu",
+          "state": "open",
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "anchor": "m_1",
+          "result": null,
+          "news": {
+            "message": "m_2",
+            "text": "Noodles, laab and skewers, about £47 for two.",
+            "at": "2026-12-04T09:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/threads/th_1/messages"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "messages": [
+            {
+              "id": "msg-2",
+              "thread": "th_1",
+              "turn": "t_2",
+              "role": "you",
+              "kind": null,
+              "text": "What's on the menu there?",
+              "at": "2026-12-04T09:00:00.000Z",
+              "position": 1,
+              "outcome": null,
+              "attachments": [],
+              "quotes": null,
+              "done": null
+            },
+            {
+              "id": "m_2",
+              "thread": "th_1",
+              "turn": "t_2",
+              "role": "kumo",
+              "kind": "reply",
+              "text": "Noodles, laab and skewers, about £47 for two.",
+              "at": "2026-12-04T09:00:00.000Z",
+              "position": 2,
+              "outcome": "completed",
+              "attachments": [],
+              "quotes": null,
+              "done": null
+            }
+          ],
+          "turns": [
+            {
+              "id": "t_2",
+              "thread": "th_1",
+              "started_by": "you",
+              "inputs": [
+                "msg-2"
+              ],
+              "state": "ended",
+              "status": null,
+              "outcome": "completed",
+              "error": null,
+              "started_at": "2026-12-04T09:00:00.000Z",
+              "ended_at": "2026-12-04T09:00:00.000Z"
+            }
+          ],
+          "steps": [],
+          "more": false,
+          "cursor": 15
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-3",
+          "text": "Can we book?",
+          "reply_to": "m_2"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 202,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-3",
+          "thread": "th_1",
+          "turn": "t_3",
+          "role": "you",
+          "kind": null,
+          "text": "Can we book?",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 3,
+          "outcome": null,
+          "attachments": [],
+          "quotes": {
+            "message": "m_2",
+            "text": "Noodles, laab and skewers, about £47 for two."
+          },
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 16,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "thread",
+        "op": "put",
+        "key": "th_1",
+        "value": {
+          "id": "th_1",
+          "title": "Kiln menu",
+          "state": "open",
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "anchor": "m_1",
+          "result": null,
+          "news": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 17,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "msg-3",
+        "value": {
+          "id": "msg-3",
+          "thread": "th_1",
+          "turn": "t_3",
+          "role": "you",
+          "kind": null,
+          "text": "Can we book?",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 3,
+          "outcome": null,
+          "attachments": [],
+          "quotes": {
+            "message": "m_2",
+            "text": "Noodles, laab and skewers, about £47 for two."
+          },
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 18,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_3",
+        "value": {
+          "id": "t_3",
+          "thread": "th_1",
+          "started_by": "you",
+          "inputs": [
+            "msg-3"
+          ],
+          "state": "running",
+          "status": null,
+          "outcome": null,
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 19,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_3",
+        "value": {
+          "id": "m_3",
+          "thread": "th_1",
+          "turn": "t_3",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 4,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 20,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "append",
+        "key": "m_3",
+        "offset": 0,
+        "text": "Yes, they take bookings."
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 21,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_3",
+        "value": {
+          "id": "m_3",
+          "thread": "th_1",
+          "turn": "t_3",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "Yes, they take bookings.",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 4,
+          "outcome": "completed",
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 22,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "thread",
+        "op": "put",
+        "key": "th_1",
+        "value": {
+          "id": "th_1",
+          "title": "Kiln menu",
+          "state": "open",
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "anchor": "m_1",
+          "result": null,
+          "news": {
+            "message": "m_3",
+            "text": "Yes, they take bookings.",
+            "at": "2026-12-04T09:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 23,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_3",
+        "value": {
+          "id": "t_3",
+          "thread": "th_1",
+          "started_by": "you",
+          "inputs": [
+            "msg-3"
+          ],
+          "state": "ended",
+          "status": null,
+          "outcome": "completed",
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-4",
+          "text": "Saturday at seven, then",
+          "reply_to": "m_1"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 202,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-4",
+          "thread": "th_1",
+          "turn": "t_4",
+          "role": "you",
+          "kind": null,
+          "text": "Saturday at seven, then",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 5,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 24,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "thread",
+        "op": "put",
+        "key": "th_1",
+        "value": {
+          "id": "th_1",
+          "title": "Kiln menu",
+          "state": "open",
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "anchor": "m_1",
+          "result": null,
+          "news": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 25,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "msg-4",
+        "value": {
+          "id": "msg-4",
+          "thread": "th_1",
+          "turn": "t_4",
+          "role": "you",
+          "kind": null,
+          "text": "Saturday at seven, then",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 5,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 26,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_4",
+        "value": {
+          "id": "t_4",
+          "thread": "th_1",
+          "started_by": "you",
+          "inputs": [
+            "msg-4"
+          ],
+          "state": "running",
+          "status": null,
+          "outcome": null,
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 27,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_4",
+        "value": {
+          "id": "m_4",
+          "thread": "th_1",
+          "turn": "t_4",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 6,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 28,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "append",
+        "key": "m_4",
+        "offset": 0,
+        "text": "Saturday at seven it is."
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 29,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_4",
+        "value": {
+          "id": "m_4",
+          "thread": "th_1",
+          "turn": "t_4",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "Saturday at seven it is.",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 6,
+          "outcome": "completed",
+          "attachments": [],
+          "quotes": null,
+          "done": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 30,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "thread",
+        "op": "put",
+        "key": "th_1",
+        "value": {
+          "id": "th_1",
+          "title": "Kiln menu",
+          "state": "open",
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "anchor": "m_1",
+          "result": null,
+          "news": {
+            "message": "m_4",
+            "text": "Saturday at seven it is.",
+            "at": "2026-12-04T09:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 31,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_4",
+        "value": {
+          "id": "t_4",
+          "thread": "th_1",
+          "started_by": "you",
+          "inputs": [
+            "msg-4"
+          ],
+          "state": "ended",
+          "status": null,
+          "outcome": "completed",
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/threads"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "threads": [
+            {
+              "id": "main",
+              "title": "Kumo",
+              "state": "open",
+              "started_at": "2026-12-04T09:00:00.000Z",
+              "anchor": null,
+              "result": null,
+              "news": null
+            },
+            {
+              "id": "th_1",
+              "title": "Kiln menu",
+              "state": "open",
+              "started_at": "2026-12-04T09:00:00.000Z",
+              "anchor": "m_1",
+              "result": null,
+              "news": {
+                "message": "m_4",
+                "text": "Saturday at seven it is.",
+                "at": "2026-12-04T09:00:00.000Z"
+              }
+            }
+          ],
+          "more": false,
+          "cursor": 31
+        }
+      }
+    }
+  ]
+}

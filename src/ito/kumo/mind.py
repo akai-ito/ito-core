@@ -35,6 +35,12 @@ def _read(connection: Connection) -> _Read:
     )
 
 
+def _here(connection: Connection, thread: str) -> tuple[Thread | None, str | None]:
+    found = conversation_store.read_thread(connection, thread)
+    anchor = None if found is None else conversation_store.anchor_of(connection, found)
+    return found, None if anchor is None else " ".join(anchor.text.split())[:600]
+
+
 class _Today(Model):
     lines: tuple[Message, ...]
     done: tuple[DoneEntry, ...]
@@ -70,20 +76,34 @@ class Mind:
         written = [(await section()).strip() for section in self.sections]
         sections.extend(text for text in written if text)
         here: Thread | None = None
+        anchor: str | None = None
         posts: list[dict[str, str]] = []
+        moved: list[dict[str, str]] = []
         instructions = prompts.render("kumo.md.jinja", lead_name=settings.lead_name)
         if caller.thread is not None:
-            heard = await self._store.write(conversation_store.hear, caller.thread)
+            heard, moved_in = await self._store.write(conversation_store.hear, caller.thread)
             posts = [{"when": times.short_when(m.at, now, zone), "text": m.text} for m in heard]
+            moved = [
+                {
+                    "when": times.short_when(m.at, now, zone),
+                    "who": "they" if m.role is Role.YOU else "you",
+                    "text": " ".join(m.text.split())[:400],
+                }
+                for m in moved_in
+            ]
             if caller.thread != main:
-                here = await self._store.read(conversation_store.read_thread, caller.thread)
+                here, anchor = await self._store.read(_here, caller.thread)
         else:
             instructions += "\n" + prompts.render("work.md.jinja")
             sections.append(await self._today(zone))
         return TurnContext(
             instructions=instructions,
             in_mind=prompts.render(
-                "in-mind.md.jinja", thread=here, side_threads=read.sides, sections=sections
+                "in-mind.md.jinja",
+                thread=here,
+                anchor=anchor,
+                side_threads=read.sides,
+                sections=sections,
             ),
             now=prompts.render(
                 "now.md.jinja",
@@ -91,6 +111,7 @@ class Mind:
                 f"{times.local(now, zone):%B %Y}, {times.local(now, zone):%H:%M}",
                 time_zone=zone,
                 posts=posts,
+                moved=moved,
             ),
             model=settings.model,
             effort=settings.effort,

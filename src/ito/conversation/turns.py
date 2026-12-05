@@ -17,7 +17,7 @@ from ito.conversation.models import (
 )
 from ito.core.clock import Clock
 from ito.core.ids import Ids
-from ito.core.problems import ConflictError, NotFoundError
+from ito.core.problems import ConflictError, ItoError, NotFoundError
 from ito.engine.engine import Engine
 from ito.engine.events import (
     EngineEvent,
@@ -169,16 +169,28 @@ class Conversation:
                 with contextlib.suppress(asyncio.CancelledError):
                     await lane.task
 
+    async def _destination(self, new: NewMessage) -> store.Destination:
+        placed = await self.store.read(store.place, new)
+        if placed.thread is not None:
+            return store.Destination(thread=placed.thread, quotes=placed.quotes)
+        return store.Destination(thread=self.ids.new("th"), starts=True, anchor=placed.anchor)
+
     async def send(self, new: NewMessage) -> Message:
-        lane = self._lanes.setdefault(new.thread, _Lane())
+        to = await self._destination(new)
+        lane = self._lanes.setdefault(to.thread, _Lane())
         if lane.ask is not None and lane.turn is not None:
-            return await self._answer(lane, lane.turn, lane.ask, new)
+            return await self._answer(lane, lane.turn, lane.ask, new, to)
         # Why: a message that starts a turn is stored with it in one transaction, heard once; the
         # lane is taken before awaiting, so a second message can't start a second turn.
         start = self.ids.new("t") if lane.turn is None else None
         if start is not None:
             lane.turn = start
-        received = await self.store.write(store.receive, new, start)
+        try:
+            received = await self.store.write(store.receive, new, start, to)
+        except ItoError:
+            if start is not None:
+                lane.turn = None
+            raise
         if received is None or not received[1]:
             if start is not None:
                 lane.turn = None
@@ -203,10 +215,15 @@ class Conversation:
         return message
 
     async def _answer(
-        self, lane: _Lane, turn: str, ask: tuple[str, asyncio.Future[str | None]], new: NewMessage
+        self,
+        lane: _Lane,
+        turn: str,
+        ask: tuple[str, asyncio.Future[str | None]],
+        new: NewMessage,
+        to: store.Destination,
     ) -> Message:
         # Why: while Kumo asks, whatever you say next in the thread is the answer.
-        received = await self.store.write(store.receive, new, None)
+        received = await self.store.write(store.receive, new, None, to)
         if received is None:
             raise NotFoundError("There's no such thread.")
         message, fresh = received

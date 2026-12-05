@@ -376,8 +376,62 @@
           "conversation"
         ],
         "summary": "List Threads",
-        "description": "Every thread: the main chat and the side threads.",
+        "description": "Every open thread (the main chat first), then done ones newest first, a page at a time.",
         "operationId": "list_threads",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "Words to look for in a thread's name, line or messages; all must match.",
+              "default": "",
+              "title": "Query"
+            },
+            "description": "Words to look for in a thread's name, line or messages; all must match."
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A done thread: the ones older than it.",
+              "title": "Before"
+            },
+            "description": "A done thread: the ones older than it."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "How many done threads.",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "How many done threads."
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -398,13 +452,28 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       },
       "post": {
         "tags": [
@@ -413,15 +482,20 @@
         "summary": "Start Thread",
         "description": "Start a side thread of your own.",
         "operationId": "start_thread",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/NewThread"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -464,12 +538,7 @@
               }
             }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       }
     },
     "/v1/threads/{thread}": {
@@ -478,7 +547,7 @@
           "conversation"
         ],
         "summary": "Edit Thread",
-        "description": "Mark a side thread done, or open it again.",
+        "description": "Rename a side thread, or mark it done or open again.",
         "operationId": "edit_thread",
         "security": [
           {
@@ -539,6 +608,172 @@
           },
           "404": {
             "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/threads/{thread}/seen": {
+      "post": {
+        "tags": [
+          "conversation"
+        ],
+        "summary": "See Thread",
+        "description": "Say you've seen a thread's news: it's cleared on every app. Replying in it does the same.",
+        "operationId": "see_thread",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "thread",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Thread"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Thread"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/messages/{message}/move": {
+      "post": {
+        "tags": [
+          "conversation"
+        ],
+        "summary": "Move Message",
+        "description": "Move a message, yours or Kumo's, into a thread, or back to the main chat.\n\nIt takes the next place in that thread; Kumo hears of it with its next turn there. A message\na thread hangs from stays in the main chat.",
+        "operationId": "move_message",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "message",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Message"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveMessage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "That can't happen now: the detail says why.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10697,6 +10932,29 @@
             "type": "array",
             "title": "Attachments",
             "default": []
+          },
+          "quotes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Quote"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Yours only: in a thread, the message you replied to."
+          },
+          "done": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done",
+            "description": "Yours only: the Done entry this message replies to."
           }
         },
         "type": "object",
@@ -11208,6 +11466,26 @@
         ],
         "title": "Move"
       },
+      "MoveMessage": {
+        "properties": {
+          "thread": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread",
+            "description": "The thread to move it into. Left out, it moves back to the main chat."
+          }
+        },
+        "type": "object",
+        "title": "MoveMessage"
+      },
       "NewMessage": {
         "anyOf": [
           {
@@ -11260,6 +11538,40 @@
             "maxItems": 20,
             "title": "Attachments",
             "description": "Attachments sent first, by id."
+          },
+          "reply_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply To",
+            "description": "The message you're replying to. In the main chat, the message goes into the thread under it, started now if there's none yet; in a thread, it's quoted there."
+          },
+          "new_thread": {
+            "type": "boolean",
+            "title": "New Thread",
+            "description": "Start a new thread of your own with this message. `reply_to` comes first, then this, then `thread`.",
+            "default": false
+          },
+          "done": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done",
+            "description": "The Done entry this message replies to, such as a correction."
           }
         },
         "type": "object",
@@ -12867,6 +13179,26 @@
         ],
         "title": "QuestionState"
       },
+      "Quote": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "A line of it, at most 200 characters."
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "text"
+        ],
+        "title": "Quote",
+        "description": "The message you replied to inside a thread, and a line of it to show above yours."
+      },
       "Ready": {
         "properties": {
           "status": {
@@ -13861,6 +14193,41 @@
           },
           "started_at": {
             "$ref": "#/components/schemas/Moment"
+          },
+          "anchor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anchor",
+            "description": "The main chat's message it hangs from, when you started it by reply."
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result",
+            "description": "Kumo's one line on where it stands or how it ended."
+          },
+          "news": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThreadNews"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Kumo's latest unseen word here; cleared when you see it or reply."
           }
         },
         "type": "object",
@@ -13871,7 +14238,7 @@
           "started_at"
         ],
         "title": "Thread",
-        "description": "A conversation: the main chat (id `main`), or a side thread about one subject."
+        "description": "A conversation: the main chat (id `main`), or a side thread about one subject.\n\nA thread you start by replying or with `new_thread` carries your first words as its title\nuntil Kumo names it, just after its first answer. Any message you send in a done thread opens\nit again."
       },
       "ThreadChange": {
         "properties": {
@@ -13912,16 +14279,83 @@
         "title": "ThreadChange"
       },
       "ThreadEdit": {
+        "anyOf": [
+          {
+            "properties": {
+              "state": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          {
+            "properties": {
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title"
+            ]
+          }
+        ],
         "properties": {
           "state": {
-            "$ref": "#/components/schemas/ThreadState"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThreadState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "pattern": "^\\s*\\S+(?:\\s+\\S+){0,4}\\s*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "description": "Its new name, one to five words."
+          }
+        },
+        "type": "object",
+        "title": "ThreadEdit",
+        "description": "A new name, a new state, or both."
+      },
+      "ThreadNews": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "Its first line, Markdown stripped, at most 200."
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment"
           }
         },
         "type": "object",
         "required": [
-          "state"
+          "message",
+          "text",
+          "at"
         ],
-        "title": "ThreadEdit"
+        "title": "ThreadNews",
+        "description": "Something Kumo said in a thread that you haven't seen yet."
       },
       "ThreadState": {
         "type": "string",
@@ -13940,6 +14374,12 @@
             "type": "array",
             "title": "Threads"
           },
+          "more": {
+            "type": "boolean",
+            "title": "More",
+            "description": "Whether older done threads exist.",
+            "default": false
+          },
           "cursor": {
             "type": "integer",
             "title": "Cursor"
@@ -13950,7 +14390,8 @@
           "threads",
           "cursor"
         ],
-        "title": "ThreadsRead"
+        "title": "ThreadsRead",
+        "description": "Every open thread, then done ones newest first, a page at a time."
       },
       "TimeZoneName": {
         "type": "string",

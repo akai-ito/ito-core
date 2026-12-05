@@ -76,13 +76,45 @@ class Ask(Model):
     at: Moment
 
 
+class ThreadNews(Model):
+    """Something Kumo said in a thread that you haven't seen yet."""
+
+    message: str
+    text: Annotated[str, Field(description="Its first line, Markdown stripped, at most 200.")]
+    at: Moment
+
+
 class Thread(Model):
-    """A conversation: the main chat (id `main`), or a side thread about one subject."""
+    """A conversation: the main chat (id `main`), or a side thread about one subject.
+
+    A thread you start by replying or with `new_thread` carries your first words as its title
+    until Kumo names it, just after its first answer. Any message you send in a done thread opens
+    it again.
+    """
 
     id: str
     title: str
     state: ThreadState
     started_at: Moment
+    anchor: Annotated[
+        str | None,
+        Field(description="The main chat's message it hangs from, when you started it by reply."),
+    ] = None
+    result: Annotated[
+        str | None,
+        Field(description="Kumo's one line on where it stands or how it ended."),
+    ] = None
+    news: Annotated[
+        ThreadNews | None,
+        Field(description="Kumo's latest unseen word here; cleared when you see it or reply."),
+    ] = None
+
+
+class Quote(Model):
+    """The message you replied to inside a thread, and a line of it to show above yours."""
+
+    message: str
+    text: Annotated[str, Field(description="A line of it, at most 200 characters.")]
 
 
 class Message(Model):
@@ -98,6 +130,12 @@ class Message(Model):
     position: int
     outcome: Outcome | None
     attachments: tuple[Attachment, ...] = ()
+    quotes: Annotated[
+        Quote | None, Field(description="Yours only: in a thread, the message you replied to.")
+    ] = None
+    done: Annotated[
+        str | None, Field(description="Yours only: the Done entry this message replies to.")
+    ] = None
 
 
 class Turn(Model):
@@ -160,6 +198,32 @@ class NewMessage(Model):
         list[Annotated[str, Field(min_length=1, max_length=64)]],
         Field(default_factory=list, max_length=20, description="Attachments sent first, by id."),
     ]
+    reply_to: Annotated[
+        str | None,
+        Field(
+            min_length=1,
+            max_length=64,
+            description=(
+                "The message you're replying to. In the main chat, the message goes into the "
+                "thread under it, started now if there's none yet; in a thread, it's quoted there."
+            ),
+        ),
+    ] = None
+    new_thread: Annotated[
+        bool,
+        Field(
+            description="Start a new thread of your own with this message. `reply_to` comes "
+            "first, then this, then `thread`."
+        ),
+    ] = False
+    done: Annotated[
+        str | None,
+        Field(
+            min_length=1,
+            max_length=64,
+            description="The Done entry this message replies to, such as a correction.",
+        ),
+    ] = None
 
     @model_validator(mode="after")
     def _says_something(self) -> Self:
@@ -174,13 +238,52 @@ class NewThread(Model):
 
 
 class ThreadEdit(Model):
+    model_config = Model.model_config | {
+        "json_schema_extra": {
+            "description": "A new name, a new state, or both.",
+            "anyOf": [
+                {"required": ["state"], "properties": {"state": {"not": {"type": "null"}}}},
+                {"required": ["title"], "properties": {"title": {"type": "string"}}},
+            ],
+        }
+    }
+
     # Why: FastAPI validates a body after parsing its JSON, where strict mode wants an enum member,
     # not the string JSON carries.
-    state: Annotated[ThreadState, Field(strict=False)]
+    state: Annotated[ThreadState | None, Field(strict=False)] = None
+    title: Annotated[
+        str | None,
+        Field(
+            max_length=60,
+            pattern=r"^\s*\S+(?:\s+\S+){0,4}\s*$",
+            description="Its new name, one to five words.",
+        ),
+    ] = None
+
+    @model_validator(mode="after")
+    def _changes_something(self) -> Self:
+        if self.state is None and self.title is None:
+            message = "Say what changes: state, title or both."
+            raise ValueError(message)
+        return self
+
+
+class MoveMessage(Model):
+    thread: Annotated[
+        str | None,
+        Field(
+            min_length=1,
+            max_length=64,
+            description="The thread to move it into. Left out, it moves back to the main chat.",
+        ),
+    ] = None
 
 
 class ThreadsRead(Model):
+    """Every open thread, then done ones newest first, a page at a time."""
+
     threads: tuple[Thread, ...]
+    more: Annotated[bool, Field(description="Whether older done threads exist.")] = False
     cursor: int
 
 

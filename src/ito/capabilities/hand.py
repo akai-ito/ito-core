@@ -11,8 +11,9 @@ from ito.conversation.turns import Conversation
 from ito.core.clock import Clock
 from ito.core.ids import Ids
 from ito.core.models import Model, Moment
+from ito.core.text import first_line
 from ito.push.models import Push, PushKind
-from ito.push.notifier import Notifier, first_line
+from ito.push.notifier import Notifier
 from ito.store.database import Store, Tx
 
 # Why: a watcher that falls behind skips frames rather than queueing a stale picture.

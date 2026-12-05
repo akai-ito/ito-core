@@ -89,6 +89,11 @@ def of_messages(connection: Connection, ids: Sequence[str]) -> dict[str, list[At
     return found
 
 
+def of_ids(connection: Connection, ids: Sequence[str]) -> list[Attachment]:
+    rows = connection.execute(select(attachments).where(attachments.c.id.in_(ids)))
+    return [_attachment(row) for row in rows]
+
+
 def paths_of_ids(connection: Connection, ids: Sequence[str]) -> list[tuple[str, str]]:
     rows = connection.execute(
         select(attachments.c.id, attachments.c.path).where(attachments.c.id.in_(ids))
