@@ -112,8 +112,11 @@ class PlacesRead(Model):
 
 
 class PlacePage(Model):
+    """A place with its latest visits, and Kumo's line on what it is to you, once written."""
+
     place: Place
     visits: tuple[Visit, ...]
+    line: str | None = None
 
 
 class PlaceEdit(Model):

@@ -409,6 +409,17 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("message", "attachment", name=op.f("pk_message_attachments")),
     )
     op.create_table(
+        "life_lines",
+        sa.Column("key", sa.String(), nullable=False),
+        sa.Column("basis", sa.String(), nullable=False),
+        sa.Column("body", sa.String(), nullable=False),
+        sa.Column("at", ito.core.sqltypes.UtcDateTime(), nullable=False),
+        sa.PrimaryKeyConstraint("key", name=op.f("pk_life_lines")),
+    )
+    with op.batch_alter_table("life_lines", schema=None) as batch_op:
+        batch_op.create_index(batch_op.f("ix_life_lines_at"), ["at"], unique=False)
+
+    op.create_table(
         "memory_backup",
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("login", sa.String(), nullable=True),

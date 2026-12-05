@@ -1,6 +1,8 @@
 from collections.abc import AsyncIterator, Sequence
 from typing import Protocol
 
+from pydantic import JsonValue
+
 from ito.engine.events import EngineEvent, Input, ModelOption, TurnContext
 
 
@@ -22,3 +24,7 @@ class Engine(Protocol):
     async def compact(self, thread: str) -> bool: ...
 
     async def models(self) -> Sequence[ModelOption]: ...
+
+    # Why: a short line, such as Life's, is one quick answer in the shape asked for, on the quick
+    # model, with no tools and nothing remembered after.
+    async def complete(self, prompt: str, schema: dict[str, JsonValue]) -> JsonValue: ...

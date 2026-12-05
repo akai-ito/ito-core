@@ -1,5 +1,8 @@
 from collections.abc import AsyncIterator, Sequence
 
+from pydantic import JsonValue
+
+from ito.core.problems import UnavailableError
 from ito.engine.events import EngineEvent, Failed, Input, ModelOption, TurnContext
 
 
@@ -24,3 +27,7 @@ class NoEngine:
 
     async def models(self) -> Sequence[ModelOption]:
         return ()
+
+    async def complete(self, prompt: str, schema: dict[str, JsonValue]) -> JsonValue:
+        message = "Kumo has no engine on this server yet."
+        raise UnavailableError(message)

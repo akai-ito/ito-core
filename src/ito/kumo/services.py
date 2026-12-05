@@ -23,6 +23,7 @@ from ito.engine.events import Failed
 from ito.files.files import Files
 from ito.health.issues import Issues
 from ito.kumo.mind import Mind
+from ito.life.lines import Lines
 from ito.made.made import MadePages
 from ito.mail.accounts import account_for, outlook_flow
 from ito.mail.imap import ImapMailbox, Mailbox, Servers
@@ -148,6 +149,7 @@ class Kumo:
         self.compact_after: set[str] = set()
 
     def _wire_mind(self) -> None:
+        self.lines = Lines(self.store, self.clock, self.engine)
         self.getting_started = GettingStarted(
             self.store, self.ids, self.background, self.mails, self._active_motions
         )

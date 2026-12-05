@@ -9,10 +9,12 @@ from ito.engine import tables as _engine
 from ito.files import tables as _files
 from ito.health import tables as _health
 from ito.http import tables as _http
+from ito.life import tables as _life
 from ito.made import tables as _made
 from ito.mail import tables as _mail
 from ito.memory import tables as _memory
 from ito.motion import tables as _motion
+from ito.onboarding import tables as _onboarding
 from ito.people import tables as _people
 from ito.places import tables as _places
 from ito.push import tables as _push
@@ -37,10 +39,12 @@ _ = (
     _files,
     _health,
     _http,
+    _life,
     _made,
     _mail,
     _memory,
     _motion,
+    _onboarding,
     _people,
     _places,
     _push,

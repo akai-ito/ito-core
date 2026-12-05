@@ -9,6 +9,7 @@ from mcp.client.client import Client
 from pydantic import JsonValue
 
 from ito.core.models import Model
+from ito.core.problems import UpstreamError
 from ito.engine.events import (
     EngineEvent,
     Input,
@@ -63,6 +64,8 @@ class ScriptedEngine:
         self.steered: list[tuple[str, str]] = []
         self.contexts: list[TurnContext] = []
         self._work: deque[list[Play]] = deque()
+        self._lines: deque[JsonValue] = deque()
+        self.lined: list[str] = []
         self.worked: list[tuple[str, str]] = []
         self.working = asyncio.Event()
         self.compacted: list[str] = []
@@ -118,6 +121,18 @@ class ScriptedEngine:
                 yield Stopped()
         finally:
             self._released.pop(turn, None)
+
+    def next_line(self, answer: JsonValue) -> None:
+        """Answer the next quick line, such as one of Life's, with this."""
+        self._lines.append(answer)
+
+    async def complete(self, prompt: str, schema: dict[str, JsonValue]) -> JsonValue:
+        del schema
+        self.lined.append(prompt)
+        if not self._lines:
+            message = "No line was scripted."
+            raise UpstreamError(message)
+        return self._lines.popleft()
 
     def next_work(self, *plays: Play) -> None:
         self._work.append(list(plays))

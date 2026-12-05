@@ -4715,7 +4715,7 @@
           "places"
         ],
         "summary": "Place Page",
-        "description": "Read one place, with its latest visits.",
+        "description": "Read one place, with its latest visits and Kumo's line on it.\n\nThe line is written on the quick model from what you wrote on days you were there and what's\non your calendar there, and kept until that changes; absent until Kumo has written it.",
         "operationId": "place_page_v1_places__place__get",
         "security": [
           {
@@ -5473,7 +5473,7 @@
           "life"
         ],
         "summary": "Days",
-        "description": "List days of your life, at most two months at a time, each with its journal line.",
+        "description": "Read a week, month or year of your life, with Kumo's line for it.\n\nAt most 366 days: a longer range gives its latest 366.",
         "operationId": "days_v1_life_days_get",
         "security": [
           {
@@ -5542,7 +5542,7 @@
           "life"
         ],
         "summary": "Search",
-        "description": "Search your life: Kumo's memory and past chat, places, people and what's going on.",
+        "description": "Search your life: Kumo's answer, memory and past chat, places, people, what's going on.",
         "operationId": "search_v1_life_search_get",
         "security": [
           {
@@ -5558,6 +5558,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 200,
+              "pattern": "\\S",
               "title": "Query"
             }
           }
@@ -5639,7 +5640,7 @@
           "life"
         ],
         "summary": "About You",
-        "description": "Read what Kumo understands about you.",
+        "description": "Read what Kumo knows about you, short, with what it learnt lately.",
         "operationId": "about_you_v1_life_about_you_get",
         "responses": {
           "200": {
@@ -6307,24 +6308,29 @@
           "portrait": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/Short"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Portrait"
+            ]
           },
           "helping": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/ShortLines"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Helping"
+            ]
+          },
+          "tastes": {
+            "items": {
+              "$ref": "#/components/schemas/Short"
+            },
+            "type": "array",
+            "title": "Tastes"
           },
           "learnt": {
             "items": {
@@ -6343,29 +6349,19 @@
           "to_ask": {
             "type": "integer",
             "title": "To Ask"
-          },
-          "changed_at": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Moment"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         },
         "type": "object",
         "required": [
           "portrait",
           "helping",
+          "tastes",
           "learnt",
           "tracks",
-          "to_ask",
-          "changed_at"
+          "to_ask"
         ],
         "title": "AboutYou",
-        "description": "What Kumo understands about you: your portrait, how to help you, and what it's learning."
+        "description": "What Kumo knows about you, short.\n\nYour Portrait and How to help you, short; your tastes, from the topic pages; what it learnt\nlately; and how getting to know you goes.\n\nThe short versions are written on the quick model and kept until the pages change; one that's\nabsent is one Kumo hasn't written (yet)."
       },
       "Access": {
         "properties": {
@@ -9731,8 +9727,25 @@
             "title": "Journal"
           },
           "places": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Places"
+          },
+          "thread": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayThread"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -9740,32 +9753,93 @@
           "day",
           "gist",
           "journal",
-          "places"
+          "places",
+          "thread"
         ],
         "title": "LifeDay",
-        "description": "One day of your life: the journal's line for it, and how many places you were."
+        "description": "One day of your life: the journal's line, and its thread of places for up to a month."
       },
       "LifeDays": {
         "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          },
           "days": {
             "items": {
               "$ref": "#/components/schemas/LifeDay"
             },
             "type": "array",
             "title": "Days"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/LifeWeek"
+            },
+            "type": "array",
+            "title": "Weeks"
+          },
+          "chapters": {
+            "items": {
+              "$ref": "#/components/schemas/Chapter"
+            },
+            "type": "array",
+            "title": "Chapters"
+          },
+          "trips": {
+            "items": {
+              "$ref": "#/components/schemas/Trip"
+            },
+            "type": "array",
+            "title": "Trips"
           }
         },
         "type": "object",
         "required": [
-          "days"
+          "start",
+          "end",
+          "line",
+          "days",
+          "weeks",
+          "chapters",
+          "trips"
         ],
-        "title": "LifeDays"
+        "title": "LifeDays",
+        "description": "A week, month or year: its days newest first, and Kumo's line for it.\n\n`weeks` for a range of 8 to 62 days, newest first; the `chapters` it overlaps, earliest\nfirst; its `trips`. Kumo's lines are written on the quick model and kept until what they're\nwritten from changes; a line absent is one Kumo hasn't written (yet), never one made up."
       },
       "LifeSearch": {
         "properties": {
           "query": {
             "type": "string",
             "title": "Query"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
           },
           "found": {
             "type": "string",
@@ -9796,13 +9870,47 @@
         "type": "object",
         "required": [
           "query",
+          "answer",
           "found",
           "places",
           "people",
           "going_on"
         ],
         "title": "LifeSearch",
-        "description": "What your life holds about something: Kumo's memory, places, people and what's going on."
+        "description": "What your life holds about something.\n\nKumo's answer first, then Kumo's memory and past chat, places, people and what's going on."
+      },
+      "LifeWeek": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "line"
+        ],
+        "title": "LifeWeek",
+        "description": "A week of a month, Monday to Sunday cut to the range, with Kumo's line."
       },
       "LineGroup": {
         "type": "string",
@@ -11757,6 +11865,17 @@
             },
             "type": "array",
             "title": "Visits"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
           }
         },
         "type": "object",
@@ -11764,7 +11883,8 @@
           "place",
           "visits"
         ],
-        "title": "PlacePage"
+        "title": "PlacePage",
+        "description": "A place with its latest visits, and Kumo's line on what it is to you, once written."
       },
       "PlacePut": {
         "properties": {
@@ -12892,6 +13012,47 @@
           "cursor"
         ],
         "title": "Shelves"
+      },
+      "Short": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "address"
+        ],
+        "title": "Short",
+        "description": "A short version of one of Kumo's pages, with the page it comes from."
+      },
+      "ShortLines": {
+        "properties": {
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lines",
+          "address"
+        ],
+        "title": "ShortLines",
+        "description": "How to help you, in a few short lines, with its page."
       },
       "ShownFile": {
         "properties": {

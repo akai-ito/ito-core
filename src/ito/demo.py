@@ -1,6 +1,9 @@
 import asyncio
 from collections.abc import AsyncIterator, Sequence
 from datetime import timedelta
+from typing import cast
+
+from pydantic import JsonValue
 
 from ito.conversation import store as conversation_store
 from ito.conversation.models import NewMessage, StartedBy
@@ -84,6 +87,25 @@ class DemoEngine:
                 default=True,
             ),
         )
+
+    async def complete(self, prompt: str, schema: dict[str, JsonValue]) -> JsonValue:
+        del prompt
+        wanted = schema.get("properties")
+        keys: set[str] = (
+            set(cast("dict[str, JsonValue]", wanted)) if isinstance(wanted, dict) else set()
+        )
+        answer: dict[str, JsonValue] = {}
+        if "line" in keys:
+            answer["line"] = "Home and the office, mostly. The gym four times, Leo's on Thursday."
+        if "weeks" in keys:
+            answer["weeks"] = []
+        if "portrait" in keys:
+            answer["portrait"] = "You plan in bursts, then want it all to just happen."
+        if "helping" in keys:
+            answer["helping"] = ["Drafts only. You press send.", "Mornings are for deep work."]
+        if "tastes" in keys:
+            answer["tastes"] = []
+        return answer
 
 
 async def seed(kumo: Kumo) -> None:

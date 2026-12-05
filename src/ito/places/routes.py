@@ -6,6 +6,8 @@ from ito.http.auth import Authorized
 from ito.http.deps import StoreDep
 from ito.http.params import DayPath, DayText, parse_day
 from ito.http.problems import problems
+from ito.kumo.services import Kumo
+from ito.life.life import place_line
 from ito.places.models import (
     Batch,
     BatchResult,
@@ -89,8 +91,14 @@ async def list_places(
 
 @router.get("/places/{place}", responses=problems(401, 404))
 async def place_page(place: str, request: Request) -> PlacePage:
-    """Read one place, with its latest visits."""
-    return await _places(request).page(place)
+    """Read one place, with its latest visits and Kumo's line on it.
+
+    The line is written on the quick model from what you wrote on days you were there and what's
+    on your calendar there, and kept until that changes; absent until Kumo has written it.
+    """
+    page = await _places(request).page(place)
+    kumo: Kumo = request.app.state.kumo
+    return page.model_copy(update={"line": await place_line(kumo, page)})
 
 
 @router.patch("/places/{place}", responses=problems(400, 401, 404, 422))

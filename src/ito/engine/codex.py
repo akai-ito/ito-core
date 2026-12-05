@@ -1,9 +1,11 @@
 import asyncio
+import json
 import os
 import shutil
 from collections.abc import AsyncIterator, Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import cast
 
 from openai_codex.async_client import AsyncCodexClient
 from openai_codex.client import CodexConfig
@@ -13,13 +15,26 @@ from openai_codex.generated.v2_all import (
     ThreadInjectItemsResponse,
 )
 from openai_codex.models import JsonObject, JsonValue
+from pydantic import JsonValue as Json
 
+from ito.core.problems import UpstreamError
 from ito.engine import store as engine_store
 from ito.engine.codex_events import CodexTranslator
-from ito.engine.events import Effort, EngineEvent, Failed, Input, ModelOption, TurnContext
+from ito.engine.events import (
+    Effort,
+    EngineEvent,
+    Failed,
+    Input,
+    ModelOption,
+    Text,
+    TextStarted,
+    TurnContext,
+)
 from ito.store.database import Store
 
 skills = Path(__file__).parents[1] / "skills"
+# Why: the quick model, thinking least, for a short line; their own model when there is none.
+quick_model = "luna"
 
 
 def _developer(text: str) -> JsonObject:
@@ -188,6 +203,45 @@ class CodexEngine:
         started = await codex.turn_start(engine_thread, texts, self._turn_params(context))
         async for event in self._follow(codex, run, engine_thread, started.turn.id):
             yield event
+
+    async def _quick(self) -> tuple[str, Effort] | None:
+        listed = await self.models()
+        quick = next((m for m in listed if quick_model in m.id), None)
+        if quick is None or not quick.efforts:
+            return None
+        return quick.id, quick.efforts[0]
+
+    async def complete(self, prompt: str, schema: dict[str, Json]) -> Json:
+        codex = await self._codex()
+        params: JsonObject = {
+            "baseInstructions": "Answer in the shape asked for, from what you're given.",
+            "cwd": str(self.workspace),
+            "approvalPolicy": "never",
+            "sandbox": "read-only",
+            "ephemeral": True,
+        }
+        engine_thread = (await codex.thread_start(params)).thread.id
+        turn: JsonObject = {"outputSchema": cast("JsonObject", schema)}
+        if (quick := await self._quick()) is not None:
+            turn |= {"model": quick[0], "effort": quick[1].value}
+        texts: list[JsonObject] = [{"type": "text", "text": prompt}]
+        started = await codex.turn_start(engine_thread, texts, turn)
+        answer: list[str] = []
+        async for event in self._follow(
+            codex, f"line:{engine_thread}", engine_thread, started.turn.id
+        ):
+            if isinstance(event, Failed):
+                raise UpstreamError(event.error)
+            if isinstance(event, TextStarted):
+                answer = []
+            elif isinstance(event, Text):
+                answer.append(event.text)
+        try:
+            found: Json = json.loads("".join(answer))
+        except json.JSONDecodeError:
+            message = "Codex didn't answer in the shape asked for."
+            raise UpstreamError(message) from None
+        return found
 
     async def compact(self, thread: str) -> bool:
         known = self._threads.get(thread)

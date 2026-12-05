@@ -1,3 +1,4 @@
+import re
 from enum import StrEnum
 from typing import Annotated, Literal, Self
 
@@ -129,6 +130,11 @@ class Step(Model):
     at: Moment
 
 
+# Why: blank as the spec's pattern \S reads it (JSON Schema's whitespace), so text the spec
+# accepts, such as a control character, is never refused as empty.
+_blank = re.compile("[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*")
+
+
 class NewMessage(Model):
     model_config = Model.model_config | {
         "json_schema_extra": {
@@ -157,7 +163,7 @@ class NewMessage(Model):
 
     @model_validator(mode="after")
     def _says_something(self) -> Self:
-        if not self.text.strip() and not self.attachments:
+        if _blank.fullmatch(self.text) and not self.attachments:
             message = "A message needs text or an attachment."
             raise ValueError(message)
         return self
