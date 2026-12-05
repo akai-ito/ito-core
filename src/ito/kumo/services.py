@@ -38,6 +38,7 @@ from ito.push.models import Push, PushKind
 from ito.push.notifier import Notifier
 from ito.settings.store import current
 from ito.settings.store import save as save_settings
+from ito.shares.shares import Shares
 from ito.store.database import Store
 from ito.tools.callers import Caller, Callers
 from ito.understanding.understanding import Understanding
@@ -117,6 +118,7 @@ class Kumo:
             db, clock, self.desk, lambda base, user, password: dav(base, user, password, "cards")
         )
         self.places = Places(db, clock, ids, self.issues, self.zone)
+        self.shares = Shares(db, clock, ids, self.conversation, self.background.work)
         self.people = People(db, self.memory, self.contacts)
         self._wire_capabilities(config)
         self.capabilities.resumes["icloud"] = [self.calendars.connect, self.contacts.connect]

@@ -31,6 +31,7 @@ from ito.people.people import CircleOrderChange
 from ito.places.models import PlacePut, VisitPut
 from ito.push.models import DeviceChange
 from ito.settings.models import SettingsChange
+from ito.shares.shares import ShareChange
 from ito.store import changes
 from ito.understanding.models import QuestionChange, TrackChange
 from ito.wakeups.models import WakeUpChange
@@ -79,6 +80,7 @@ type Change = Annotated[
     | PlacePut
     | VisitPut
     | CircleOrderChange
+    | ShareChange
     | Reset,
     Field(discriminator="kind"),
 ]

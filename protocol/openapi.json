@@ -5616,6 +5616,141 @@
         ]
       }
     },
+    "/v1/shares": {
+      "post": {
+        "tags": [
+          "shares"
+        ],
+        "summary": "Share",
+        "description": "Share something from the phone: Kumo places it in the thread it belongs to, or a new one.",
+        "operationId": "share_v1_shares_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewShare"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Share"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/shares/{share}": {
+      "get": {
+        "tags": [
+          "shares"
+        ],
+        "summary": "Read Share",
+        "description": "Read where a share was placed.",
+        "operationId": "read_share_v1_shares__share__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "share",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Share"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Share"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/changes": {
       "get": {
         "tags": [
@@ -6907,6 +7042,9 @@
             "$ref": "#/components/schemas/CircleOrderChange"
           },
           {
+            "$ref": "#/components/schemas/ShareChange"
+          },
+          {
             "$ref": "#/components/schemas/Reset"
           }
         ],
@@ -6935,6 +7073,7 @@
             "question": "#/components/schemas/QuestionChange",
             "reset": "#/components/schemas/Reset",
             "settings": "#/components/schemas/SettingsChange",
+            "share": "#/components/schemas/ShareChange",
             "step": "#/components/schemas/StepChange",
             "thread": "#/components/schemas/ThreadChange",
             "track": "#/components/schemas/TrackChange",
@@ -9848,6 +9987,50 @@
         "title": "NewMessage",
         "description": "Text, attachments, or both: a message says something."
       },
+      "NewShare": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Text",
+            "default": ""
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "attachments": {
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Attachments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "NewShare",
+        "description": "Something shared from the phone's share sheet: a link, words, photos, or all of them."
+      },
       "NewThread": {
         "properties": {
           "title": {
@@ -11559,6 +11742,83 @@
           "label"
         ],
         "title": "SetupField"
+      },
+      "Share": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "sorting",
+              "placed"
+            ],
+            "title": "State"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "thread": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "state",
+          "at",
+          "thread"
+        ],
+        "title": "Share",
+        "description": "A share, sorting until Kumo places it in a thread, where it becomes your message."
+      },
+      "ShareChange": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "share",
+            "title": "Kind",
+            "default": "share"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key",
+          "value"
+        ],
+        "title": "ShareChange"
       },
       "Shelf": {
         "type": "string",

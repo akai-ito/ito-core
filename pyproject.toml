@@ -110,6 +110,9 @@ ignore = [
   "S506",   # BaseLoader builds no objects, only text and lists: it's the safe loader that keeps "No" a word
   "RUF001", # curly quotes and dashes are part of what Kumo reads
 ]
+"src/ito/store/migrations/versions/*.py" = [
+  "PLR0915", # a migration makes every table it adds, one statement each
+]
 "src/ito/convert.py" = [
   "S608",    # the old tables are named in this file, never by input
   "PLC0415", # the store is imported where it's opened, after the old file is checked

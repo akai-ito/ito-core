@@ -385,6 +385,26 @@ def _shared(kumo: Kumo, tools: MCPServer, *, work: bool) -> None:
         return f"Kept it as {kept.id}. Use it as a picture: {json.dumps(picture)}"
 
     @tools.tool()
+    async def read_thread(
+        thread: Annotated[str, Field(description="The thread's id; main is the main chat.")],
+        before: Annotated[
+            int | None, Field(description="A position, for earlier messages.")
+        ] = None,
+    ) -> str:
+        """Read a thread's messages, newest last: what was said there, by them and by you."""
+        found = await kumo.store.read(store.read_messages, thread, before)
+        if found is None:
+            message = f"There's no thread {thread}."
+            raise ToolError(message)
+        lines = [
+            f"[{m.position}] {m.at:%Y-%m-%d %H:%M} {'they' if m.role == 'you' else 'you'}: {m.text}"
+            for m in found.messages
+            if m.role == "you" or m.kind == "reply"
+        ]
+        more = "\n(more before: give before with the first position)" if found.more else ""
+        return "\n".join(lines) + more or "Nothing said there yet."
+
+    @tools.tool()
     async def update_thread(
         state: Literal["open", "done"],
         context: Context,

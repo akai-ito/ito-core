@@ -17,6 +17,7 @@ from ito.people import tables as _people
 from ito.places import tables as _places
 from ito.push import tables as _push
 from ito.settings import tables as _settings
+from ito.shares import shares as _shares
 from ito.store.tables import metadata
 from ito.understanding import tables as _understanding
 from ito.wakeups import tables as _wakeups
@@ -44,6 +45,7 @@ _ = (
     _places,
     _push,
     _settings,
+    _shares,
     _understanding,
     _wakeups,
 )

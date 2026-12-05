@@ -41,6 +41,7 @@ from ito.places import routes as places_routes
 from ito.push import routes as push_routes
 from ito.push.apns import Apns
 from ito.settings import routes as settings
+from ito.shares import shares as shares_routes
 from ito.store.database import Store, prune
 from ito.tools.server import build_chat, build_cli, build_work
 from ito.understanding import routes as understanding_routes
@@ -92,7 +93,33 @@ def _forever(
         group.create_task(kumo.mails.send_forever()),
         group.create_task(kumo.contacts.refresh_forever()),
         group.create_task(kumo.watch_places_forever()),
+        group.create_task(kumo.shares.sort_forever()),
     ]
+
+
+def _remember(
+    app: FastAPI, config: Config, clock: Clock, store: Store, engine: Engine, kumo: Kumo
+) -> None:
+    app.state.config = config
+    app.state.clock = clock
+    app.state.store = store
+    app.state.kumo = kumo
+    app.state.conversation = kumo.conversation
+    app.state.engine = engine
+    app.state.desk = kumo.desk
+    app.state.wake_ups = kumo.wake_ups
+    app.state.memory = kumo.memory
+    app.state.files = kumo.files
+    app.state.motions = kumo.motions
+    app.state.made = kumo.made
+    app.state.understanding = kumo.understanding
+    app.state.dreams = kumo.dreams
+    app.state.capabilities = kumo.capabilities
+    app.state.calendars = kumo.calendars
+    app.state.places = kumo.places
+    app.state.people = kumo.people
+    app.state.browser = kumo.browser
+    app.state.shares = kumo.shares
 
 
 def create_app(
@@ -153,25 +180,7 @@ def create_app(
     )
     # Why: 3.2's itemSchema is what describes each change in the stream.
     app.openapi_version = "3.2.0"
-    app.state.config = config
-    app.state.clock = clock
-    app.state.store = store
-    app.state.kumo = kumo
-    app.state.conversation = kumo.conversation
-    app.state.engine = engine
-    app.state.desk = kumo.desk
-    app.state.wake_ups = kumo.wake_ups
-    app.state.memory = kumo.memory
-    app.state.files = kumo.files
-    app.state.motions = kumo.motions
-    app.state.made = kumo.made
-    app.state.understanding = kumo.understanding
-    app.state.dreams = kumo.dreams
-    app.state.capabilities = kumo.capabilities
-    app.state.calendars = kumo.calendars
-    app.state.places = kumo.places
-    app.state.people = kumo.people
-    app.state.browser = kumo.browser
+    _remember(app, config, clock, store, engine, kumo)
     problems.install(app)
     routers = (
         routes.router,
@@ -195,6 +204,7 @@ def create_app(
         people_routes.router,
         life.router,
         browser_routes.router,
+        shares_routes.router,
         changes.router,
     )
     for router in routers:
