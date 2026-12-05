@@ -154,3 +154,33 @@ async def test_you_split_a_place_that_was_two(scenario: Scenario) -> None:
         await phone.post("/v1/location/batches", json=later)
         fig = (await phone.get(f"/v1/places/{done['split']['id']}")).json()
         assert fig["place"]["visits"] == len(evenings) + 1
+
+
+async def test_a_visit_was_next_door(scenario: Scenario) -> None:
+    """A visit was next door.
+
+    An evening landed on home, but you were at the restaurant next door. In Wrong place? you say
+    it was next door: it moves to a new place at its own spot. The phone's map guesses Fig & Ash;
+    you name it so, and the guess goes.
+    """
+    day = {
+        "batch": "b1",
+        "visits": [
+            visit("2026-12-04T07:00:00Z", "2026-12-04T08:00:00Z", 51.5450, -0.0550),
+            visit("2026-12-04T19:00:00Z", "2026-12-04T21:00:00Z", 51.5452, -0.0554),
+        ],
+    }
+    async with scenario.client() as phone:
+        await phone.post("/v1/location/batches", json=day)
+        home = (await phone.get("/v1/places")).json()["places"][0]["id"]
+        page = (await phone.get(f"/v1/places/{home}")).json()
+        evening = next(v["id"] for v in page["visits"] if v["arrived_at"] >= "2026-12-04T19")
+        moved = (await phone.patch(f"/v1/visits/{evening}", json={})).json()
+        assert moved["place"] != home
+        guess = {"name": "Fig & Ash", "category": "Restaurant", "metres": 6}
+        guessed = (await phone.put(f"/v1/places/{moved['place']}/guess", json=guess)).json()
+        assert guessed["guess"]["name"] == "Fig & Ash"
+        named = await phone.patch(f"/v1/places/{moved['place']}", json={"name": "Fig & Ash"})
+        assert named.json()["guess"] is None
+        again = (await phone.put(f"/v1/places/{moved['place']}/guess", json=guess)).json()
+        assert again["guess"] is None

@@ -18,6 +18,7 @@ from ito.places.models import (
     Photos,
     Place,
     PlaceEdit,
+    PlaceGuess,
     PlacePage,
     PlaceSplit,
     PlacesRead,
@@ -109,6 +110,18 @@ async def edit_place(place: str, edit: PlaceEdit, request: Request) -> Place:
     return await _places(request).edit(place, edit)
 
 
+@router.put("/places/{place}/guess", responses=problems(400, 401, 404, 422))
+async def guess_place(place: str, given: PlaceGuess, request: Request) -> Place:
+    """Give the phone's guess at a place's name, from Apple's map.
+
+    Kept as the place's `guess` for you to confirm, and offered first when Kumo asks about it.
+    Look one up for each unnamed place that matters, such as a new place made by moving a visit
+    next door. A place with a name since drops the guess and comes back as it is; sending again
+    replaces it.
+    """
+    return await _places(request).guess(place, given)
+
+
 @router.post("/places/{place}/split", responses=problems(400, 401, 404, 422))
 async def split_place(place: str, given: PlaceSplit, request: Request) -> SplitPlaces:
     """Split a place that was really two, such as a café and the shop next door.
@@ -122,7 +135,11 @@ async def split_place(place: str, given: PlaceSplit, request: Request) -> SplitP
 
 @router.patch("/visits/{visit}", responses=problems(400, 401, 404, 422))
 async def move_visit(visit: str, edit: VisitEdit, request: Request) -> Visit:
-    """Wrong place? Put a visit at the place it really was, or at a new one (#242)."""
+    """Wrong place? Put a visit at the place it really was, or next door (#242).
+
+    With no `place`, the visit was next door: it moves to a new place at its own spot, for the
+    phone's map to guess the name of (`PUT /v1/places/{place}/guess`) and you or Kumo to name.
+    """
     return await _places(request).move_visit(visit, edit)
 
 

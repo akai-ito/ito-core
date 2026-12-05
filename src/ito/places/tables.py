@@ -22,6 +22,7 @@ places = Table(
     Column("name", String, nullable=True),
     Column("named_by", String, nullable=True),
     Column("apple_name", String, nullable=True),
+    Column("guess", String, nullable=True),
     Column("kind", String, nullable=False),
     Column("home", Boolean, nullable=False),
     Column("latitude", Float, nullable=False),

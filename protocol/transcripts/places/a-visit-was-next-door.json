@@ -1,0 +1,324 @@
+{
+  "scenario": {
+    "title": "A visit was next door",
+    "summary": "An evening landed on home, but you were at the restaurant next door. In Wrong place? you say it was next door: it moves to a new place at its own spot. The phone's map guesses Fig & Ash; you name it so, and the guess goes."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/location/batches",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "batch": "b1",
+          "visits": [
+            {
+              "arrived_at": "2026-12-04T07:00:00Z",
+              "departed_at": "2026-12-04T08:00:00Z",
+              "latitude": 51.545,
+              "longitude": -0.055,
+              "accuracy": 20,
+              "placemark": {
+                "name": "Kestrel Lane",
+                "locality": "Hackney",
+                "country": "United Kingdom"
+              }
+            },
+            {
+              "arrived_at": "2026-12-04T19:00:00Z",
+              "departed_at": "2026-12-04T21:00:00Z",
+              "latitude": 51.5452,
+              "longitude": -0.0554,
+              "accuracy": 20,
+              "placemark": {
+                "name": "Kestrel Lane",
+                "locality": "Hackney",
+                "country": "United Kingdom"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "batch": "b1",
+          "repeated": false,
+          "samples": 0,
+          "visits": 2,
+          "dropped": 0
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/places"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "places": [
+            {
+              "id": "p_1",
+              "name": null,
+              "named_by": null,
+              "apple_name": "Kestrel Lane",
+              "guess": null,
+              "kind": "unknown",
+              "home": false,
+              "latitude": 51.545,
+              "longitude": -0.055,
+              "radius": 75,
+              "hours": 3.0,
+              "visits": 2,
+              "first_visit": "2026-12-04T07:00:00.000Z",
+              "last_visit": "2026-12-04T19:00:00.000Z",
+              "locality": "Hackney",
+              "country": "United Kingdom",
+              "country_code": null
+            }
+          ],
+          "cursor": 4
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/places/p_1"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "place": {
+            "id": "p_1",
+            "name": null,
+            "named_by": null,
+            "apple_name": "Kestrel Lane",
+            "guess": null,
+            "kind": "unknown",
+            "home": false,
+            "latitude": 51.545,
+            "longitude": -0.055,
+            "radius": 75,
+            "hours": 3.0,
+            "visits": 2,
+            "first_visit": "2026-12-04T07:00:00.000Z",
+            "last_visit": "2026-12-04T19:00:00.000Z",
+            "locality": "Hackney",
+            "country": "United Kingdom",
+            "country_code": null
+          },
+          "visits": [
+            {
+              "id": "v_2",
+              "place": "p_1",
+              "candidates": [],
+              "arrived_at": "2026-12-04T19:00:00.000Z",
+              "departed_at": "2026-12-04T21:00:00.000Z",
+              "latitude": 51.5452,
+              "longitude": -0.0554,
+              "accuracy": 20.0
+            },
+            {
+              "id": "v_1",
+              "place": "p_1",
+              "candidates": [],
+              "arrived_at": "2026-12-04T07:00:00.000Z",
+              "departed_at": "2026-12-04T08:00:00.000Z",
+              "latitude": 51.545,
+              "longitude": -0.055,
+              "accuracy": 20.0
+            }
+          ],
+          "line": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "PATCH",
+        "path": "/v1/visits/v_2",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {}
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "v_2",
+          "place": "p_3",
+          "candidates": [],
+          "arrived_at": "2026-12-04T19:00:00.000Z",
+          "departed_at": "2026-12-04T21:00:00.000Z",
+          "latitude": 51.5452,
+          "longitude": -0.0554,
+          "accuracy": 20.0
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "PUT",
+        "path": "/v1/places/p_3/guess",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "name": "Fig & Ash",
+          "category": "Restaurant",
+          "metres": 6
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "p_3",
+          "name": null,
+          "named_by": null,
+          "apple_name": null,
+          "guess": {
+            "name": "Fig & Ash",
+            "category": "Restaurant",
+            "metres": 6
+          },
+          "kind": "unknown",
+          "home": false,
+          "latitude": 51.5452,
+          "longitude": -0.0554,
+          "radius": 75,
+          "hours": 2.0,
+          "visits": 1,
+          "first_visit": "2026-12-04T19:00:00.000Z",
+          "last_visit": "2026-12-04T19:00:00.000Z",
+          "locality": null,
+          "country": null,
+          "country_code": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "PATCH",
+        "path": "/v1/places/p_3",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "name": "Fig & Ash"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "p_3",
+          "name": "Fig & Ash",
+          "named_by": "you",
+          "apple_name": null,
+          "guess": null,
+          "kind": "unknown",
+          "home": false,
+          "latitude": 51.5452,
+          "longitude": -0.0554,
+          "radius": 75,
+          "hours": 2.0,
+          "visits": 1,
+          "first_visit": "2026-12-04T19:00:00.000Z",
+          "last_visit": "2026-12-04T19:00:00.000Z",
+          "locality": null,
+          "country": null,
+          "country_code": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "PUT",
+        "path": "/v1/places/p_3/guess",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "name": "Fig & Ash",
+          "category": "Restaurant",
+          "metres": 6
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "p_3",
+          "name": "Fig & Ash",
+          "named_by": "you",
+          "apple_name": null,
+          "guess": null,
+          "kind": "unknown",
+          "home": false,
+          "latitude": 51.5452,
+          "longitude": -0.0554,
+          "radius": 75,
+          "hours": 2.0,
+          "visits": 1,
+          "first_visit": "2026-12-04T19:00:00.000Z",
+          "last_visit": "2026-12-04T19:00:00.000Z",
+          "locality": null,
+          "country": null,
+          "country_code": null
+        }
+      }
+    }
+  ]
+}

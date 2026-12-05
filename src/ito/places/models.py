@@ -72,6 +72,26 @@ class BatchResult(Model):
     dropped: Annotated[int, Field(description="Points left out as GPS noise.")]
 
 
+class PlaceGuess(Model):
+    """The nearest point of interest the phone found for a place you haven't named.
+
+    From Apple's map data: a guess to confirm, never its name. Naming the place settles it.
+    """
+
+    name: Annotated[str, Field(min_length=1, max_length=120)]
+    category: Annotated[
+        str | None,
+        Field(
+            min_length=1,
+            max_length=64,
+            description="Its MapKit category without the MKPOICategory prefix, such as Restaurant.",
+        ),
+    ] = None
+    metres: Annotated[
+        int | None, Field(ge=0, le=5000, strict=False, description="How far from the centre.")
+    ] = None
+
+
 class Place(Model):
     """Somewhere your visits gathered: named by you or Kumo, or by the phone's map until then."""
 
@@ -79,6 +99,7 @@ class Place(Model):
     name: str | None
     named_by: Literal["you", "kumo"] | None
     apple_name: str | None
+    guess: PlaceGuess | None = None
     kind: PlaceKind
     home: bool
     latitude: float

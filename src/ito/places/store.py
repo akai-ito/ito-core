@@ -7,6 +7,7 @@ from sqlalchemy import Connection, Row, delete, func, insert, select, update
 from ito.places.geo import degrees_for, metres
 from ito.places.models import (
     Place,
+    PlaceGuess,
     PlaceKind,
     Placemark,
     PlacePut,
@@ -74,6 +75,9 @@ def _place(row: Row[tuple[object, ...]], stat: Stats | None) -> Place:
         name=row.name,
         named_by=row.named_by,
         apple_name=row.apple_name,
+        guess=None
+        if row.guess is None
+        else PlaceGuess.model_validate_json(row.guess, strict=False),
         kind=PlaceKind(row.kind),
         home=row.home,
         latitude=row.latitude,
@@ -255,6 +259,8 @@ def edit_place(
     values: dict[str, object] = {}
     if name is not None:
         values |= {"name": name.strip() or None, "named_by": "you" if name.strip() else None}
+        if name.strip():
+            values["guess"] = None
     if kind is not None:
         values["kind"] = kind
     if hidden:
@@ -275,8 +281,22 @@ def name_by_kumo(tx: Tx, id_: str, name: str) -> Place | None:
     row = tx.execute(select(places).where(places.c.id == id_)).first()
     if row is None or row.named_by == "you":
         return None
-    tx.execute(update(places).where(places.c.id == id_).values(name=name, named_by="kumo"))
+    tx.execute(
+        update(places).where(places.c.id == id_).values(name=name, named_by="kumo", guess=None)
+    )
     return put_place(tx, id_)
+
+
+def guess_place(tx: Tx, id_: str, guess: PlaceGuess) -> Place | None:
+    row = tx.execute(select(places).where(places.c.id == id_)).first()
+    if row is None:
+        return None
+    # Why: a guess is only for a place still without a name; one named since drops it.
+    kept = None if row.name else guess.model_dump_json()
+    if kept != row.guess:
+        tx.execute(update(places).where(places.c.id == id_).values(guess=kept))
+        return put_place(tx, id_)
+    return find_place(tx.connection, id_)
 
 
 def move_visit(

@@ -21,6 +21,7 @@ from ito.places.models import (
     Photos,
     Place,
     PlaceEdit,
+    PlaceGuess,
     PlacePage,
     PlaceSplit,
     SplitPlaces,
@@ -141,6 +142,13 @@ class Places:
             message = f"There's no visit {visit}."
             raise NotFoundError(message)
         return moved
+
+    async def guess(self, id_: str, given: PlaceGuess) -> Place:
+        place = await self._store.write(store.guess_place, id_, given)
+        if place is None:
+            message = f"There's no place {id_}."
+            raise NotFoundError(message)
+        return place
 
     async def split(self, id_: str, given: PlaceSplit) -> SplitPlaces:
         name = given.name.strip() if given.name else None

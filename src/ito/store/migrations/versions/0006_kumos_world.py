@@ -262,6 +262,7 @@ def upgrade() -> None:
         sa.Column("name", sa.String(), nullable=True),
         sa.Column("named_by", sa.String(), nullable=True),
         sa.Column("apple_name", sa.String(), nullable=True),
+        sa.Column("guess", sa.String(), nullable=True),
         sa.Column("kind", sa.String(), nullable=False),
         sa.Column("home", sa.Boolean(), nullable=False),
         sa.Column("latitude", sa.Float(), nullable=False),

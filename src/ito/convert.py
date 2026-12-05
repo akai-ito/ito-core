@@ -554,6 +554,9 @@ class Converter:
                     name=body.get("name"),
                     named_by=body.get("named_by"),
                     apple_name=body.get("apple_name"),
+                    guess=json.dumps(body["guess"])
+                    if isinstance(body.get("guess"), dict)
+                    else None,
                     kind=kind,
                     home=kind == "home",
                     latitude=float(cast("float", body["latitude"])),

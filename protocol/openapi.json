@@ -4863,6 +4863,94 @@
         }
       }
     },
+    "/v1/places/{place}/guess": {
+      "put": {
+        "tags": [
+          "places"
+        ],
+        "summary": "Guess Place",
+        "description": "Give the phone's guess at a place's name, from Apple's map.\n\nKept as the place's `guess` for you to confirm, and offered first when Kumo asks about it.\nLook one up for each unnamed place that matters, such as a new place made by moving a visit\nnext door. A place with a name since drops the guess and comes back as it is; sending again\nreplaces it.",
+        "operationId": "guess_place_v1_places__place__guess_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "place",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Place"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceGuess"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Place"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/places/{place}/split": {
       "post": {
         "tags": [
@@ -4957,7 +5045,7 @@
           "places"
         ],
         "summary": "Move Visit",
-        "description": "Wrong place? Put a visit at the place it really was, or at a new one (#242).",
+        "description": "Wrong place? Put a visit at the place it really was, or next door (#242).\n\nWith no `place`, the visit was next door: it moves to a new place at its own spot, for the\nphone's map to guess the name of (`PUT /v1/places/{place}/guess`) and you or Kumo to name.",
         "operationId": "move_visit_v1_visits__visit__patch",
         "security": [
           {
@@ -11772,6 +11860,16 @@
             ],
             "title": "Apple Name"
           },
+          "guess": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlaceGuess"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "kind": {
             "$ref": "#/components/schemas/PlaceKind"
           },
@@ -11919,6 +12017,50 @@
         "type": "object",
         "title": "PlaceEdit",
         "description": "Your change to a place: its name, its kind, whether it's home, or that it isn't a place."
+      },
+      "PlaceGuess": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category",
+            "description": "Its MapKit category without the MKPOICategory prefix, such as Restaurant."
+          },
+          "metres": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metres",
+            "description": "How far from the centre."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "PlaceGuess",
+        "description": "The nearest point of interest the phone found for a place you haven't named.\n\nFrom Apple's map data: a guess to confirm, never its name. Naming the place settles it."
       },
       "PlaceKind": {
         "type": "string",

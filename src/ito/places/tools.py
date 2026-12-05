@@ -51,6 +51,7 @@ def register(tools: MCPServer, places: Places) -> None:
         lines = [
             f"- {p.id} {p.name or p.apple_name or '(unnamed)'} "
             f"({p.kind}{', home' if p.home else ''}): {p.hours} h, {p.visits} visits"
+            + ("" if p.guess is None else f"; the map suggests {p.guess.name}, to confirm")
             for p in found
         ]
         return "\n".join(lines) or "No places yet."
