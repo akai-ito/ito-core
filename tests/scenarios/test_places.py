@@ -116,3 +116,41 @@ async def test_people_and_life_read_what_kumo_keeps(scenario: Scenario) -> None:
         await phone.get("/v1/people/leo")
         await phone.get("/v1/life/about-you")
         await phone.get("/v1/life/going-on")
+
+
+async def test_you_split_a_place_that_was_two(scenario: Scenario) -> None:
+    """You split a place that was really two.
+
+    Your mornings at home and your evenings at the restaurant next door gathered into one place.
+    You split the evenings off as Fig & Ash: those visits move to it, nothing is lost, and the
+    next evening there goes to Fig & Ash by itself.
+    """
+    day = {
+        "batch": "b1",
+        "visits": [
+            visit("2026-12-04T07:00:00Z", "2026-12-04T08:00:00Z", 51.5450, -0.0550),
+            visit("2026-12-04T18:00:00Z", "2026-12-04T19:00:00Z", 51.5454, -0.0557),
+            visit("2026-12-04T20:00:00Z", "2026-12-04T21:00:00Z", 51.5454, -0.0557),
+        ],
+    }
+    later = {
+        "batch": "b2",
+        "visits": [visit("2026-12-05T18:00:00Z", "2026-12-05T19:00:00Z", 51.5454, -0.0557)],
+    }
+    async with scenario.client() as phone:
+        await phone.post("/v1/location/batches", json=day)
+        places = (await phone.get("/v1/places")).json()["places"]
+        assert len(places) == 1
+        both = places[0]["id"]
+        page = (await phone.get(f"/v1/places/{both}")).json()
+        evenings = [v["id"] for v in page["visits"] if v["arrived_at"] >= "2026-12-04T18"]
+        split = {"visits": evenings, "name": "Fig & Ash", "kind": "restaurant"}
+        done = (await phone.post(f"/v1/places/{both}/split", json=split)).json()
+        assert done["place"]["visits"] == 1
+        assert done["split"]["visits"] == len(evenings)
+        everything = {"visits": [v["id"] for v in page["visits"]]}
+        refused = await phone.post(f"/v1/places/{both}/split", json=everything)
+        assert refused.status_code == 422
+        await phone.post("/v1/location/batches", json=later)
+        fig = (await phone.get(f"/v1/places/{done['split']['id']}")).json()
+        assert fig["place"]["visits"] == len(evenings) + 1

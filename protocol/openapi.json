@@ -4863,6 +4863,94 @@
         }
       }
     },
+    "/v1/places/{place}/split": {
+      "post": {
+        "tags": [
+          "places"
+        ],
+        "summary": "Split Place",
+        "description": "Split a place that was really two, such as a café and the shop next door.\n\nThe visits you choose move to a new place at their middle, with its name and kind if you give\nthem; the place keeps the rest and moves to their middle, so later visits go to whichever is\nnearer. Nothing is lost: every visit and photo stays.",
+        "operationId": "split_place_v1_places__place__split_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "place",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Place"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceSplit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SplitPlaces"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/visits/{visit}": {
       "patch": {
         "tags": [
@@ -11924,6 +12012,49 @@
         ],
         "title": "PlacePut"
       },
+      "PlaceSplit": {
+        "properties": {
+          "visits": {
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Visits"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlaceKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "visits"
+        ],
+        "title": "PlaceSplit",
+        "description": "A place that was really two: the visits that belong to the other one, and its name."
+      },
       "Placemark": {
         "properties": {
           "name": {
@@ -13188,6 +13319,23 @@
           "message_id"
         ],
         "title": "SourceMail"
+      },
+      "SplitPlaces": {
+        "properties": {
+          "place": {
+            "$ref": "#/components/schemas/Place"
+          },
+          "split": {
+            "$ref": "#/components/schemas/Place"
+          }
+        },
+        "type": "object",
+        "required": [
+          "place",
+          "split"
+        ],
+        "title": "SplitPlaces",
+        "description": "The place as it is now, and the new place its chosen visits moved to."
       },
       "Stage": {
         "type": "string",

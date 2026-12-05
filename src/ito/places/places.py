@@ -22,6 +22,8 @@ from ito.places.models import (
     Place,
     PlaceEdit,
     PlacePage,
+    PlaceSplit,
+    SplitPlaces,
     Trail,
     TrailPoint,
     Trip,
@@ -139,6 +141,17 @@ class Places:
             message = f"There's no visit {visit}."
             raise NotFoundError(message)
         return moved
+
+    async def split(self, id_: str, given: PlaceSplit) -> SplitPlaces:
+        name = given.name.strip() if given.name else None
+        done = await self._store.write(
+            store.split_place, id_, given.visits, self._ids.new("p"), name or None, given.kind
+        )
+        if isinstance(done, str):
+            if done.startswith("There's no place"):
+                raise NotFoundError(done)
+            raise InvalidError(done)
+        return SplitPlaces(place=done[0], split=done[1])
 
     async def day(self, day: dt.date) -> DayThread:
         lower, upper = await self._bounds(day, day)

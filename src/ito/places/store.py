@@ -313,6 +313,56 @@ def move_visit(
     return changed
 
 
+def split_place(
+    tx: Tx, id_: str, chosen: list[str], new_place: str, name: str | None, kind: PlaceKind | None
+) -> tuple[Place, Place] | str:
+    row = tx.execute(select(places).where(places.c.id == id_)).first()
+    if row is None:
+        return f"There's no place {id_}."
+    at_place = list(tx.execute(select(visits).where(visits.c.place == id_)))
+    moving = [v for v in at_place if v.id in set(chosen)]
+    staying = [v for v in at_place if v.id not in set(chosen)]
+    if len(moving) != len(set(chosen)):
+        return "Choose visits that are at this place."
+    if not staying:
+        return "Leave at least one visit here; to rename the place, change its name instead."
+    # Why: each place sits at the middle of its own visits, so a later visit goes to whichever
+    # of the two it's nearer.
+    tx.execute(
+        insert(places).values(
+            id=new_place,
+            name=name,
+            named_by="you" if name else None,
+            apple_name=None,
+            kind=kind or PlaceKind.UNKNOWN,
+            home=False,
+            latitude=sum(v.latitude for v in moving) / len(moving),
+            longitude=sum(v.longitude for v in moving) / len(moving),
+            radius=row.radius,
+            locality=row.locality,
+            country=row.country,
+            country_code=row.country_code,
+            hidden=False,
+        )
+    )
+    tx.execute(
+        update(places)
+        .where(places.c.id == id_)
+        .values(
+            latitude=sum(v.latitude for v in staying) / len(staying),
+            longitude=sum(v.longitude for v in staying) / len(staying),
+        )
+    )
+    tx.execute(
+        update(visits)
+        .where(visits.c.id.in_([v.id for v in moving]))
+        .values(place=new_place, candidates="[]")
+    )
+    for visit in moving:
+        _put_visit(tx, visit.id)
+    return put_place(tx, id_), put_place(tx, new_place)
+
+
 def all_places(connection: Connection, start: datetime | None, end: datetime | None) -> list[Place]:
     rows = list(connection.execute(select(places).where(places.c.hidden.is_(False))))
     stats = _stats(connection, [r.id for r in rows], start, end)

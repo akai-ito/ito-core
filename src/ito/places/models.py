@@ -135,6 +135,24 @@ class VisitEdit(Model):
     name: Annotated[str | None, Field(max_length=80)] = None
 
 
+class PlaceSplit(Model):
+    """A place that was really two: the visits that belong to the other one, and its name."""
+
+    visits: Annotated[
+        list[Annotated[str, Field(min_length=1, max_length=64)]],
+        Field(min_length=1, max_length=1000),
+    ]
+    name: Annotated[str | None, Field(max_length=80)] = None
+    kind: Annotated[PlaceKind | None, Field(strict=False)] = None
+
+
+class SplitPlaces(Model):
+    """The place as it is now, and the new place its chosen visits moved to."""
+
+    place: Place
+    split: Place
+
+
 class Move(Model):
     minutes: int
     kilometres: float

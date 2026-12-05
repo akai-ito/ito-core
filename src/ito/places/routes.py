@@ -19,7 +19,9 @@ from ito.places.models import (
     Place,
     PlaceEdit,
     PlacePage,
+    PlaceSplit,
     PlacesRead,
+    SplitPlaces,
     Trail,
     TripsRead,
     Visit,
@@ -105,6 +107,17 @@ async def place_page(place: str, request: Request) -> PlacePage:
 async def edit_place(place: str, edit: PlaceEdit, request: Request) -> Place:
     """Change a place: its name, kind, whether it's your one home, or that it isn't a place."""
     return await _places(request).edit(place, edit)
+
+
+@router.post("/places/{place}/split", responses=problems(400, 401, 404, 422))
+async def split_place(place: str, given: PlaceSplit, request: Request) -> SplitPlaces:
+    """Split a place that was really two, such as a café and the shop next door.
+
+    The visits you choose move to a new place at their middle, with its name and kind if you give
+    them; the place keeps the rest and moves to their middle, so later visits go to whichever is
+    nearer. Nothing is lost: every visit and photo stays.
+    """
+    return await _places(request).split(place, given)
 
 
 @router.patch("/visits/{visit}", responses=problems(400, 401, 404, 422))
