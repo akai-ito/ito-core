@@ -103,7 +103,7 @@ class CodexEngine:
         items.append(_developer(context.now))
         injected: JsonObject = {"threadId": engine_thread, "items": items}
         await codex.request(
-            "thread/injectItems", injected, response_model=ThreadInjectItemsResponse
+            "thread/inject_items", injected, response_model=ThreadInjectItemsResponse
         )
         params: JsonObject = {}
         if context.model is not None:

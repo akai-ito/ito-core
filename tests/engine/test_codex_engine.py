@@ -33,10 +33,15 @@ from ito.engine.events import (
 from ito.store.database import Store
 
 managed = Path("/etc/codex/managed_config.toml")
-pytestmark = pytest.mark.skipif(
-    managed.exists(),
-    reason="this machine's managed Codex config forces its own model provider; CI runs these",
-)
+pytestmark = [
+    pytest.mark.skipif(
+        managed.exists(),
+        reason="this machine's managed Codex config forces its own model provider; CI runs these",
+    ),
+    # The SDK's close() shuts Codex's stdin but not its stdout and stderr pipes, so they're
+    # reported unclosed when collected; it's the SDK's leak, not Ito's.
+    pytest.mark.filterwarnings("ignore::pytest.PytestUnraisableExceptionWarning"),
+]
 
 
 def _message(id_: str, phase: str, text: str) -> dict[str, Any]:
