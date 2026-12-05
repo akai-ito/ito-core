@@ -14,6 +14,8 @@ from ito.engine.events import (
     Input,
     MessageKind,
     ModelOption,
+    StepKind,
+    StepStarted,
     Stopped,
     Text,
     TextEnded,
@@ -93,6 +95,8 @@ class ScriptedEngine:
                         await self._released[turn].wait()
                         self._released[turn].clear()
                     case Call(tool=tool, arguments=arguments) if tools is not None:
+                        facts: dict[str, JsonValue] = {"tool": tool, "arguments": arguments}
+                        yield StepStarted(key=tool, kind=StepKind.TOOL, title=tool, facts=facts)
                         async with Client(tools) as client:
                             result = await client.call_tool(tool, arguments)
                         self.called.append((tool, str(result.content)))

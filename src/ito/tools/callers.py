@@ -1,5 +1,8 @@
 import secrets
 
+from mcp.server.mcpserver import Context
+from starlette.requests import Request
+
 from ito.conversation.models import StartedBy
 from ito.core.models import Model
 
@@ -33,3 +36,9 @@ class Callers:
         token = self._by_caller.pop(caller, None)
         if token is not None:
             self._tokens.pop(token, None)
+
+
+def caller_of(callers: Callers, context: Context) -> Caller | None:
+    request = context.request_context.request
+    token = request.path_params.get("token", "") if isinstance(request, Request) else ""
+    return callers.find(token)

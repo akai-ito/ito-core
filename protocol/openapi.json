@@ -3260,6 +3260,359 @@
         }
       }
     },
+    "/v1/understanding": {
+      "get": {
+        "tags": [
+          "understanding"
+        ],
+        "summary": "Read Understanding",
+        "description": "Read Understanding you: Kumo's learning tracks and its questions for you.",
+        "operationId": "read_understanding_v1_understanding_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnderstandingRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/understanding/questions/{question}/answer": {
+      "post": {
+        "tags": [
+          "understanding"
+        ],
+        "summary": "Answer",
+        "description": "Answer a question; Kumo files what it learnt, in the background.",
+        "operationId": "answer_v1_understanding_questions__question__answer_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "question",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Question"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Question"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "That can't happen now: the detail says why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/understanding/questions/{question}/not-now": {
+      "post": {
+        "tags": [
+          "understanding"
+        ],
+        "summary": "Not Now",
+        "description": "Leave a question for later; it stays, lower down.",
+        "operationId": "not_now_v1_understanding_questions__question__not_now_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "question",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Question"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Question"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/dream": {
+      "get": {
+        "tags": [
+          "dream"
+        ],
+        "summary": "Read Dream",
+        "description": "Read last night's dream, or the one Kumo is dreaming now, with its steps.",
+        "operationId": "read_dream_v1_dream_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DreamRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "dream"
+        ],
+        "summary": "Dream Now",
+        "description": "Ask Kumo to dream now, outside its time; one dream at a time.",
+        "operationId": "dream_now_v1_dream_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dream"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "That can't happen now: the detail says why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/dreams/{dream}/seen": {
+      "post": {
+        "tags": [
+          "dream"
+        ],
+        "summary": "Seen",
+        "description": "Say you've seen a dream, so it isn't shown as new.",
+        "operationId": "seen_v1_dreams__dream__seen_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dream",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dream"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dream"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/changes": {
       "get": {
         "tags": [
@@ -3459,6 +3812,49 @@
         ],
         "title": "AccessEdit",
         "description": "Apps ask for Face ID before turning full access on."
+      },
+      "Answered": {
+        "properties": {
+          "picked": {
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Picked"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "none_fit": {
+            "type": "boolean",
+            "title": "None Fit",
+            "default": false
+          },
+          "not_sure": {
+            "type": "boolean",
+            "title": "Not Sure",
+            "default": false
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at"
+        ],
+        "title": "Answered"
       },
       "Ask": {
         "properties": {
@@ -4089,6 +4485,15 @@
             "$ref": "#/components/schemas/MadeChange"
           },
           {
+            "$ref": "#/components/schemas/TrackChange"
+          },
+          {
+            "$ref": "#/components/schemas/QuestionChange"
+          },
+          {
+            "$ref": "#/components/schemas/DreamChange"
+          },
+          {
             "$ref": "#/components/schemas/Reset"
           }
         ],
@@ -4102,6 +4507,7 @@
             "desk_line": "#/components/schemas/DeskLineChange",
             "device": "#/components/schemas/DeviceChange",
             "done": "#/components/schemas/DoneChange",
+            "dream": "#/components/schemas/DreamChange",
             "file": "#/components/schemas/FileChange",
             "issue": "#/components/schemas/IssueChange",
             "made": "#/components/schemas/MadeChange",
@@ -4109,10 +4515,12 @@
             "motion": "#/components/schemas/MotionChange",
             "page": "#/components/schemas/PageChange",
             "pause": "#/components/schemas/PauseChange",
+            "question": "#/components/schemas/QuestionChange",
             "reset": "#/components/schemas/Reset",
             "settings": "#/components/schemas/SettingsChange",
             "step": "#/components/schemas/StepChange",
             "thread": "#/components/schemas/ThreadChange",
+            "track": "#/components/schemas/TrackChange",
             "turn": "#/components/schemas/TurnChange",
             "wake_up": "#/components/schemas/WakeUpChange"
           }
@@ -4738,6 +5146,243 @@
         ],
         "title": "DoneMail"
       },
+      "Dream": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day",
+            "description": "The night it was, as the day before it."
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/Trigger"
+          },
+          "started_at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/DreamLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/DreamStep"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "failed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failed"
+          },
+          "seen_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "day",
+          "trigger",
+          "started_at",
+          "ended_at",
+          "headline",
+          "lines",
+          "steps",
+          "failed",
+          "seen_at"
+        ],
+        "title": "Dream",
+        "description": "Kumo's nightly look back: a headline, a few lines, and its steps while it dreamt."
+      },
+      "DreamChange": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "dream",
+            "title": "Kind",
+            "default": "dream"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Dream"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key",
+          "value"
+        ],
+        "title": "DreamChange"
+      },
+      "DreamLine": {
+        "properties": {
+          "group": {
+            "$ref": "#/components/schemas/LineGroup"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "wake_up": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wake Up"
+          },
+          "event": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "text"
+        ],
+        "title": "DreamLine",
+        "description": "One line of the dream's record, pointing at what it changed, so you can open it."
+      },
+      "DreamRead": {
+        "properties": {
+          "dream": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Dream"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dream",
+          "cursor"
+        ],
+        "title": "DreamRead"
+      },
+      "DreamStep": {
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "group": {
+            "$ref": "#/components/schemas/StepGroup"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "group",
+          "text"
+        ],
+        "title": "DreamStep",
+        "description": "What Kumo was doing at a moment of its dream, for the app to weave while it dreams."
+      },
       "Effort": {
         "type": "string",
         "enum": [
@@ -4761,6 +5406,63 @@
         ],
         "title": "Environment",
         "description": "Which of Apple's push services the app's token belongs to."
+      },
+      "Evidence": {
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EvidenceKind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/Stage"
+          },
+          "done": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "kind",
+          "text",
+          "stage"
+        ],
+        "title": "Evidence"
+      },
+      "EvidenceKind": {
+        "type": "string",
+        "enum": [
+          "confirmed",
+          "corrected",
+          "moved",
+          "answered"
+        ],
+        "title": "EvidenceKind"
       },
       "FileChange": {
         "properties": {
@@ -5113,6 +5815,17 @@
         ],
         "title": "Level",
         "description": "How a kind of notification reaches you: not at all, as usual, or time-sensitive.\n\nTime-sensitive breaks through Focus. At `normal`, Kumo may still mark a message urgent."
+      },
+      "LineGroup": {
+        "type": "string",
+        "enum": [
+          "planned",
+          "tidied",
+          "noticed",
+          "saved"
+        ],
+        "title": "LineGroup",
+        "description": "What a line of the dream is: tomorrow planned, memory tidied, noticed, or saved for you."
       },
       "Live": {
         "properties": {
@@ -6694,6 +7407,201 @@
         "title": "PushKind",
         "description": "Why the server pushed. Apps show the text of a kind they don't know."
       },
+      "Question": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "track": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track"
+          },
+          "state": {
+            "$ref": "#/components/schemas/QuestionState"
+          },
+          "understood": {
+            "type": "string",
+            "title": "Understood"
+          },
+          "missing": {
+            "type": "string",
+            "title": "Missing"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "asked_at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "changed_at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "later_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Output"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When you said not now."
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Answered"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "filed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filed",
+            "description": "Where Kumo filed what it learnt."
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "track",
+          "state",
+          "understood",
+          "missing",
+          "why",
+          "options",
+          "asked_at",
+          "changed_at",
+          "later_at",
+          "answer",
+          "filed",
+          "note"
+        ],
+        "title": "Question",
+        "description": "Something Kumo would like you to explain, waiting quietly in Understanding you.\n\nIt never notifies or reaches the Desk; it says what Kumo understands, the missing piece and\nwhy it would help."
+      },
+      "QuestionAnswer": {
+        "properties": {
+          "picked": {
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Picked"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "none_fit": {
+            "type": "boolean",
+            "title": "None Fit",
+            "default": false
+          },
+          "not_sure": {
+            "type": "boolean",
+            "title": "Not Sure",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "QuestionAnswer",
+        "description": "Your answer: options you recognised, your own words, or that none fit or you're not sure."
+      },
+      "QuestionChange": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "question",
+            "title": "Kind",
+            "default": "question"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Question"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key",
+          "value"
+        ],
+        "title": "QuestionChange"
+      },
+      "QuestionState": {
+        "type": "string",
+        "enum": [
+          "open",
+          "answered",
+          "settled",
+          "dropped"
+        ],
+        "title": "QuestionState"
+      },
       "Ready": {
         "properties": {
           "status": {
@@ -7200,6 +8108,16 @@
         ],
         "title": "SourceMail"
       },
+      "Stage": {
+        "type": "string",
+        "enum": [
+          "learning",
+          "spot_checks",
+          "trusted"
+        ],
+        "title": "Stage",
+        "description": "How far Kumo trusts itself in an area: it shows its calls, spot-checks, or just acts."
+      },
       "StartedBy": {
         "type": "string",
         "enum": [
@@ -7314,6 +8232,16 @@
           "value"
         ],
         "title": "StepChange"
+      },
+      "StepGroup": {
+        "type": "string",
+        "enum": [
+          "gathering",
+          "tidying",
+          "planning",
+          "journal"
+        ],
+        "title": "StepGroup"
       },
       "StepKind": {
         "type": "string",
@@ -7509,6 +8437,109 @@
           "Asia/Kolkata"
         ]
       },
+      "Track": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/Stage"
+          },
+          "since": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "confirmed": {
+            "type": "integer",
+            "title": "Confirmed"
+          },
+          "corrected": {
+            "type": "integer",
+            "title": "Corrected"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "stage",
+          "since",
+          "note",
+          "confirmed",
+          "corrected",
+          "evidence"
+        ],
+        "title": "Track",
+        "description": "An area Kumo is getting to know you in, such as Sorting mail, with what showed it."
+      },
+      "TrackChange": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "track",
+            "title": "Kind",
+            "default": "track"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Track"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key",
+          "value"
+        ],
+        "title": "TrackChange"
+      },
+      "Trigger": {
+        "type": "string",
+        "enum": [
+          "scheduled",
+          "manual"
+        ],
+        "title": "Trigger"
+      },
       "Turn": {
         "properties": {
           "id": {
@@ -7640,6 +8671,36 @@
           "ended"
         ],
         "title": "TurnState"
+      },
+      "UnderstandingRead": {
+        "properties": {
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/Track"
+            },
+            "type": "array",
+            "title": "Tracks"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/Question"
+            },
+            "type": "array",
+            "title": "Questions"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tracks",
+          "questions",
+          "cursor"
+        ],
+        "title": "UnderstandingRead",
+        "description": "Understanding you: Kumo's learning tracks and the questions waiting on you."
       },
       "Upload": {
         "properties": {

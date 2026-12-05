@@ -449,6 +449,17 @@ def read_thread(connection: Connection, id_: str) -> Thread | None:
     return None if row is None else _thread(row)
 
 
+def lines_since(connection: Connection, since: datetime, limit: int = 200) -> list[Message]:
+    query = (
+        select(messages)
+        .where(messages.c.at >= since)
+        .where((messages.c.role == Role.YOU) | (messages.c.kind == MessageKind.REPLY))
+        .order_by(messages.c.at.desc())
+        .limit(limit)
+    )
+    return [_message(row) for row in reversed(list(connection.execute(query)))]
+
+
 def today_lines(connection: Connection, since: datetime, limit: int = 40) -> list[Message]:
     query = (
         select(messages)

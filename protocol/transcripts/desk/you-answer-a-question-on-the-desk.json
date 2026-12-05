@@ -106,6 +106,43 @@
       "event": {
         "id": 3,
         "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_1",
+        "value": {
+          "id": "s_1",
+          "thread": "main",
+          "turn": "t_1",
+          "kind": "tool",
+          "title": "add_card",
+          "detail": null,
+          "facts": {
+            "tool": "add_card",
+            "arguments": {
+              "kind": "question",
+              "title": "Binned a Kestrel newsletter",
+              "text": "Was binning the Kestrel newsletter right?",
+              "options": [
+                {
+                  "label": "Yes, bin them"
+                },
+                {
+                  "label": "No, keep them"
+                }
+              ]
+            }
+          },
+          "state": "running",
+          "position": 2,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 4,
+        "at": "2026-12-04T09:00:00.000Z",
         "kind": "card",
         "op": "put",
         "key": "k_1",
@@ -140,7 +177,35 @@
     {
       "at": 0,
       "event": {
-        "id": 4,
+        "id": 5,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_2",
+        "value": {
+          "id": "s_2",
+          "thread": "main",
+          "turn": "t_1",
+          "kind": "tool",
+          "title": "set_desk_line",
+          "detail": null,
+          "facts": {
+            "tool": "set_desk_line",
+            "arguments": {
+              "text": "Quiet inbox today.",
+              "mood": "calm"
+            }
+          },
+          "state": "running",
+          "position": 3,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 6,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "desk_line",
         "op": "put",
@@ -150,40 +215,6 @@
           "mood": "calm",
           "at": "2026-12-04T09:00:00.000Z"
         }
-      }
-    },
-    {
-      "at": 0,
-      "event": {
-        "id": 5,
-        "at": "2026-12-04T09:00:00.000Z",
-        "kind": "message",
-        "op": "put",
-        "key": "m_1",
-        "value": {
-          "id": "m_1",
-          "thread": "main",
-          "turn": "t_1",
-          "role": "kumo",
-          "kind": "reply",
-          "text": "",
-          "at": "2026-12-04T09:00:00.000Z",
-          "position": 2,
-          "outcome": null,
-          "attachments": []
-        }
-      }
-    },
-    {
-      "at": 0,
-      "event": {
-        "id": 6,
-        "at": "2026-12-04T09:00:00.000Z",
-        "kind": "message",
-        "op": "append",
-        "key": "m_1",
-        "offset": 0,
-        "text": "I put a question on your Desk."
       }
     },
     {
@@ -200,10 +231,10 @@
           "turn": "t_1",
           "role": "kumo",
           "kind": "reply",
-          "text": "I put a question on your Desk.",
+          "text": "",
           "at": "2026-12-04T09:00:00.000Z",
-          "position": 2,
-          "outcome": "completed",
+          "position": 4,
+          "outcome": null,
           "attachments": []
         }
       }
@@ -212,6 +243,105 @@
       "at": 0,
       "event": {
         "id": 8,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "append",
+        "key": "m_1",
+        "offset": 0,
+        "text": "I put a question on your Desk."
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 9,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_1",
+        "value": {
+          "id": "m_1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "I put a question on your Desk.",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 4,
+          "outcome": "completed",
+          "attachments": []
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 10,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_1",
+        "value": {
+          "id": "s_1",
+          "thread": "main",
+          "turn": "t_1",
+          "kind": "tool",
+          "title": "add_card",
+          "detail": null,
+          "facts": {
+            "tool": "add_card",
+            "arguments": {
+              "kind": "question",
+              "title": "Binned a Kestrel newsletter",
+              "text": "Was binning the Kestrel newsletter right?",
+              "options": [
+                {
+                  "label": "Yes, bin them"
+                },
+                {
+                  "label": "No, keep them"
+                }
+              ]
+            }
+          },
+          "state": "done",
+          "position": 2,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 11,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_2",
+        "value": {
+          "id": "s_2",
+          "thread": "main",
+          "turn": "t_1",
+          "kind": "tool",
+          "title": "set_desk_line",
+          "detail": null,
+          "facts": {
+            "tool": "set_desk_line",
+            "arguments": {
+              "text": "Quiet inbox today.",
+              "mood": "calm"
+            }
+          },
+          "state": "done",
+          "position": 3,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 12,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "turn",
         "op": "put",
@@ -282,7 +412,7 @@
             }
           ],
           "handled": 0,
-          "cursor": 8
+          "cursor": 12
         }
       }
     },
@@ -341,7 +471,7 @@
     {
       "at": 0,
       "event": {
-        "id": 9,
+        "id": 13,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "card",
         "op": "put",
@@ -381,7 +511,7 @@
     {
       "at": 0,
       "event": {
-        "id": 10,
+        "id": 14,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "card",
         "op": "delete",
@@ -391,7 +521,7 @@
     {
       "at": 0,
       "event": {
-        "id": 11,
+        "id": 15,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "done",
         "op": "put",
@@ -436,7 +566,7 @@
           "plans": [],
           "waiting": [],
           "handled": 1,
-          "cursor": 11
+          "cursor": 15
         }
       }
     }

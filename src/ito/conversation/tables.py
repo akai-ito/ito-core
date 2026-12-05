@@ -30,6 +30,7 @@ messages = Table(
     Column("position", Integer, nullable=False),
     Column("outcome", String, nullable=True),
     Index(None, "thread", "position"),
+    Index(None, "at"),
 )
 
 turns = Table(

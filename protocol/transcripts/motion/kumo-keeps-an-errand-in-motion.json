@@ -106,6 +106,60 @@
       "event": {
         "id": 3,
         "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_1",
+        "value": {
+          "id": "s_1",
+          "thread": "main",
+          "turn": "t_1",
+          "kind": "tool",
+          "title": "start_motion",
+          "detail": null,
+          "facts": {
+            "tool": "start_motion",
+            "arguments": {
+              "kind": "other",
+              "title": "Scuba this weekend",
+              "summary": "Asked four centres; waiting to hear back",
+              "salience": "normal",
+              "content": {
+                "about": "Find a scuba centre for this weekend",
+                "status": "Asked four centres",
+                "timeline": [
+                  {
+                    "id": "e1",
+                    "at": "2026-12-04",
+                    "text": "Asked four centres"
+                  }
+                ],
+                "todo": [
+                  {
+                    "id": "t1",
+                    "text": "Hear back from Halcyon Divers",
+                    "done": false
+                  },
+                  {
+                    "id": "t2",
+                    "text": "Pick one and book",
+                    "done": false
+                  }
+                ]
+              },
+              "note": "They asked me to find a centre"
+            }
+          },
+          "state": "running",
+          "position": 2,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 4,
+        "at": "2026-12-04T09:00:00.000Z",
         "kind": "motion",
         "op": "put",
         "key": "mo_1",
@@ -129,7 +183,7 @@
     {
       "at": 0,
       "event": {
-        "id": 4,
+        "id": 5,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "message",
         "op": "put",
@@ -142,7 +196,7 @@
           "kind": "reply",
           "text": "",
           "at": "2026-12-04T09:00:00.000Z",
-          "position": 2,
+          "position": 3,
           "outcome": null,
           "attachments": []
         }
@@ -151,7 +205,7 @@
     {
       "at": 0,
       "event": {
-        "id": 5,
+        "id": 6,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "message",
         "op": "append",
@@ -163,7 +217,7 @@
     {
       "at": 0,
       "event": {
-        "id": 6,
+        "id": 7,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "message",
         "op": "put",
@@ -176,7 +230,7 @@
           "kind": "reply",
           "text": "I've asked four centres.",
           "at": "2026-12-04T09:00:00.000Z",
-          "position": 2,
+          "position": 3,
           "outcome": "completed",
           "attachments": []
         }
@@ -185,7 +239,61 @@
     {
       "at": 0,
       "event": {
-        "id": 7,
+        "id": 8,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_1",
+        "value": {
+          "id": "s_1",
+          "thread": "main",
+          "turn": "t_1",
+          "kind": "tool",
+          "title": "start_motion",
+          "detail": null,
+          "facts": {
+            "tool": "start_motion",
+            "arguments": {
+              "kind": "other",
+              "title": "Scuba this weekend",
+              "summary": "Asked four centres; waiting to hear back",
+              "salience": "normal",
+              "content": {
+                "about": "Find a scuba centre for this weekend",
+                "status": "Asked four centres",
+                "timeline": [
+                  {
+                    "id": "e1",
+                    "at": "2026-12-04",
+                    "text": "Asked four centres"
+                  }
+                ],
+                "todo": [
+                  {
+                    "id": "t1",
+                    "text": "Hear back from Halcyon Divers",
+                    "done": false
+                  },
+                  {
+                    "id": "t2",
+                    "text": "Pick one and book",
+                    "done": false
+                  }
+                ]
+              },
+              "note": "They asked me to find a centre"
+            }
+          },
+          "state": "done",
+          "position": 2,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 9,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "turn",
         "op": "put",
@@ -274,7 +382,7 @@
           "kind": null,
           "text": "Halcyon replied, book it",
           "at": "2026-12-04T09:00:00.000Z",
-          "position": 3,
+          "position": 4,
           "outcome": null,
           "attachments": []
         }
@@ -283,7 +391,7 @@
     {
       "at": 0,
       "event": {
-        "id": 8,
+        "id": 10,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "motion",
         "op": "put",
@@ -308,7 +416,7 @@
     {
       "at": 0,
       "event": {
-        "id": 9,
+        "id": 11,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "message",
         "op": "put",
@@ -321,7 +429,7 @@
           "kind": null,
           "text": "Halcyon replied, book it",
           "at": "2026-12-04T09:00:00.000Z",
-          "position": 3,
+          "position": 4,
           "outcome": null,
           "attachments": []
         }
@@ -330,7 +438,7 @@
     {
       "at": 0,
       "event": {
-        "id": 10,
+        "id": 12,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "turn",
         "op": "put",
@@ -354,7 +462,44 @@
     {
       "at": 0,
       "event": {
-        "id": 11,
+        "id": 13,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_2",
+        "value": {
+          "id": "s_2",
+          "thread": "main",
+          "turn": "t_2",
+          "kind": "tool",
+          "title": "change_motion",
+          "detail": null,
+          "facts": {
+            "tool": "change_motion",
+            "arguments": {
+              "thing": "mo_1",
+              "version": 1,
+              "changes": [
+                {
+                  "set": "t2",
+                  "fields": {
+                    "done": true
+                  }
+                }
+              ],
+              "note": "Booked Halcyon Divers"
+            }
+          },
+          "state": "running",
+          "position": 5,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 14,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "motion",
         "op": "put",
@@ -379,7 +524,7 @@
     {
       "at": 0,
       "event": {
-        "id": 12,
+        "id": 15,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "message",
         "op": "put",
@@ -392,7 +537,7 @@
           "kind": "reply",
           "text": "",
           "at": "2026-12-04T09:00:00.000Z",
-          "position": 4,
+          "position": 6,
           "outcome": null,
           "attachments": []
         }
@@ -401,7 +546,7 @@
     {
       "at": 0,
       "event": {
-        "id": 13,
+        "id": 16,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "message",
         "op": "append",
@@ -413,7 +558,7 @@
     {
       "at": 0,
       "event": {
-        "id": 14,
+        "id": 17,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "message",
         "op": "put",
@@ -426,7 +571,7 @@
           "kind": "reply",
           "text": "Booked Halcyon Divers for Saturday.",
           "at": "2026-12-04T09:00:00.000Z",
-          "position": 4,
+          "position": 6,
           "outcome": "completed",
           "attachments": []
         }
@@ -435,7 +580,44 @@
     {
       "at": 0,
       "event": {
-        "id": 15,
+        "id": 18,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_2",
+        "value": {
+          "id": "s_2",
+          "thread": "main",
+          "turn": "t_2",
+          "kind": "tool",
+          "title": "change_motion",
+          "detail": null,
+          "facts": {
+            "tool": "change_motion",
+            "arguments": {
+              "thing": "mo_1",
+              "version": 1,
+              "changes": [
+                {
+                  "set": "t2",
+                  "fields": {
+                    "done": true
+                  }
+                }
+              ],
+              "note": "Booked Halcyon Divers"
+            }
+          },
+          "state": "done",
+          "position": 5,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 19,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "turn",
         "op": "put",
@@ -516,7 +698,7 @@
               }
             }
           },
-          "cursor": 15
+          "cursor": 19
         }
       }
     }

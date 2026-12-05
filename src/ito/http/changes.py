@@ -16,6 +16,7 @@ from ito.conversation.models import (
 )
 from ito.core.models import Model
 from ito.desk.models import CardChange, DeskLineChange, DoneChange
+from ito.dream.models import DreamChange
 from ito.files.models import AttachmentChange, FileChange
 from ito.health.models import IssueChange
 from ito.http.auth import Authorized
@@ -27,6 +28,7 @@ from ito.motion.models import MotionChange
 from ito.push.models import DeviceChange
 from ito.settings.models import SettingsChange
 from ito.store import changes
+from ito.understanding.models import QuestionChange, TrackChange
 from ito.wakeups.models import WakeUpChange
 
 router = APIRouter(tags=["changes"])
@@ -65,6 +67,9 @@ type Change = Annotated[
     | FileChange
     | MotionChange
     | MadeChange
+    | TrackChange
+    | QuestionChange
+    | DreamChange
     | Reset,
     Field(discriminator="kind"),
 ]

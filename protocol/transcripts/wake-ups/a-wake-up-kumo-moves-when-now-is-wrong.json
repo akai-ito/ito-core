@@ -106,6 +106,41 @@
       "event": {
         "id": 3,
         "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_1",
+        "value": {
+          "id": "s_1",
+          "thread": "main",
+          "turn": "t_1",
+          "kind": "tool",
+          "title": "set_wake_up",
+          "detail": null,
+          "facts": {
+            "tool": "set_wake_up",
+            "arguments": {
+              "title": "Ask how the technical went",
+              "what": "Ask how the Halcyon technical went and note what to work on",
+              "why": "They were nervous about the system design part.",
+              "asked": false,
+              "source": {
+                "kind": "chat",
+                "title": "Halcyon technical on Friday"
+              },
+              "at": "2026-12-04T17:00:00Z"
+            }
+          },
+          "state": "running",
+          "position": 2,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 4,
+        "at": "2026-12-04T09:00:00.000Z",
         "kind": "wake_up",
         "op": "put",
         "key": "w_1",
@@ -131,7 +166,7 @@
     {
       "at": 0,
       "event": {
-        "id": 4,
+        "id": 5,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "message",
         "op": "put",
@@ -144,7 +179,7 @@
           "kind": "reply",
           "text": "",
           "at": "2026-12-04T09:00:00.000Z",
-          "position": 2,
+          "position": 3,
           "outcome": null,
           "attachments": []
         }
@@ -153,7 +188,7 @@
     {
       "at": 0,
       "event": {
-        "id": 5,
+        "id": 6,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "message",
         "op": "append",
@@ -165,7 +200,7 @@
     {
       "at": 0,
       "event": {
-        "id": 6,
+        "id": 7,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "message",
         "op": "put",
@@ -178,7 +213,7 @@
           "kind": "reply",
           "text": "Ok.",
           "at": "2026-12-04T09:00:00.000Z",
-          "position": 2,
+          "position": 3,
           "outcome": "completed",
           "attachments": []
         }
@@ -187,7 +222,42 @@
     {
       "at": 0,
       "event": {
-        "id": 7,
+        "id": 8,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_1",
+        "value": {
+          "id": "s_1",
+          "thread": "main",
+          "turn": "t_1",
+          "kind": "tool",
+          "title": "set_wake_up",
+          "detail": null,
+          "facts": {
+            "tool": "set_wake_up",
+            "arguments": {
+              "title": "Ask how the technical went",
+              "what": "Ask how the Halcyon technical went and note what to work on",
+              "why": "They were nervous about the system design part.",
+              "asked": false,
+              "source": {
+                "kind": "chat",
+                "title": "Halcyon technical on Friday"
+              },
+              "at": "2026-12-04T17:00:00Z"
+            }
+          },
+          "state": "done",
+          "position": 2,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 9,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "turn",
         "op": "put",
@@ -242,14 +312,14 @@
               "set_at": "2026-12-04T09:00:00.000Z"
             }
           ],
-          "cursor": 7
+          "cursor": 9
         }
       }
     },
     {
       "at": 28800000,
       "event": {
-        "id": 8,
+        "id": 10,
         "at": "2026-12-04T17:00:00.000Z",
         "kind": "wake_up",
         "op": "put",
@@ -276,7 +346,7 @@
     {
       "at": 28800000,
       "event": {
-        "id": 9,
+        "id": 11,
         "at": "2026-12-04T17:00:00.000Z",
         "kind": "done",
         "op": "put",

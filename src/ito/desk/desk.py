@@ -3,6 +3,7 @@ import contextlib
 import logging
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
+from typing import Protocol
 
 from pydantic import JsonValue
 
@@ -23,12 +24,18 @@ from ito.desk.models import (
     NewDone,
 )
 from ito.store.database import Store
+from ito.understanding.models import EvidenceKind
 
 log = logging.getLogger(__name__)
 
 type Undoer = Callable[[dict[str, JsonValue]], Awaitable[None]]
 type CardHandler = Callable[[Card, CardAnswer], Awaitable[NewCard | None]]
 type Work = Callable[[str], Awaitable[Done]]
+
+
+class Corrections(Protocol):
+    async def note(self, id_: str, kind: EvidenceKind, text: str, done: str | None) -> object: ...
+
 
 # Why: a timer can't wait for weeks, so the Desk looks again at least this often.
 longest_wait = timedelta(hours=6)
@@ -71,6 +78,7 @@ class Desk:
         self._ids = ids
         self._zone = zone
         self.work: Work | None = None
+        self.tracks: Corrections | None = None
         self.undoers: dict[str, Undoer] = {}
         self.handlers: dict[CardKind, CardHandler] = {}
         self._changed = asyncio.Event()
@@ -108,6 +116,9 @@ class Desk:
                 undone = (
                     f"Undoing it failed ({failed.title}): put it right with your tools if you can."
                 )
+        if marked.track is not None and self.tracks is not None:
+            said = words or f"“{quote(marked.text)}” was wrong"
+            await self.tracks.note(marked.track, EvidenceKind.CORRECTED, said, marked.id)
         prompt = prompts.render("wrong.md.jinja", entry=marked, undone=undone, words=words)
         self._act(self._learn(marked, words, prompt))
         return marked

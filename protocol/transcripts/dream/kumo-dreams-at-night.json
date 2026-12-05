@@ -1,0 +1,495 @@
+{
+  "scenario": {
+    "title": "Kumo dreams at night",
+    "summary": "During the day Kumo notes a moment for the journal. At four in the morning it dreams: it reads back, writes the journal (the app weaves its steps), and leaves a headline with a few lines. Your phone gets the headline when it's done; a second dream that night doesn't happen."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/changes?after=0"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/event-stream; charset=utf-8"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "PUT",
+        "path": "/v1/devices/phone-1",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+          "environment": "sandbox"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "phone-1",
+          "environment": "sandbox",
+          "registered_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-1",
+          "text": "Leo did it! Sub two!"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 202,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "you",
+          "kind": null,
+          "text": "Leo did it! Sub two!",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null,
+          "attachments": []
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 1,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "device",
+        "op": "put",
+        "key": "phone-1",
+        "value": {
+          "id": "phone-1",
+          "environment": "sandbox",
+          "registered_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 2,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "msg-1",
+        "value": {
+          "id": "msg-1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "you",
+          "kind": null,
+          "text": "Leo did it! Sub two!",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null,
+          "attachments": []
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 3,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_1",
+        "value": {
+          "id": "t_1",
+          "thread": "main",
+          "started_by": "you",
+          "inputs": [
+            "msg-1"
+          ],
+          "state": "running",
+          "status": null,
+          "outcome": null,
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 4,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_1",
+        "value": {
+          "id": "s_1",
+          "thread": "main",
+          "turn": "t_1",
+          "kind": "tool",
+          "title": "note_day",
+          "detail": null,
+          "facts": {
+            "tool": "note_day",
+            "arguments": {
+              "text": "Leo ran his first sub-two half"
+            }
+          },
+          "state": "running",
+          "position": 2,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 5,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_1",
+        "value": {
+          "id": "m_1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 3,
+          "outcome": null,
+          "attachments": []
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 6,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "append",
+        "key": "m_1",
+        "offset": 0,
+        "text": "What a day for Leo!"
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 7,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_1",
+        "value": {
+          "id": "m_1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "What a day for Leo!",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 3,
+          "outcome": "completed",
+          "attachments": []
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 8,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_1",
+        "value": {
+          "id": "s_1",
+          "thread": "main",
+          "turn": "t_1",
+          "kind": "tool",
+          "title": "note_day",
+          "detail": null,
+          "facts": {
+            "tool": "note_day",
+            "arguments": {
+              "text": "Leo ran his first sub-two half"
+            }
+          },
+          "state": "done",
+          "position": 2,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 9,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_1",
+        "value": {
+          "id": "t_1",
+          "thread": "main",
+          "started_by": "you",
+          "inputs": [
+            "msg-1"
+          ],
+          "state": "ended",
+          "status": null,
+          "outcome": "completed",
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 68400000,
+      "event": {
+        "id": 10,
+        "at": "2026-12-05T04:00:00.000Z",
+        "kind": "dream",
+        "op": "put",
+        "key": "dr_1",
+        "value": {
+          "id": "dr_1",
+          "day": "2026-12-04",
+          "trigger": "scheduled",
+          "started_at": "2026-12-05T04:00:00.000Z",
+          "ended_at": null,
+          "headline": null,
+          "lines": [],
+          "steps": [
+            {
+              "at": "2026-12-05T04:00:00.000Z",
+              "group": "gathering",
+              "text": "Reading back over the day"
+            }
+          ],
+          "failed": null,
+          "seen_at": null
+        }
+      }
+    },
+    {
+      "at": 68400000,
+      "event": {
+        "id": 11,
+        "at": "2026-12-05T04:00:00.000Z",
+        "kind": "dream",
+        "op": "put",
+        "key": "dr_1",
+        "value": {
+          "id": "dr_1",
+          "day": "2026-12-04",
+          "trigger": "scheduled",
+          "started_at": "2026-12-05T04:00:00.000Z",
+          "ended_at": null,
+          "headline": null,
+          "lines": [],
+          "steps": [
+            {
+              "at": "2026-12-05T04:00:00.000Z",
+              "group": "gathering",
+              "text": "Reading back over the day"
+            },
+            {
+              "at": "2026-12-05T04:00:00.000Z",
+              "group": "journal",
+              "text": "Writing the journal for 2026-12-04"
+            }
+          ],
+          "failed": null,
+          "seen_at": null
+        }
+      }
+    },
+    {
+      "at": 68400000,
+      "event": {
+        "id": 12,
+        "at": "2026-12-05T04:00:00.000Z",
+        "kind": "page",
+        "op": "put",
+        "key": "memory:journal/2026-12-04",
+        "value": {
+          "address": "memory:journal/2026-12-04",
+          "title": "Friday 4 December 2026",
+          "gist": "Leo's first sub-two",
+          "shelf": "journal",
+          "changed_at": "2026-12-05T04:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 68400000,
+      "event": {
+        "id": 13,
+        "at": "2026-12-05T04:00:00.000Z",
+        "kind": "dream",
+        "op": "put",
+        "key": "dr_1",
+        "value": {
+          "id": "dr_1",
+          "day": "2026-12-04",
+          "trigger": "scheduled",
+          "started_at": "2026-12-05T04:00:00.000Z",
+          "ended_at": null,
+          "headline": "A proud day for Leo",
+          "lines": [
+            {
+              "group": "saved",
+              "text": "Wrote Friday's journal",
+              "page": "memory:journal/2026-12-04",
+              "wake_up": null,
+              "event": null,
+              "message": null
+            }
+          ],
+          "steps": [
+            {
+              "at": "2026-12-05T04:00:00.000Z",
+              "group": "gathering",
+              "text": "Reading back over the day"
+            },
+            {
+              "at": "2026-12-05T04:00:00.000Z",
+              "group": "journal",
+              "text": "Writing the journal for 2026-12-04"
+            }
+          ],
+          "failed": null,
+          "seen_at": null
+        }
+      }
+    },
+    {
+      "at": 68400000,
+      "event": {
+        "id": 14,
+        "at": "2026-12-05T04:00:00.000Z",
+        "kind": "dream",
+        "op": "put",
+        "key": "dr_1",
+        "value": {
+          "id": "dr_1",
+          "day": "2026-12-04",
+          "trigger": "scheduled",
+          "started_at": "2026-12-05T04:00:00.000Z",
+          "ended_at": "2026-12-05T04:00:00.000Z",
+          "headline": "A proud day for Leo",
+          "lines": [
+            {
+              "group": "saved",
+              "text": "Wrote Friday's journal",
+              "page": "memory:journal/2026-12-04",
+              "wake_up": null,
+              "event": null,
+              "message": null
+            }
+          ],
+          "steps": [
+            {
+              "at": "2026-12-05T04:00:00.000Z",
+              "group": "gathering",
+              "text": "Reading back over the day"
+            },
+            {
+              "at": "2026-12-05T04:00:00.000Z",
+              "group": "journal",
+              "text": "Writing the journal for 2026-12-04"
+            }
+          ],
+          "failed": null,
+          "seen_at": null
+        }
+      }
+    },
+    {
+      "at": 68400000,
+      "app": {
+        "method": "GET",
+        "path": "/v1/dream"
+      }
+    },
+    {
+      "at": 68400000,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "dream": {
+            "id": "dr_1",
+            "day": "2026-12-04",
+            "trigger": "scheduled",
+            "started_at": "2026-12-05T04:00:00.000Z",
+            "ended_at": "2026-12-05T04:00:00.000Z",
+            "headline": "A proud day for Leo",
+            "lines": [
+              {
+                "group": "saved",
+                "text": "Wrote Friday's journal",
+                "page": "memory:journal/2026-12-04",
+                "wake_up": null,
+                "event": null,
+                "message": null
+              }
+            ],
+            "steps": [
+              {
+                "at": "2026-12-05T04:00:00.000Z",
+                "group": "gathering",
+                "text": "Reading back over the day"
+              },
+              {
+                "at": "2026-12-05T04:00:00.000Z",
+                "group": "journal",
+                "text": "Writing the journal for 2026-12-04"
+              }
+            ],
+            "failed": null,
+            "seen_at": null
+          },
+          "cursor": 14
+        }
+      }
+    }
+  ]
+}

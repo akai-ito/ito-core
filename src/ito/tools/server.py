@@ -5,7 +5,6 @@ from typing import Annotated, Literal
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
-from starlette.requests import Request
 
 from ito.conversation import store
 from ito.conversation.models import StartedBy, ThreadState, main
@@ -13,20 +12,20 @@ from ito.core import times
 from ito.core.problems import ItoError
 from ito.desk import store as desk_store
 from ito.desk.models import CardAnswer, CardKind, CardOption, NewCard, NewDone, Slot
+from ito.dream import tools as dream_tools
 from ito.kumo.services import Kumo
 from ito.made import tools as made_tools
 from ito.memory import tools as memory_tools
 from ito.motion import tools as motion_tools
 from ito.settings.store import current
-from ito.tools.callers import Caller
+from ito.tools.callers import Caller, caller_of
+from ito.understanding import tools as understanding_tools
 from ito.wakeups.models import Repeat, SourceKind, SourceMail, WakeUpEdit, WakeUpSource
 from ito.wakeups.wakeups import SetWakeUp
 
 
 def _caller(kumo: Kumo, context: Context) -> Caller:
-    request = context.request_context.request
-    token = request.path_params.get("token", "") if isinstance(request, Request) else ""
-    caller = kumo.callers.find(token)
+    caller = caller_of(kumo.callers, context)
     if caller is None:
         message = "This tool address doesn't belong to a conversation or a piece of work."
         raise ToolError(message)
@@ -78,7 +77,10 @@ def _source(given: SourceInput) -> WakeUpSource:
     )
 
 
-def _shared(kumo: Kumo, tools: MCPServer) -> None:
+def _shared(kumo: Kumo, tools: MCPServer, *, work: bool) -> None:
+    understanding_tools.register(tools, kumo.understanding)
+    dream_tools.register(tools, kumo.dreams, kumo.callers, work=work)
+
     @tools.tool()
     async def set_wake_up(
         title: Annotated[
@@ -355,7 +357,7 @@ def _shared(kumo: Kumo, tools: MCPServer) -> None:
 
 def build_chat(kumo: Kumo) -> MCPServer:
     tools = MCPServer("ito")
-    _shared(kumo, tools)
+    _shared(kumo, tools, work=False)
     conversation = kumo.conversation
 
     async def ask_in_chat(context: Context, question: str, options: list[str]) -> str | None:
@@ -439,7 +441,7 @@ def build_chat(kumo: Kumo) -> MCPServer:
 
 def build_work(kumo: Kumo) -> MCPServer:
     tools = MCPServer("ito-work")
-    _shared(kumo, tools)
+    _shared(kumo, tools, work=True)
     memory_tools.register(tools, kumo.memory, None)
     motion_tools.register(tools, kumo.motions, None)
     made_tools.register(tools, kumo.made, None, lambda c: _caller(kumo, c).thread)
@@ -496,6 +498,9 @@ def build_work(kumo: Kumo) -> MCPServer:
     async def done(
         text: Annotated[str, Field(description="What you did, in a line.")],
         reason: Annotated[str | None, Field(description="Why, in a line.")] = None,
+        track: Annotated[
+            str | None, Field(description="The learning track it's in, by id.")
+        ] = None,
     ) -> str:
         """Record one thing you did without them, for their Done list, with why in a line.
 
@@ -505,7 +510,10 @@ def build_work(kumo: Kumo) -> MCPServer:
         if not line:
             message = "Say what you did."
             raise ToolError(message)
-        entry = await kumo.desk.add_done(NewDone(text=line, reason=reason))
+        if track is not None and not await kumo.understanding.exists(track):
+            message = f"There's no track {track}."
+            raise ToolError(message)
+        entry = await kumo.desk.add_done(NewDone(text=line, reason=reason, track=track))
         return f"Recorded {entry.id}."
 
     return tools

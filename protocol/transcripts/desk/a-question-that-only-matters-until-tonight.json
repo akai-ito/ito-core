@@ -106,6 +106,44 @@
       "event": {
         "id": 3,
         "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_1",
+        "value": {
+          "id": "s_1",
+          "thread": "main",
+          "turn": "t_1",
+          "kind": "tool",
+          "title": "add_card",
+          "detail": null,
+          "facts": {
+            "tool": "add_card",
+            "arguments": {
+              "kind": "question",
+              "title": "Getting to dinner",
+              "text": "Shall I book a cab to dinner?",
+              "options": [
+                {
+                  "label": "Yes"
+                },
+                {
+                  "label": "No"
+                }
+              ],
+              "until": "2026-12-04T19:00:00Z"
+            }
+          },
+          "state": "running",
+          "position": 2,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 4,
+        "at": "2026-12-04T09:00:00.000Z",
         "kind": "card",
         "op": "put",
         "key": "k_1",
@@ -140,7 +178,7 @@
     {
       "at": 0,
       "event": {
-        "id": 4,
+        "id": 5,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "message",
         "op": "put",
@@ -153,7 +191,7 @@
           "kind": "reply",
           "text": "",
           "at": "2026-12-04T09:00:00.000Z",
-          "position": 2,
+          "position": 3,
           "outcome": null,
           "attachments": []
         }
@@ -162,7 +200,7 @@
     {
       "at": 0,
       "event": {
-        "id": 5,
+        "id": 6,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "message",
         "op": "append",
@@ -174,7 +212,7 @@
     {
       "at": 0,
       "event": {
-        "id": 6,
+        "id": 7,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "message",
         "op": "put",
@@ -187,7 +225,7 @@
           "kind": "reply",
           "text": "One question on your Desk.",
           "at": "2026-12-04T09:00:00.000Z",
-          "position": 2,
+          "position": 3,
           "outcome": "completed",
           "attachments": []
         }
@@ -196,7 +234,45 @@
     {
       "at": 0,
       "event": {
-        "id": 7,
+        "id": 8,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_1",
+        "value": {
+          "id": "s_1",
+          "thread": "main",
+          "turn": "t_1",
+          "kind": "tool",
+          "title": "add_card",
+          "detail": null,
+          "facts": {
+            "tool": "add_card",
+            "arguments": {
+              "kind": "question",
+              "title": "Getting to dinner",
+              "text": "Shall I book a cab to dinner?",
+              "options": [
+                {
+                  "label": "Yes"
+                },
+                {
+                  "label": "No"
+                }
+              ],
+              "until": "2026-12-04T19:00:00Z"
+            }
+          },
+          "state": "done",
+          "position": 2,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 9,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "turn",
         "op": "put",
@@ -220,7 +296,7 @@
     {
       "at": 36000000,
       "event": {
-        "id": 8,
+        "id": 10,
         "at": "2026-12-04T19:00:00.000Z",
         "kind": "card",
         "op": "delete",
@@ -230,7 +306,7 @@
     {
       "at": 36000000,
       "event": {
-        "id": 9,
+        "id": 11,
         "at": "2026-12-04T19:00:00.000Z",
         "kind": "done",
         "op": "put",

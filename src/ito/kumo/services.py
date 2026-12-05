@@ -7,6 +7,8 @@ from ito.core.clock import Clock
 from ito.core.config import Config
 from ito.core.ids import Ids
 from ito.desk.desk import Desk
+from ito.dream.dream import Dreams
+from ito.dream.models import Dream
 from ito.engine.engine import Engine
 from ito.engine.events import Failed
 from ito.files.files import Files
@@ -18,10 +20,12 @@ from ito.memory.thread import Thread
 from ito.memory.vectors import Embedder, FastEmbedder
 from ito.motion.motion import Motions
 from ito.push.apns import Apns, load_key
+from ito.push.models import Push, PushKind
 from ito.push.notifier import Notifier
 from ito.settings.store import current
 from ito.store.database import Store
 from ito.tools.callers import Caller, Callers
+from ito.understanding.understanding import Understanding
 from ito.wakeups.wakeups import WakeUps
 
 
@@ -67,9 +71,15 @@ class Kumo:
         self.motions = Motions(db, ids)
         self.made = MadePages(db, ids)
         self.wake_ups.is_motion = self.motions.exists
+        self.understanding = Understanding(db, clock, ids)
+        self.understanding.work = self.background.work
+        self.desk.tracks = self.understanding
+        self.dreams = Dreams(db, clock, ids, self.background, self.zone)
+        self.dreams.finished.append(self._dreamt)
         self.mind.sections += [
             self.memory.in_mind_text,
             self.motions.in_mind,
+            self.understanding.in_mind,
             self.wake_ups.in_mind,
             self._desk_in_mind,
         ]
@@ -85,6 +95,10 @@ class Kumo:
 
     async def zone(self) -> str:
         return (await self.store.read(current)).time_zone
+
+    async def _dreamt(self, dream: Dream) -> None:
+        text = dream.headline or "Kumo dreamt"
+        await self.notifier.push(Push(kind=PushKind.DREAM, text=text))
 
     async def _desk_in_mind(self) -> str:
         return await self.desk.in_mind(self.clock.now())
@@ -117,6 +131,7 @@ class Kumo:
     async def close(self) -> None:
         await self.conversation.close()
         await self.wake_ups.close()
+        await self.dreams.close()
         await self.desk.close()
         await self.background.close()
         await self.notifier.close()

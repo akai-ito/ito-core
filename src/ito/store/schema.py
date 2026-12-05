@@ -2,6 +2,7 @@ from ito.access import tables as _access
 from ito.background import tables as _background
 from ito.conversation import tables as _conversation
 from ito.desk import tables as _desk
+from ito.dream import tables as _dream
 from ito.engine import tables as _engine
 from ito.files import tables as _files
 from ito.health import tables as _health
@@ -12,6 +13,7 @@ from ito.motion import tables as _motion
 from ito.push import tables as _push
 from ito.settings import tables as _settings
 from ito.store.tables import metadata
+from ito.understanding import tables as _understanding
 from ito.wakeups import tables as _wakeups
 
 __all__ = ["metadata"]
@@ -22,6 +24,7 @@ _ = (
     _background,
     _conversation,
     _desk,
+    _dream,
     _engine,
     _files,
     _health,
@@ -31,5 +34,6 @@ _ = (
     _motion,
     _push,
     _settings,
+    _understanding,
     _wakeups,
 )

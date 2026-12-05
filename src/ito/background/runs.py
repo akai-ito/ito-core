@@ -3,7 +3,9 @@ import contextlib
 import logging
 from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable, Sequence
 from datetime import datetime, timedelta
-from typing import ClassVar, Protocol
+from typing import ClassVar, Protocol, cast
+
+from pydantic import JsonValue
 
 from ito.background import store
 from ito.background.models import Pause
@@ -14,7 +16,7 @@ from ito.core.ids import Ids
 from ito.core.models import Model
 from ito.core.problems import ItoError, ProblemCode
 from ito.engine.engine import Engine
-from ito.engine.events import EngineEvent, Failed, Text, TextStarted, TurnContext
+from ito.engine.events import EngineEvent, Failed, StepStarted, Text, TextStarted, TurnContext
 from ito.health.issues import Issues, Trouble
 from ito.store.database import Store
 from ito.tools.callers import Caller
@@ -73,6 +75,7 @@ class _QuietError(Exception): ...
 
 type Contexts = Callable[[Caller], Awaitable[TurnContext]]
 type Post = Callable[[str, StartedBy], Awaitable[None]]
+type Stepped = Callable[[str, str, dict[str, JsonValue]], Awaitable[None]]
 
 
 class Background:
@@ -107,6 +110,7 @@ class Background:
         self._waking: asyncio.Task[None] | None = None
         self._posted: set[str] = set()
         self._running: dict[str, Caller] = {}
+        self.stepped: list[Stepped] = []
 
     async def open(self) -> None:
         saved = await self._store.read(store.read_pause)
@@ -136,6 +140,7 @@ class Background:
         *,
         missed: str | None = None,
         budget: timedelta | None = None,
+        named: Callable[[str], None] | None = None,
     ) -> Done:
         if self._pause is not None:
             if missed is not None and missed not in self._missed:
@@ -143,6 +148,8 @@ class Background:
                 await self._save_pause()
             raise PausedError
         run = self._ids.new("r")
+        if named is not None:
+            named(run)
         try:
             text = await self._attempt(prompt, run, by, budget)
         except _LimitedError as limited:
@@ -187,7 +194,7 @@ class Background:
         loop = asyncio.get_running_loop()
         try:
             async with asyncio.timeout(None if budget is None else budget.total_seconds()):
-                return await self._answer(events, loop)
+                return await self._answer(run, events, loop)
         except TimeoutError:
             await self._engine.interrupt(run)
             message = "The work ran past its time, so it was stopped."
@@ -197,7 +204,7 @@ class Background:
             await _close(events)
 
     async def _answer(
-        self, events: AsyncIterator[EngineEvent], loop: asyncio.AbstractEventLoop
+        self, run: str, events: AsyncIterator[EngineEvent], loop: asyncio.AbstractEventLoop
     ) -> str:
         last = ""
         try:
@@ -213,11 +220,22 @@ class Background:
                             raise _LimitedError(resets_at)
                         case Failed(error=error):
                             raise WorkFailedError(error)
+                        case StepStarted(facts=facts) if isinstance(facts.get("tool"), str):
+                            await self._step(run, facts)
                         case _:
                             pass
         except TimeoutError:
             raise _QuietError from None
         return last.strip()
+
+    async def _step(self, run: str, facts: dict[str, JsonValue]) -> None:
+        given = facts.get("arguments")
+        arguments = cast("dict[str, JsonValue]", given) if isinstance(given, dict) else {}
+        for listener in self.stepped:
+            try:
+                await listener(run, str(facts["tool"]), arguments)
+            except Exception:
+                log.exception("A listener to background work's steps failed")
 
     async def limit_reached(self, resets_at: datetime | None, missed: str | None = None) -> None:
         now = self._clock.now()

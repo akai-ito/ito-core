@@ -17,6 +17,7 @@ from ito.core.clock import Clock, SystemClock
 from ito.core.config import Config
 from ito.core.ids import Ids, RandomIds
 from ito.desk import routes as desk_routes
+from ito.dream import routes as dream_routes
 from ito.engine import routes as engine_routes
 from ito.engine.engine import Engine
 from ito.engine.none import NoEngine
@@ -34,6 +35,7 @@ from ito.push.apns import Apns
 from ito.settings import routes as settings
 from ito.store.database import Store, prune
 from ito.tools.server import build_chat, build_work
+from ito.understanding import routes as understanding_routes
 from ito.wakeups import routes as wake_up_routes
 
 log = logging.getLogger(__name__)
@@ -91,6 +93,7 @@ def create_app(
                 group.create_task(kumo.wake_ups.schedule_forever()),
                 group.create_task(kumo.desk.retire_forever()),
                 group.create_task(kumo.issues.watch()),
+                group.create_task(kumo.dreams.schedule_forever()),
             ]
             try:
                 yield
@@ -127,6 +130,8 @@ def create_app(
     app.state.files = kumo.files
     app.state.motions = kumo.motions
     app.state.made = kumo.made
+    app.state.understanding = kumo.understanding
+    app.state.dreams = kumo.dreams
     problems.install(app)
     routers = (
         routes.router,
@@ -142,6 +147,8 @@ def create_app(
         files_routes.router,
         motion_routes.router,
         made_routes.router,
+        understanding_routes.router,
+        dream_routes.router,
         changes.router,
     )
     for router in routers:
