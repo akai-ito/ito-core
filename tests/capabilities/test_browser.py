@@ -28,7 +28,7 @@ cached = Path.home() / "Library" / "Caches" / "ms-playwright" / "chromium_headle
 linux = Path.home() / ".cache" / "ms-playwright" / "chromium_headless_shell-1255"
 needs_chromium = pytest.mark.skipif(
     not cached.exists() and not linux.exists() and shutil.which("chromium") is None,
-    reason="Playwright's Chromium isn't installed here",
+    reason="Playwright's Chromium isn't installed here: uv run playwright install",
 )
 
 

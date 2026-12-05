@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/python
       - name: Type-check
-        run: uv run --frozen pyright
+        run: uv run --frozen --all-extras pyright
 
   tests:
     name: Tests pass
@@ -56,6 +56,8 @@ jobs:
       - uses: ./.github/actions/python
       - name: Let Codex's sandbox start (it needs unprivileged user namespaces)
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Install the browser capability's Chromium
+        run: uv run --frozen --all-extras playwright install --with-deps chromium-headless-shell
       - name: Golden transcripts, the server's tests and Codex against a fake model
-        run: uv run --frozen pytest
+        run: uv run --frozen --all-extras pytest
 
