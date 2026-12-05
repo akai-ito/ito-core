@@ -343,6 +343,10 @@ class Memory:
             markdown=page.markdown,
         )
 
+    async def contact_of(self, address: str) -> str | None:
+        page = await self._page(self._locate(address))
+        return None if page is None else page.contact
+
     async def in_mind_pages(self) -> InMindRead:
         found: list[MemoryPage] = []
         for shelf in in_mind:

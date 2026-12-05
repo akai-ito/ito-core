@@ -13,6 +13,8 @@ from ito.made import tables as _made
 from ito.mail import tables as _mail
 from ito.memory import tables as _memory
 from ito.motion import tables as _motion
+from ito.people import tables as _people
+from ito.places import tables as _places
 from ito.push import tables as _push
 from ito.settings import tables as _settings
 from ito.store.tables import metadata
@@ -38,6 +40,8 @@ _ = (
     _mail,
     _memory,
     _motion,
+    _people,
+    _places,
     _push,
     _settings,
     _understanding,

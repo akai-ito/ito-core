@@ -27,6 +27,8 @@ from ito.http.problems import problems
 from ito.made.models import MadeChange
 from ito.memory.models import PageChange
 from ito.motion.models import MotionChange
+from ito.people.people import CircleOrderChange
+from ito.places.models import PlacePut, VisitPut
 from ito.push.models import DeviceChange
 from ito.settings.models import SettingsChange
 from ito.store import changes
@@ -74,6 +76,9 @@ type Change = Annotated[
     | DreamChange
     | CapabilityChange
     | CalendarChange
+    | PlacePut
+    | VisitPut
+    | CircleOrderChange
     | Reset,
     Field(discriminator="kind"),
 ]

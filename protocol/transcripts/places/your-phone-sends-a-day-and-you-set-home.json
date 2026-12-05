@@ -1,0 +1,417 @@
+{
+  "scenario": {
+    "title": "Your phone sends a day, and you set home",
+    "summary": "The phone sends its points, one of them GPS noise, and two visits: home in the morning, a café nearby later. You mark the first place your one home and name the café; the day reads as a thread of places, and a jumpy point was left out."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/location/batches",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "batch": "b1",
+          "time_zone": "Europe/London",
+          "samples": [
+            {
+              "at": "2026-12-04T08:00:00Z",
+              "latitude": 51.545,
+              "longitude": -0.055,
+              "accuracy": 10
+            },
+            {
+              "at": "2026-12-04T08:00:30Z",
+              "latitude": 51.9,
+              "longitude": -0.055,
+              "accuracy": 10
+            },
+            {
+              "at": "2026-12-04T08:10:00Z",
+              "latitude": 51.546,
+              "longitude": -0.056,
+              "accuracy": 900
+            }
+          ],
+          "visits": [
+            {
+              "arrived_at": "2026-12-04T07:00:00Z",
+              "departed_at": "2026-12-04T09:00:00Z",
+              "latitude": 51.545,
+              "longitude": -0.055,
+              "accuracy": 20,
+              "placemark": {
+                "name": "Kestrel Lane",
+                "locality": "Hackney",
+                "country": "United Kingdom"
+              }
+            },
+            {
+              "arrived_at": "2026-12-04T09:20:00Z",
+              "departed_at": "2026-12-04T10:30:00Z",
+              "latitude": 51.548,
+              "longitude": -0.061,
+              "accuracy": 20,
+              "placemark": {
+                "name": "Kestrel Lane",
+                "locality": "Hackney",
+                "country": "United Kingdom"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "batch": "b1",
+          "repeated": false,
+          "samples": 1,
+          "visits": 2,
+          "dropped": 2
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/location/batches",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "batch": "b1",
+          "time_zone": "Europe/London",
+          "samples": [
+            {
+              "at": "2026-12-04T08:00:00Z",
+              "latitude": 51.545,
+              "longitude": -0.055,
+              "accuracy": 10
+            },
+            {
+              "at": "2026-12-04T08:00:30Z",
+              "latitude": 51.9,
+              "longitude": -0.055,
+              "accuracy": 10
+            },
+            {
+              "at": "2026-12-04T08:10:00Z",
+              "latitude": 51.546,
+              "longitude": -0.056,
+              "accuracy": 900
+            }
+          ],
+          "visits": [
+            {
+              "arrived_at": "2026-12-04T07:00:00Z",
+              "departed_at": "2026-12-04T09:00:00Z",
+              "latitude": 51.545,
+              "longitude": -0.055,
+              "accuracy": 20,
+              "placemark": {
+                "name": "Kestrel Lane",
+                "locality": "Hackney",
+                "country": "United Kingdom"
+              }
+            },
+            {
+              "arrived_at": "2026-12-04T09:20:00Z",
+              "departed_at": "2026-12-04T10:30:00Z",
+              "latitude": 51.548,
+              "longitude": -0.061,
+              "accuracy": 20,
+              "placemark": {
+                "name": "Kestrel Lane",
+                "locality": "Hackney",
+                "country": "United Kingdom"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "batch": "b1",
+          "repeated": true,
+          "samples": 0,
+          "visits": 0,
+          "dropped": 0
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/places"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "places": [
+            {
+              "id": "p_1",
+              "name": null,
+              "named_by": null,
+              "apple_name": "Kestrel Lane",
+              "kind": "unknown",
+              "home": false,
+              "latitude": 51.545,
+              "longitude": -0.055,
+              "radius": 75,
+              "hours": 2.0,
+              "visits": 1,
+              "first_visit": "2026-12-04T07:00:00.000Z",
+              "last_visit": "2026-12-04T07:00:00.000Z",
+              "locality": "Hackney",
+              "country": "United Kingdom",
+              "country_code": null
+            },
+            {
+              "id": "p_2",
+              "name": null,
+              "named_by": null,
+              "apple_name": "Kestrel Lane",
+              "kind": "unknown",
+              "home": false,
+              "latitude": 51.548,
+              "longitude": -0.061,
+              "radius": 75,
+              "hours": 1.2,
+              "visits": 1,
+              "first_visit": "2026-12-04T09:20:00.000Z",
+              "last_visit": "2026-12-04T09:20:00.000Z",
+              "locality": "Hackney",
+              "country": "United Kingdom",
+              "country_code": null
+            }
+          ],
+          "cursor": 4
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "PATCH",
+        "path": "/v1/places/p_1",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "home": true,
+          "name": "Home"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "p_1",
+          "name": "Home",
+          "named_by": "you",
+          "apple_name": "Kestrel Lane",
+          "kind": "unknown",
+          "home": true,
+          "latitude": 51.545,
+          "longitude": -0.055,
+          "radius": 75,
+          "hours": 2.0,
+          "visits": 1,
+          "first_visit": "2026-12-04T07:00:00.000Z",
+          "last_visit": "2026-12-04T07:00:00.000Z",
+          "locality": "Hackney",
+          "country": "United Kingdom",
+          "country_code": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "PATCH",
+        "path": "/v1/places/p_2",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "name": "Orrin's",
+          "kind": "cafe"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "p_2",
+          "name": "Orrin's",
+          "named_by": "you",
+          "apple_name": "Kestrel Lane",
+          "kind": "cafe",
+          "home": false,
+          "latitude": 51.548,
+          "longitude": -0.061,
+          "radius": 75,
+          "hours": 1.2,
+          "visits": 1,
+          "first_visit": "2026-12-04T09:20:00.000Z",
+          "last_visit": "2026-12-04T09:20:00.000Z",
+          "locality": "Hackney",
+          "country": "United Kingdom",
+          "country_code": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/days/2026-12-04"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "day": "2026-12-04",
+          "items": [
+            {
+              "visit": {
+                "id": "v_1",
+                "place": "p_1",
+                "candidates": [],
+                "arrived_at": "2026-12-04T07:00:00.000Z",
+                "departed_at": "2026-12-04T09:00:00.000Z",
+                "latitude": 51.545,
+                "longitude": -0.055,
+                "accuracy": 20.0
+              },
+              "place": {
+                "id": "p_1",
+                "name": "Home",
+                "named_by": "you",
+                "apple_name": "Kestrel Lane",
+                "kind": "unknown",
+                "home": true,
+                "latitude": 51.545,
+                "longitude": -0.055,
+                "radius": 75,
+                "hours": 2.0,
+                "visits": 1,
+                "first_visit": "2026-12-04T07:00:00.000Z",
+                "last_visit": "2026-12-04T07:00:00.000Z",
+                "locality": "Hackney",
+                "country": "United Kingdom",
+                "country_code": null
+              },
+              "move": null
+            },
+            {
+              "visit": null,
+              "place": null,
+              "move": {
+                "minutes": 20,
+                "kilometres": 0.5
+              }
+            },
+            {
+              "visit": {
+                "id": "v_2",
+                "place": "p_2",
+                "candidates": [],
+                "arrived_at": "2026-12-04T09:20:00.000Z",
+                "departed_at": "2026-12-04T10:30:00.000Z",
+                "latitude": 51.548,
+                "longitude": -0.061,
+                "accuracy": 20.0
+              },
+              "place": {
+                "id": "p_2",
+                "name": "Orrin's",
+                "named_by": "you",
+                "apple_name": "Kestrel Lane",
+                "kind": "cafe",
+                "home": false,
+                "latitude": 51.548,
+                "longitude": -0.061,
+                "radius": 75,
+                "hours": 1.2,
+                "visits": 1,
+                "first_visit": "2026-12-04T09:20:00.000Z",
+                "last_visit": "2026-12-04T09:20:00.000Z",
+                "locality": "Hackney",
+                "country": "United Kingdom",
+                "country_code": null
+              },
+              "move": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/location"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "samples": 1,
+          "visits": 2,
+          "photos": 0,
+          "places": 2,
+          "first_day": "2026-12-04",
+          "last_day": "2026-12-04",
+          "uploaded_at": "2026-12-04T09:00:00.000Z",
+          "last_point_at": "2026-12-04T08:00:00.000Z",
+          "home": "p_1"
+        }
+      }
+    }
+  ]
+}

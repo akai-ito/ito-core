@@ -29,11 +29,14 @@ from ito.health import routes as health_routes
 from ito.http import changes, problems, routes
 from ito.http.deps import known_query
 from ito.kumo.services import Kumo
+from ito.life import life
 from ito.made import routes as made_routes
 from ito.mail.imap import ImapMailbox, Mailbox, Servers
 from ito.memory import routes as memory_routes
 from ito.memory.vectors import Embedder
 from ito.motion import routes as motion_routes
+from ito.people import routes as people_routes
+from ito.places import routes as places_routes
 from ito.push import routes as push_routes
 from ito.push.apns import Apns
 from ito.settings import routes as settings
@@ -106,6 +109,7 @@ def create_app(
                 group.create_task(kumo.mails.watch_forever()),
                 group.create_task(kumo.mails.send_forever()),
                 group.create_task(kumo.contacts.refresh_forever()),
+                group.create_task(kumo.watch_places_forever()),
             ]
             try:
                 yield
@@ -146,6 +150,8 @@ def create_app(
     app.state.dreams = kumo.dreams
     app.state.capabilities = kumo.capabilities
     app.state.calendars = kumo.calendars
+    app.state.places = kumo.places
+    app.state.people = kumo.people
     problems.install(app)
     routers = (
         routes.router,
@@ -165,6 +171,9 @@ def create_app(
         dream_routes.router,
         capability_routes.router,
         calendar_routes.router,
+        places_routes.router,
+        people_routes.router,
+        life.router,
         changes.router,
     )
     for router in routers:

@@ -1,0 +1,241 @@
+import datetime as dt
+from enum import StrEnum
+from typing import Annotated, Literal
+
+from pydantic import Field
+
+from ito.core.models import Day, Model, Moment
+
+
+class PlaceKind(StrEnum):
+    """What a place is to you. Home is set apart: there's only ever one, and you choose it."""
+
+    HOME = "home"
+    WORK = "work"
+    GYM = "gym"
+    FRIEND = "friend"
+    FAMILY = "family"
+    CAFE = "cafe"
+    RESTAURANT = "restaurant"
+    BAR = "bar"
+    SHOP = "shop"
+    SCHOOL = "school"
+    HEALTH = "health"
+    OUTDOORS = "outdoors"
+    TRAVEL = "travel"
+    OTHER = "other"
+    UNKNOWN = "unknown"
+
+
+class Placemark(Model):
+    """What the phone's map says is there."""
+
+    name: str | None = None
+    street: str | None = None
+    locality: str | None = None
+    area: str | None = None
+    country: str | None = None
+    country_code: str | None = None
+
+
+class Sample(Model):
+    at: Moment
+    latitude: Annotated[float, Field(ge=-90, le=90)]
+    longitude: Annotated[float, Field(ge=-180, le=180)]
+    accuracy: Annotated[float, Field(ge=0)]
+    speed: float | None = None
+
+
+class VisitIn(Model):
+    arrived_at: Moment
+    departed_at: Moment | None = None
+    latitude: Annotated[float, Field(ge=-90, le=90)]
+    longitude: Annotated[float, Field(ge=-180, le=180)]
+    accuracy: Annotated[float, Field(ge=0)]
+    placemark: Placemark | None = None
+
+
+class Batch(Model):
+    """Points and visits from the phone, sent again safely under the same batch id."""
+
+    batch: Annotated[str, Field(min_length=1, max_length=64)]
+    time_zone: str | None = None
+    samples: Annotated[list[Sample], Field(default_factory=list, max_length=10_000)]
+    visits: Annotated[list[VisitIn], Field(default_factory=list, max_length=1_000)]
+
+
+class BatchResult(Model):
+    batch: str
+    repeated: bool
+    samples: int
+    visits: int
+    dropped: Annotated[int, Field(description="Points left out as GPS noise.")]
+
+
+class Place(Model):
+    """Somewhere your visits gathered: named by you or Kumo, or by the phone's map until then."""
+
+    id: str
+    name: str | None
+    named_by: Literal["you", "kumo"] | None
+    apple_name: str | None
+    kind: PlaceKind
+    home: bool
+    latitude: float
+    longitude: float
+    radius: int
+    hours: float
+    visits: int
+    first_visit: Moment | None
+    last_visit: Moment | None
+    locality: str | None
+    country: str | None
+    country_code: str | None
+
+
+class Visit(Model):
+    """Time spent at a place. When its circle covers several places, it's one of `candidates`."""
+
+    id: str
+    place: str | None
+    candidates: tuple[str, ...]
+    arrived_at: Moment
+    departed_at: Moment | None
+    latitude: float
+    longitude: float
+    accuracy: float
+
+
+class PlacesRead(Model):
+    places: tuple[Place, ...]
+    cursor: int
+
+
+class PlacePage(Model):
+    place: Place
+    visits: tuple[Visit, ...]
+
+
+class PlaceEdit(Model):
+    """Your change to a place: its name, its kind, whether it's home, or that it isn't a place."""
+
+    name: Annotated[str | None, Field(max_length=80)] = None
+    kind: Annotated[PlaceKind | None, Field(strict=False)] = None
+    home: bool | None = None
+    not_a_place: bool = False
+
+
+class VisitEdit(Model):
+    """Wrong place? Say which place a visit was, or that it was somewhere new."""
+
+    place: Annotated[str | None, Field(description="A place id; left out, a new place.")] = None
+    name: Annotated[str | None, Field(max_length=80)] = None
+
+
+class Move(Model):
+    minutes: int
+    kilometres: float
+
+
+class DayItem(Model):
+    visit: Visit | None = None
+    place: Place | None = None
+    move: Move | None = None
+
+
+class DayThread(Model):
+    day: dt.date
+    items: tuple[DayItem, ...]
+
+
+class TrailPoint(Model):
+    at: Moment
+    latitude: float
+    longitude: float
+
+
+class Trail(Model):
+    day: dt.date
+    points: tuple[TrailPoint, ...]
+
+
+class HeatCell(Model):
+    cell: str
+    latitude: float
+    longitude: float
+    hours: float
+    glow: float
+
+
+class Heat(Model):
+    start: dt.date
+    end: dt.date
+    precision: int
+    cells: tuple[HeatCell, ...]
+
+
+class Trip(Model):
+    id: dt.date
+    start: dt.date
+    end: dt.date
+    days: int
+    countries: tuple[str, ...]
+    cities: tuple[str, ...]
+    kilometres: int
+
+
+class TripsRead(Model):
+    trips: tuple[Trip, ...]
+
+
+class Held(Model):
+    """What Ito holds of where you've been, and whether the phone's been sending it (#225)."""
+
+    samples: int
+    visits: int
+    photos: int
+    places: int
+    first_day: dt.date | None
+    last_day: dt.date | None
+    uploaded_at: Moment | None
+    last_point_at: Moment | None
+    home: str | None
+
+
+class PhotoPoint(Model):
+    at: Moment
+    latitude: Annotated[float, Field(ge=-90, le=90)]
+    longitude: Annotated[float, Field(ge=-180, le=180)]
+
+
+class Photos(Model):
+    photos: Annotated[list[PhotoPoint], Field(max_length=10_000)]
+
+
+class Forget(Model):
+    start: Day
+    end: Day
+
+
+class Whereabouts(Model):
+    """Where the phone is now, roughly: its time zone, so Kumo's clock follows you."""
+
+    time_zone: str
+
+
+class PlacePut(Model):
+    id: int
+    at: Moment
+    kind: Literal["place"] = "place"
+    op: Literal["put"] = "put"
+    key: str
+    value: Place
+
+
+class VisitPut(Model):
+    id: int
+    at: Moment
+    kind: Literal["visit"] = "visit"
+    op: Literal["put"] = "put"
+    key: str
+    value: Visit

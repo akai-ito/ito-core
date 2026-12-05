@@ -1,5 +1,7 @@
 from collections.abc import Awaitable, Callable
+from datetime import timedelta
 from pathlib import Path
+from zoneinfo import available_timezones
 
 from ito.background.runs import Background
 from ito.calendar.calendar import Calendars
@@ -27,10 +29,13 @@ from ito.memory.memory import Memory
 from ito.memory.thread import Thread
 from ito.memory.vectors import Embedder, FastEmbedder
 from ito.motion.motion import Motions
+from ito.people.people import People
+from ito.places.places import Places
 from ito.push.apns import Apns, load_key
 from ito.push.models import Push, PushKind
 from ito.push.notifier import Notifier
 from ito.settings.store import current
+from ito.settings.store import save as save_settings
 from ito.store.database import Store
 from ito.tools.callers import Caller, Callers
 from ito.understanding.understanding import Understanding
@@ -109,6 +114,8 @@ class Kumo:
         self.contacts = Contacts(
             db, clock, self.desk, lambda base, user, password: dav(base, user, password, "cards")
         )
+        self.places = Places(db, clock, ids, self.issues, self.zone)
+        self.people = People(db, self.memory, self.contacts)
         self.capabilities.connects["icloud"] = [self.calendars.connect, self.contacts.connect]
         self.capabilities.disconnects["icloud"] = [
             self.calendars.disconnect,
@@ -125,6 +132,7 @@ class Kumo:
             self.understanding.in_mind,
             self.mails.in_mind,
             self._calendar_in_mind,
+            self.places.in_mind,
             self.wake_ups.in_mind,
             self._desk_in_mind,
         ]
@@ -159,6 +167,18 @@ class Kumo:
     async def _dreamt(self, dream: Dream) -> None:
         text = dream.headline or "Kumo dreamt"
         await self.notifier.push(Push(kind=PushKind.DREAM, text=text))
+
+    async def follow_zone(self, zone: str) -> None:
+        settings = await self.store.read(current)
+        if zone == settings.time_zone or zone not in available_timezones():
+            return
+        await self.store.write(save_settings, settings.model_copy(update={"time_zone": zone}))
+        await self.wake_ups.refit()
+
+    async def watch_places_forever(self) -> None:
+        while True:
+            await self.places.watch()
+            await self.clock.sleep_until(self.clock.now() + timedelta(hours=1))
 
     async def _calendar_in_mind(self) -> str:
         return await self.calendars.in_mind(await self.zone())

@@ -20,6 +20,7 @@ from ito.made import tools as made_tools
 from ito.mail import tools as mail_tools
 from ito.memory import tools as memory_tools
 from ito.motion import tools as motion_tools
+from ito.places import tools as places_tools
 from ito.settings.store import current
 from ito.tools.callers import Caller, caller_of
 from ito.understanding import tools as understanding_tools
@@ -84,6 +85,7 @@ def _shared(kumo: Kumo, tools: MCPServer, *, work: bool) -> None:
     understanding_tools.register(tools, kumo.understanding)
     dream_tools.register(tools, kumo.dreams, kumo.callers, work=work)
     calendar_tools.register(tools, kumo.calendars)
+    places_tools.register(tools, kumo.places)
 
     @tools.tool()
     async def set_wake_up(

@@ -1,16 +1,16 @@
 import datetime as dt
-import re
 from typing import Annotated, cast
 
 from fastapi import APIRouter, Query, Request, status
 
 from ito.calendar.calendar import Calendars
-from ito.core.problems import InvalidError, UpstreamError
+from ito.core.problems import UpstreamError
 from ito.desk import store
 from ito.desk.desk import Desk
 from ito.desk.models import Card, CardAnswer, DeskRead, DoneDay, DoneEntry, Wrong
 from ito.http.auth import Authorized
 from ito.http.deps import ClockDep, StoreDep
+from ito.http.params import parse_day
 from ito.http.problems import problems
 
 router = APIRouter(prefix="/v1", tags=["desk"], dependencies=[Authorized])
@@ -49,15 +49,7 @@ async def read_done(
 
 
 def _day(given: str | None) -> dt.date | None:
-    if given is None:
-        return None
-    shown = f"{given} isn't a day, such as 2026-12-04."
-    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", given) is None:
-        raise InvalidError(shown)
-    try:
-        return dt.date.fromisoformat(given)
-    except ValueError:
-        raise InvalidError(shown) from None
+    return None if given is None else parse_day(given)
 
 
 @router.post("/done/{entry}/undo", responses=problems(401, 404, 409))

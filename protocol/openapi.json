@@ -1071,7 +1071,7 @@
                 "schema": {
                   "anyOf": [
                     {
-                      "$ref": "#/components/schemas/Card"
+                      "$ref": "#/components/schemas/ito__desk__models__Card"
                     },
                     {
                       "type": "null"
@@ -4094,6 +4094,1357 @@
         }
       }
     },
+    "/v1/location/batches": {
+      "post": {
+        "tags": [
+          "places"
+        ],
+        "summary": "Batch",
+        "description": "Send points and visits from the phone; the same batch again changes nothing.\n\nPoints less sure than 200 m, or that jump faster than a car could, are left out as noise.",
+        "operationId": "batch_v1_location_batches_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Batch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/location/photos": {
+      "post": {
+        "tags": [
+          "places"
+        ],
+        "summary": "Photos",
+        "description": "Send where and when photos were taken, to fill in days the phone didn't record.",
+        "operationId": "photos_v1_location_photos_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Photos"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Held"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/location": {
+      "get": {
+        "tags": [
+          "places"
+        ],
+        "summary": "Held",
+        "description": "Read what Ito holds of where you've been, and when the phone last sent any (#225).",
+        "operationId": "held_v1_location_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Held"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/location/forget": {
+      "post": {
+        "tags": [
+          "places"
+        ],
+        "summary": "Forget",
+        "description": "Forget where you were over some days: points and visits go for good.",
+        "operationId": "forget_v1_location_forget_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Forget"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Held"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/devices/{device}/whereabouts": {
+      "put": {
+        "tags": [
+          "places"
+        ],
+        "summary": "Whereabouts",
+        "description": "Say the phone's time zone now, so Kumo's clock and repeating wake-ups follow you.",
+        "operationId": "whereabouts_v1_devices__device__whereabouts_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "device",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Whereabouts"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/places": {
+      "get": {
+        "tags": [
+          "places"
+        ],
+        "summary": "List Places",
+        "description": "List places, most time first; with start and end, only those visited then.",
+        "operationId": "list_places_v1_places_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/DayText"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/DayText"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacesRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/places/{place}": {
+      "get": {
+        "tags": [
+          "places"
+        ],
+        "summary": "Place Page",
+        "description": "Read one place, with its latest visits.",
+        "operationId": "place_page_v1_places__place__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "place",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Place"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacePage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "places"
+        ],
+        "summary": "Edit Place",
+        "description": "Change a place: its name, kind, whether it's your one home, or that it isn't a place.",
+        "operationId": "edit_place_v1_places__place__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "place",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Place"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Place"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/visits/{visit}": {
+      "patch": {
+        "tags": [
+          "places"
+        ],
+        "summary": "Move Visit",
+        "description": "Wrong place? Put a visit at the place it really was, or at a new one (#242).",
+        "operationId": "move_visit_v1_visits__visit__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "visit",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Visit"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisitEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Visit"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/days/{day}": {
+      "get": {
+        "tags": [
+          "places"
+        ],
+        "summary": "Day Thread",
+        "description": "Read a day as a thread of places and the moves between them.",
+        "operationId": "day_thread_v1_days__day__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayThread"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/days/{day}/trail": {
+      "get": {
+        "tags": [
+          "places"
+        ],
+        "summary": "Trail",
+        "description": "Read a day's points, thinned to at most 500, to draw its route.",
+        "operationId": "trail_v1_days__day__trail_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/heat": {
+      "get": {
+        "tags": [
+          "places"
+        ],
+        "summary": "Heat",
+        "description": "Read where you spent your time as a grid, each cell glowing by its hours.",
+        "operationId": "heat_v1_heat_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "End"
+            }
+          },
+          {
+            "name": "precision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 5,
+              "minimum": 1,
+              "description": "Decimal places of a cell.",
+              "default": 3,
+              "title": "Precision"
+            },
+            "description": "Decimal places of a cell."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Heat"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/trips": {
+      "get": {
+        "tags": [
+          "places"
+        ],
+        "summary": "Trips",
+        "description": "List trips: days spent over 50 km from home, run together.",
+        "operationId": "trips_v1_trips_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripsRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/people": {
+      "get": {
+        "tags": [
+          "people"
+        ],
+        "summary": "List People",
+        "description": "List the people in your life by circle, from People pages and Contacts.",
+        "operationId": "list_people_v1_people_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/people/circles": {
+      "put": {
+        "tags": [
+          "people"
+        ],
+        "summary": "Order Circles",
+        "description": "Put your circles in the order you want them shown.",
+        "operationId": "order_circles_v1_people_circles_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CircleOrderEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CircleOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/people/photos/{contact}": {
+      "get": {
+        "tags": [
+          "people"
+        ],
+        "summary": "Photo",
+        "description": "Download the photo on someone's card in Contacts.",
+        "operationId": "photo_v1_people_photos__contact__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "contact",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Contact"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/*": {}
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something Ito relies on didn't answer.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/people/{person}": {
+      "get": {
+        "tags": [
+          "people"
+        ],
+        "summary": "Person",
+        "description": "Read someone's People page, with their card in Contacts when it's linked.",
+        "operationId": "person_v1_people__person__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "person",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Person"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/life/days": {
+      "get": {
+        "tags": [
+          "life"
+        ],
+        "summary": "Days",
+        "description": "List days of your life, at most two months at a time, each with its journal line.",
+        "operationId": "days_v1_life_days_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifeDays"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/life/search": {
+      "get": {
+        "tags": [
+          "life"
+        ],
+        "summary": "Search",
+        "description": "Search your life: Kumo's memory and past chat, places, people and what's going on.",
+        "operationId": "search_v1_life_search_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "title": "Query"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifeSearch"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/life/going-on": {
+      "get": {
+        "tags": [
+          "life"
+        ],
+        "summary": "Going On",
+        "description": "List what's in motion in your life now, loudest first.",
+        "operationId": "going_on_v1_life_going_on_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoingOn"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/life/about-you": {
+      "get": {
+        "tags": [
+          "life"
+        ],
+        "summary": "About You",
+        "description": "Read what Kumo understands about you.",
+        "operationId": "about_you_v1_life_about_you_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AboutYou"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/changes": {
       "get": {
         "tags": [
@@ -4219,6 +5570,71 @@
   },
   "components": {
     "schemas": {
+      "AboutYou": {
+        "properties": {
+          "portrait": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portrait"
+          },
+          "helping": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Helping"
+          },
+          "learnt": {
+            "items": {
+              "$ref": "#/components/schemas/Learnt"
+            },
+            "type": "array",
+            "title": "Learnt"
+          },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/Track"
+            },
+            "type": "array",
+            "title": "Tracks"
+          },
+          "to_ask": {
+            "type": "integer",
+            "title": "To Ask"
+          },
+          "changed_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "portrait",
+          "helping",
+          "learnt",
+          "tracks",
+          "to_ask",
+          "changed_at"
+        ],
+        "title": "AboutYou",
+        "description": "What Kumo understands about you: your portrait, how to help you, and what it's learning."
+      },
       "Access": {
         "properties": {
           "mode": {
@@ -4603,6 +6019,83 @@
         ],
         "title": "AttachmentRead"
       },
+      "Batch": {
+        "properties": {
+          "batch": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Batch"
+          },
+          "time_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Zone"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/Sample"
+            },
+            "type": "array",
+            "maxItems": 10000,
+            "title": "Samples"
+          },
+          "visits": {
+            "items": {
+              "$ref": "#/components/schemas/VisitIn"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "Visits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch"
+        ],
+        "title": "Batch",
+        "description": "Points and visits from the phone, sent again safely under the same batch id."
+      },
+      "BatchResult": {
+        "properties": {
+          "batch": {
+            "type": "string",
+            "title": "Batch"
+          },
+          "repeated": {
+            "type": "boolean",
+            "title": "Repeated"
+          },
+          "samples": {
+            "type": "integer",
+            "title": "Samples"
+          },
+          "visits": {
+            "type": "integer",
+            "title": "Visits"
+          },
+          "dropped": {
+            "type": "integer",
+            "title": "Dropped",
+            "description": "Points left out as GPS noise."
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch",
+          "repeated",
+          "samples",
+          "visits",
+          "dropped"
+        ],
+        "title": "BatchResult"
+      },
       "BlockKind": {
         "type": "string",
         "enum": [
@@ -4896,146 +6389,6 @@
         "title": "CapabilityState",
         "description": "Off, working, or needing you (a password that stopped working, say)."
       },
-      "Card": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/CardKind"
-          },
-          "at": {
-            "$ref": "#/components/schemas/Moment-Output"
-          },
-          "until": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Moment-Output"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "It leaves by itself then."
-          },
-          "changed_at": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Moment-Output"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "options": {
-            "items": {
-              "$ref": "#/components/schemas/CardOption"
-            },
-            "type": "array",
-            "title": "Options"
-          },
-          "allows_text": {
-            "type": "boolean",
-            "title": "Allows Text"
-          },
-          "state": {
-            "$ref": "#/components/schemas/CardState"
-          },
-          "answer": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/CardAnswer"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "motion": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Motion"
-          },
-          "text": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Text",
-            "description": "question and offer: what Kumo asks or offers."
-          },
-          "purpose": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Purpose",
-            "description": "times: what the times are for."
-          },
-          "slots": {
-            "items": {
-              "$ref": "#/components/schemas/Slot"
-            },
-            "type": "array",
-            "title": "Slots"
-          },
-          "detail": {
-            "anyOf": [
-              {
-                "additionalProperties": {
-                  "$ref": "#/components/schemas/JsonValue"
-                },
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Detail",
-            "description": "draft, invite and commit: what the card is about, by kind."
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "kind",
-          "at",
-          "until",
-          "changed_at",
-          "title",
-          "options",
-          "allows_text",
-          "state",
-          "answer",
-          "motion",
-          "text",
-          "purpose",
-          "slots",
-          "detail"
-        ],
-        "title": "Card",
-        "description": "Something waiting on you on your Desk: a draft, an invite, times, a question or an offer."
-      },
       "CardAnswer": {
         "properties": {
           "option": {
@@ -5192,7 +6545,7 @@
             "title": "Key"
           },
           "value": {
-            "$ref": "#/components/schemas/Card"
+            "$ref": "#/components/schemas/ito__desk__models__Card"
           }
         },
         "type": "object",
@@ -5288,6 +6641,15 @@
             "$ref": "#/components/schemas/CalendarChange"
           },
           {
+            "$ref": "#/components/schemas/PlacePut"
+          },
+          {
+            "$ref": "#/components/schemas/VisitPut"
+          },
+          {
+            "$ref": "#/components/schemas/CircleOrderChange"
+          },
+          {
             "$ref": "#/components/schemas/Reset"
           }
         ],
@@ -5300,6 +6662,7 @@
             "calendar": "#/components/schemas/CalendarChange",
             "capability": "#/components/schemas/CapabilityChange",
             "card": "#/components/schemas/CardChange",
+            "circles": "#/components/schemas/CircleOrderChange",
             "desk_line": "#/components/schemas/DeskLineChange",
             "device": "#/components/schemas/DeviceChange",
             "done": "#/components/schemas/DoneChange",
@@ -5311,6 +6674,7 @@
             "motion": "#/components/schemas/MotionChange",
             "page": "#/components/schemas/PageChange",
             "pause": "#/components/schemas/PauseChange",
+            "place": "#/components/schemas/PlacePut",
             "question": "#/components/schemas/QuestionChange",
             "reset": "#/components/schemas/Reset",
             "settings": "#/components/schemas/SettingsChange",
@@ -5318,6 +6682,7 @@
             "thread": "#/components/schemas/ThreadChange",
             "track": "#/components/schemas/TrackChange",
             "turn": "#/components/schemas/TurnChange",
+            "visit": "#/components/schemas/VisitPut",
             "wake_up": "#/components/schemas/WakeUpChange"
           }
         }
@@ -5406,6 +6771,98 @@
         ],
         "title": "ChaptersRead"
       },
+      "Circle": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/PersonSummary"
+            },
+            "type": "array",
+            "title": "People"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "people"
+        ],
+        "title": "Circle"
+      },
+      "CircleOrder": {
+        "properties": {
+          "circles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Circles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "circles"
+        ],
+        "title": "CircleOrder"
+      },
+      "CircleOrderChange": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "circles",
+            "title": "Kind",
+            "default": "circles"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "const": "circles",
+            "title": "Key",
+            "default": "circles"
+          },
+          "value": {
+            "$ref": "#/components/schemas/CircleOrder"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "value"
+        ],
+        "title": "CircleOrderChange"
+      },
+      "CircleOrderEdit": {
+        "properties": {
+          "circles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Circles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "circles"
+        ],
+        "title": "CircleOrderEdit"
+      },
       "ClockTime": {
         "type": "string",
         "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
@@ -5440,6 +6897,68 @@
       "Day": {
         "type": "string",
         "format": "date"
+      },
+      "DayItem": {
+        "properties": {
+          "visit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Visit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "place": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Place"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "move": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Move"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DayItem"
+      },
+      "DayText": {
+        "type": "string",
+        "format": "date"
+      },
+      "DayThread": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DayItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "items"
+        ],
+        "title": "DayThread"
       },
       "DeskLine": {
         "properties": {
@@ -5531,7 +7050,7 @@
           },
           "waiting": {
             "items": {
-              "$ref": "#/components/schemas/Card"
+              "$ref": "#/components/schemas/ito__desk__models__Card"
             },
             "type": "array",
             "title": "Waiting"
@@ -6437,6 +7956,39 @@
         ],
         "title": "FinishUpload"
       },
+      "Forget": {
+        "properties": {
+          "start": {
+            "$ref": "#/components/schemas/Day"
+          },
+          "end": {
+            "$ref": "#/components/schemas/Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "Forget"
+      },
+      "GoingOn": {
+        "properties": {
+          "things": {
+            "items": {
+              "$ref": "#/components/schemas/Motion"
+            },
+            "type": "array",
+            "title": "Things"
+          }
+        },
+        "type": "object",
+        "required": [
+          "things"
+        ],
+        "title": "GoingOn",
+        "description": "What's in motion in your life now, loudest first."
+      },
       "Guess": {
         "properties": {
           "activity": {
@@ -6473,6 +8025,161 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "Heat": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "precision": {
+            "type": "integer",
+            "title": "Precision"
+          },
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/HeatCell"
+            },
+            "type": "array",
+            "title": "Cells"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "precision",
+          "cells"
+        ],
+        "title": "Heat"
+      },
+      "HeatCell": {
+        "properties": {
+          "cell": {
+            "type": "string",
+            "title": "Cell"
+          },
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          },
+          "hours": {
+            "type": "number",
+            "title": "Hours"
+          },
+          "glow": {
+            "type": "number",
+            "title": "Glow"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cell",
+          "latitude",
+          "longitude",
+          "hours",
+          "glow"
+        ],
+        "title": "HeatCell"
+      },
+      "Held": {
+        "properties": {
+          "samples": {
+            "type": "integer",
+            "title": "Samples"
+          },
+          "visits": {
+            "type": "integer",
+            "title": "Visits"
+          },
+          "photos": {
+            "type": "integer",
+            "title": "Photos"
+          },
+          "places": {
+            "type": "integer",
+            "title": "Places"
+          },
+          "first_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Day"
+          },
+          "last_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Day"
+          },
+          "uploaded_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_point_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "home": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Home"
+          }
+        },
+        "type": "object",
+        "required": [
+          "samples",
+          "visits",
+          "photos",
+          "places",
+          "first_day",
+          "last_day",
+          "uploaded_at",
+          "last_point_at",
+          "home"
+        ],
+        "title": "Held",
+        "description": "What Ito holds of where you've been, and whether the phone's been sending it (#225)."
       },
       "InMindRead": {
         "properties": {
@@ -6711,6 +8418,109 @@
         ],
         "title": "Level",
         "description": "How a kind of notification reaches you: not at all, as usual, or time-sensitive.\n\nTime-sensitive breaks through Focus. At `normal`, Kumo may still mark a message urgent."
+      },
+      "LifeDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "gist": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gist"
+          },
+          "journal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journal"
+          },
+          "places": {
+            "type": "integer",
+            "title": "Places"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "gist",
+          "journal",
+          "places"
+        ],
+        "title": "LifeDay",
+        "description": "One day of your life: the journal's line for it, and how many places you were."
+      },
+      "LifeDays": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/LifeDay"
+            },
+            "type": "array",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days"
+        ],
+        "title": "LifeDays"
+      },
+      "LifeSearch": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "found": {
+            "type": "string",
+            "title": "Found"
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/Place"
+            },
+            "type": "array",
+            "title": "Places"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/PersonSummary"
+            },
+            "type": "array",
+            "title": "People"
+          },
+          "going_on": {
+            "items": {
+              "$ref": "#/components/schemas/Motion"
+            },
+            "type": "array",
+            "title": "Going On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "found",
+          "places",
+          "people",
+          "going_on"
+        ],
+        "title": "LifeSearch",
+        "description": "What your life holds about something: Kumo's memory, places, people and what's going on."
       },
       "LineGroup": {
         "type": "string",
@@ -7702,6 +9512,24 @@
         ],
         "title": "MotionsRead"
       },
+      "Move": {
+        "properties": {
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          },
+          "kilometres": {
+            "type": "number",
+            "title": "Kilometres"
+          }
+        },
+        "type": "object",
+        "required": [
+          "minutes",
+          "kilometres"
+        ],
+        "title": "Move"
+      },
       "NewMessage": {
         "anyOf": [
           {
@@ -8086,6 +9914,179 @@
         ],
         "title": "PauseChange"
       },
+      "PeopleRead": {
+        "properties": {
+          "circles": {
+            "items": {
+              "$ref": "#/components/schemas/Circle"
+            },
+            "type": "array",
+            "title": "Circles"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "linked": {
+            "type": "integer",
+            "title": "Linked"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "circles",
+          "count",
+          "linked",
+          "cursor"
+        ],
+        "title": "PeopleRead"
+      },
+      "PersonPage": {
+        "properties": {
+          "person": {
+            "$ref": "#/components/schemas/PersonSummary"
+          },
+          "markdown": {
+            "type": "string",
+            "title": "Markdown"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ito__people__people__Card"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "person",
+          "markdown",
+          "card"
+        ],
+        "title": "PersonPage"
+      },
+      "PersonSummary": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "gist": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gist"
+          },
+          "circle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Circle"
+          },
+          "contact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact"
+          },
+          "photo": {
+            "type": "boolean",
+            "title": "Photo"
+          },
+          "changed_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "address",
+          "name",
+          "gist",
+          "circle",
+          "contact",
+          "photo",
+          "changed_at"
+        ],
+        "title": "PersonSummary",
+        "description": "Someone in your life: their People page, and their card in Contacts when linked."
+      },
+      "PhotoPoint": {
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/Moment-Input"
+          },
+          "latitude": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "latitude",
+          "longitude"
+        ],
+        "title": "PhotoPoint"
+      },
+      "Photos": {
+        "properties": {
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/PhotoPoint"
+            },
+            "type": "array",
+            "maxItems": 10000,
+            "title": "Photos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "photos"
+        ],
+        "title": "Photos"
+      },
       "Picture": {
         "properties": {
           "attachment": {
@@ -8126,6 +10127,371 @@
         ],
         "title": "Picture",
         "description": "A picture Ito keeps, with where it came from."
+      },
+      "Place": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "named_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "you",
+                  "kumo"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Named By"
+          },
+          "apple_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apple Name"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PlaceKind"
+          },
+          "home": {
+            "type": "boolean",
+            "title": "Home"
+          },
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          },
+          "radius": {
+            "type": "integer",
+            "title": "Radius"
+          },
+          "hours": {
+            "type": "number",
+            "title": "Hours"
+          },
+          "visits": {
+            "type": "integer",
+            "title": "Visits"
+          },
+          "first_visit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_visit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "locality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locality"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "named_by",
+          "apple_name",
+          "kind",
+          "home",
+          "latitude",
+          "longitude",
+          "radius",
+          "hours",
+          "visits",
+          "first_visit",
+          "last_visit",
+          "locality",
+          "country",
+          "country_code"
+        ],
+        "title": "Place",
+        "description": "Somewhere your visits gathered: named by you or Kumo, or by the phone's map until then."
+      },
+      "PlaceEdit": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlaceKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "home": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Home"
+          },
+          "not_a_place": {
+            "type": "boolean",
+            "title": "Not A Place",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "PlaceEdit",
+        "description": "Your change to a place: its name, its kind, whether it's home, or that it isn't a place."
+      },
+      "PlaceKind": {
+        "type": "string",
+        "enum": [
+          "home",
+          "work",
+          "gym",
+          "friend",
+          "family",
+          "cafe",
+          "restaurant",
+          "bar",
+          "shop",
+          "school",
+          "health",
+          "outdoors",
+          "travel",
+          "other",
+          "unknown"
+        ],
+        "title": "PlaceKind",
+        "description": "What a place is to you. Home is set apart: there's only ever one, and you choose it."
+      },
+      "PlacePage": {
+        "properties": {
+          "place": {
+            "$ref": "#/components/schemas/Place"
+          },
+          "visits": {
+            "items": {
+              "$ref": "#/components/schemas/Visit"
+            },
+            "type": "array",
+            "title": "Visits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "place",
+          "visits"
+        ],
+        "title": "PlacePage"
+      },
+      "PlacePut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "place",
+            "title": "Kind",
+            "default": "place"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Place"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key",
+          "value"
+        ],
+        "title": "PlacePut"
+      },
+      "Placemark": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "street": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Street"
+          },
+          "locality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locality"
+          },
+          "area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          }
+        },
+        "type": "object",
+        "title": "Placemark",
+        "description": "What the phone's map says is there."
+      },
+      "PlacesRead": {
+        "properties": {
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/Place"
+            },
+            "type": "array",
+            "title": "Places"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "places",
+          "cursor"
+        ],
+        "title": "PlacesRead"
       },
       "Problem": {
         "properties": {
@@ -8675,6 +11041,49 @@
         ],
         "title": "Salience",
         "description": "How much a thing in motion matters to you now, so the app knows how loud to show it."
+      },
+      "Sample": {
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/Moment-Input"
+          },
+          "latitude": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude"
+          },
+          "accuracy": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Accuracy"
+          },
+          "speed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "latitude",
+          "longitude",
+          "accuracy"
+        ],
+        "title": "Sample"
       },
       "ServerInfo": {
         "properties": {
@@ -9486,6 +11895,50 @@
         ],
         "title": "TrackChange"
       },
+      "Trail": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/TrailPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "points"
+        ],
+        "title": "Trail"
+      },
+      "TrailPoint": {
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "latitude",
+          "longitude"
+        ],
+        "title": "TrailPoint"
+      },
       "Trigger": {
         "type": "string",
         "enum": [
@@ -9493,6 +11946,74 @@
           "manual"
         ],
         "title": "Trigger"
+      },
+      "Trip": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "date",
+            "title": "Id"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries"
+          },
+          "cities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cities"
+          },
+          "kilometres": {
+            "type": "integer",
+            "title": "Kilometres"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "start",
+          "end",
+          "days",
+          "countries",
+          "cities",
+          "kilometres"
+        ],
+        "title": "Trip"
+      },
+      "TripsRead": {
+        "properties": {
+          "trips": {
+            "items": {
+              "$ref": "#/components/schemas/Trip"
+            },
+            "type": "array",
+            "title": "Trips"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trips"
+        ],
+        "title": "TripsRead"
       },
       "Turn": {
         "properties": {
@@ -9775,6 +12296,191 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "Visit": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "candidates": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Candidates"
+          },
+          "arrived_at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "departed_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          },
+          "accuracy": {
+            "type": "number",
+            "title": "Accuracy"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "place",
+          "candidates",
+          "arrived_at",
+          "departed_at",
+          "latitude",
+          "longitude",
+          "accuracy"
+        ],
+        "title": "Visit",
+        "description": "Time spent at a place. When its circle covers several places, it's one of `candidates`."
+      },
+      "VisitEdit": {
+        "properties": {
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place",
+            "description": "A place id; left out, a new place."
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "title": "VisitEdit",
+        "description": "Wrong place? Say which place a visit was, or that it was somewhere new."
+      },
+      "VisitIn": {
+        "properties": {
+          "arrived_at": {
+            "$ref": "#/components/schemas/Moment-Input"
+          },
+          "departed_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "latitude": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude"
+          },
+          "accuracy": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Accuracy"
+          },
+          "placemark": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Placemark"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "arrived_at",
+          "latitude",
+          "longitude",
+          "accuracy"
+        ],
+        "title": "VisitIn"
+      },
+      "VisitPut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "visit",
+            "title": "Kind",
+            "default": "visit"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Visit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "key",
+          "value"
+        ],
+        "title": "VisitPut"
       },
       "WakeUp": {
         "properties": {
@@ -10073,6 +12779,20 @@
         ],
         "title": "Weekday"
       },
+      "Whereabouts": {
+        "properties": {
+          "time_zone": {
+            "type": "string",
+            "title": "Time Zone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "time_zone"
+        ],
+        "title": "Whereabouts",
+        "description": "Where the phone is now, roughly: its time zone, so Kumo's clock follows you."
+      },
       "Wrong": {
         "properties": {
           "text": {
@@ -10091,6 +12811,207 @@
         },
         "type": "object",
         "title": "Wrong"
+      },
+      "ito__desk__models__Card": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CardKind"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Output"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "It leaves by itself then."
+          },
+          "changed_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/CardOption"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "allows_text": {
+            "type": "boolean",
+            "title": "Allows Text"
+          },
+          "state": {
+            "$ref": "#/components/schemas/CardState"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "motion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motion"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text",
+            "description": "question and offer: what Kumo asks or offers."
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose",
+            "description": "times: what the times are for."
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/Slot"
+            },
+            "type": "array",
+            "title": "Slots"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail",
+            "description": "draft, invite and commit: what the card is about, by kind."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "at",
+          "until",
+          "changed_at",
+          "title",
+          "options",
+          "allows_text",
+          "state",
+          "answer",
+          "motion",
+          "text",
+          "purpose",
+          "slots",
+          "detail"
+        ],
+        "title": "Card",
+        "description": "Something waiting on you on your Desk: a draft, an invite, times, a question or an offer."
+      },
+      "ito__people__people__Card": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "emails": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Emails"
+          },
+          "phones": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Phones"
+          },
+          "addresses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Addresses"
+          },
+          "birthday": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birthday"
+          },
+          "work": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "emails",
+          "phones",
+          "addresses",
+          "birthday",
+          "work"
+        ],
+        "title": "Card"
       }
     },
     "securitySchemes": {
