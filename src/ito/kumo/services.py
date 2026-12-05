@@ -10,7 +10,7 @@ from ito.capabilities.capabilities import Capabilities
 from ito.capabilities.hand import BrowserHand
 from ito.capabilities.host import Host
 from ito.contacts.contacts import Contacts
-from ito.conversation.models import Message, Outcome, StartedBy, Turn
+from ito.conversation.models import AskOption, Message, Outcome, StartedBy, Turn
 from ito.conversation.naming import Naming
 from ito.conversation.turns import Conversation
 from ito.core.clock import Clock
@@ -175,13 +175,18 @@ class Kumo:
 
     def _wire_capabilities(self, config: Config) -> None:
         self.host = Host(self.issues, config.home / "capabilities")
-        self.host.ask = self.conversation.ask
+        self.host.ask = self._approve
         self.browser = BrowserHand(
             self.host, self.conversation, self.notifier, self.clock, self.ids, self.store
         )
         self.capabilities.connects["browser"] = [self._launch_browser]
         self.capabilities.resumes["browser"] = [self._launch_browser]
         self.capabilities.disconnects["browser"] = [self._stop_browser]
+
+    async def _approve(
+        self, thread: str, question: str, options: list[AskOption], preview: str
+    ) -> str | None:
+        return await self.conversation.ask(thread, question, options, preview=preview)
 
     def address(self, caller: Caller, door: str | None = None) -> str:
         door = door or ("tools" if caller.thread is not None else "work")

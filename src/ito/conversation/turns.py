@@ -7,6 +7,7 @@ from datetime import timedelta
 from ito.conversation import store
 from ito.conversation.models import (
     Ask,
+    AskOption,
     Message,
     NewMessage,
     Outcome,
@@ -237,7 +238,23 @@ class Conversation:
                 ask[1].set_result(message.text)
         return message.model_copy(update={"turn": turn})
 
-    async def ask(self, thread: str, question: str, options: Sequence[str]) -> str | None:
+    async def ask(
+        self,
+        thread: str,
+        question: str,
+        options: Sequence[str | AskOption],
+        *,
+        preview: str | None = None,
+        attachments: Sequence[str] = (),
+        allows_text: bool = True,
+    ) -> str | None:
+        asking = store.Asking(
+            question=question,
+            options=tuple(AskOption(label=o) if isinstance(o, str) else o for o in options),
+            preview=preview,
+            attachments=tuple(attachments),
+            allows_text=allows_text or not options,
+        )
         lane = self._lanes.get(thread)
         if lane is None or lane.turn is None:
             raise ConflictError("Kumo isn't working in this thread.")
@@ -247,7 +264,7 @@ class Conversation:
         waiting: asyncio.Future[str | None] = asyncio.get_running_loop().create_future()
         lane.ask = (ask_id, waiting)
         try:
-            opened = await self.store.write(store.open_ask, ask_id, lane.turn, question, options)
+            opened = await self.store.write(store.open_ask, ask_id, lane.turn, asking)
             for listener in self.asked:
                 await listener(opened)
             await self.store.write(store.set_status, lane.turn, "Waiting for you")

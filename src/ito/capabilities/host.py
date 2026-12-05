@@ -9,6 +9,7 @@ from pydantic import JsonValue
 
 from ito.capabilities.rpc import Rpc, RpcError
 from ito.capabilities.sdk import Approval, CallResult
+from ito.conversation.models import AskOption
 from ito.core.models import Model
 from ito.core.problems import ConflictError, NotFoundError, UpstreamError
 from ito.health.issues import Issues, Trouble
@@ -35,7 +36,7 @@ class Manifest(Model):
     operations: tuple[OperationInfo, ...]
 
 
-type Ask = Callable[[str, str, list[str]], Awaitable[str | None]]
+type Ask = Callable[[str, str, list[AskOption], str], Awaitable[str | None]]
 type Topic = Callable[[str, JsonValue], Awaitable[None]]
 
 
@@ -190,9 +191,8 @@ class Host:
         if not isinstance(thread, str) or self.ask is None:
             message = "That needs their OK, which only the chat can ask: do it from the chat."
             raise RpcError(message)
-        answer = await self.ask(
-            thread, f"{approval.question}\n\n{approval.preview}", list(approval.options)
-        )
+        options = [AskOption(label=label, acts=n == 0) for n, label in enumerate(approval.options)]
+        answer = await self.ask(thread, approval.question, options, approval.preview)
         approved = (
             answer is not None and bool(approval.options) and answer.strip() == approval.options[0]
         )

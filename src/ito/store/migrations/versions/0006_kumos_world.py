@@ -480,6 +480,15 @@ def upgrade() -> None:
             sa.Column("dream_at", sa.String(), server_default=sa.text("'04:00'"), nullable=False)
         )
 
+    with op.batch_alter_table("asks", schema=None) as batch_op:
+        batch_op.add_column(sa.Column("preview", sa.String(), nullable=True))
+        batch_op.add_column(
+            sa.Column("attachments", sa.String(), server_default=sa.text("'[]'"), nullable=False)
+        )
+        batch_op.add_column(
+            sa.Column("allows_text", sa.Boolean(), server_default=sa.text("1"), nullable=False)
+        )
+
     with op.batch_alter_table("threads", schema=None) as batch_op:
         batch_op.add_column(
             sa.Column("heard", sa.Integer(), server_default=sa.text("0"), nullable=False)

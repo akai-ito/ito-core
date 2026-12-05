@@ -20,6 +20,7 @@ from sqlalchemy.dialects.sqlite import insert as insert_or
 from ito.conversation.models import (
     Ask,
     AskChange,
+    AskOption,
     AskState,
     Message,
     MessageAppend,
@@ -156,13 +157,16 @@ def _position(tx: Tx, thread: str) -> int:
     return int(taken) - 1
 
 
-def _ask(row: Row[tuple[object, ...]]) -> Ask:
+def _ask(connection: Connection, row: Row[tuple[object, ...]]) -> Ask:
     return Ask(
         id=row.id,
         thread=row.thread,
         turn=row.turn,
         question=row.question,
-        options=tuple(json.loads(row.options)),
+        options=tuple(AskOption.model_validate(o) for o in json.loads(row.options)),
+        preview=row.preview,
+        attachments=tuple(files_store.of_ids(connection, json.loads(row.attachments))),
+        allows_text=row.allows_text,
         state=AskState(row.state),
         answer=row.answer,
         at=row.at,
@@ -170,20 +174,34 @@ def _ask(row: Row[tuple[object, ...]]) -> Ask:
 
 
 def _put_ask(tx: Tx, id_: str) -> Ask:
-    ask = _ask(tx.execute(select(asks).where(asks.c.id == id_)).one())
+    ask = _ask(tx.connection, tx.execute(select(asks).where(asks.c.id == id_)).one())
     tx.change(AskChange(**tx.stamp(), key=ask.id, value=ask))
     return ask
 
 
-def open_ask(tx: Tx, id_: str, turn: str, question: str, options: Sequence[str]) -> Ask:
+class Asking(Model):
+    question: str
+    options: tuple[AskOption, ...]
+    preview: str | None = None
+    attachments: tuple[str, ...] = ()
+    allows_text: bool = True
+
+
+def open_ask(tx: Tx, id_: str, turn: str, asking: Asking) -> Ask:
     thread = tx.execute(select(turns.c.thread).where(turns.c.id == turn)).scalar_one()
+    if missing := files_store.missing(tx.connection, asking.attachments):
+        message = f"There's no attachment {', '.join(missing)}."
+        raise NotFoundError(message)
     tx.execute(
         insert(asks).values(
             id=id_,
             thread=thread,
             turn=turn,
-            question=question,
-            options=json.dumps(list(options)),
+            question=asking.question,
+            options=json.dumps([o.model_dump() for o in asking.options]),
+            preview=asking.preview,
+            attachments=json.dumps(list(asking.attachments)),
+            allows_text=asking.allows_text,
             state=AskState.OPEN,
             at=tx.now,
         )

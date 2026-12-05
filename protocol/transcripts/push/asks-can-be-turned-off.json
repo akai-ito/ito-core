@@ -288,8 +288,15 @@
           "turn": "t_1",
           "question": "Morning or afternoon?",
           "options": [
-            "Morning"
+            {
+              "label": "Morning",
+              "description": null,
+              "acts": false
+            }
           ],
+          "preview": null,
+          "attachments": [],
+          "allows_text": true,
           "state": "open",
           "answer": null,
           "at": "2026-12-04T09:00:00.000Z"
@@ -447,8 +454,15 @@
           "turn": "t_1",
           "question": "Morning or afternoon?",
           "options": [
-            "Morning"
+            {
+              "label": "Morning",
+              "description": null,
+              "acts": false
+            }
           ],
+          "preview": null,
+          "attachments": [],
+          "allows_text": true,
           "state": "answered",
           "answer": "Morning",
           "at": "2026-12-04T09:00:00.000Z"

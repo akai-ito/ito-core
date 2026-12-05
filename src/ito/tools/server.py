@@ -13,7 +13,7 @@ from pydantic import Field, JsonValue
 from ito.calendar import tools as calendar_tools
 from ito.contacts import tools as contacts_tools
 from ito.conversation import store
-from ito.conversation.models import Role, StartedBy, ThreadState, main
+from ito.conversation.models import AskOption, Role, StartedBy, ThreadState, main
 from ito.core import times
 from ito.core.problems import ItoError
 from ito.desk import store as desk_store
@@ -490,14 +490,41 @@ def build_chat(kumo: Kumo) -> MCPServer:
     async def ask(
         question: Annotated[str, Field(description="One question only they can answer.")],
         options: Annotated[
-            list[str], Field(description="Two to four short answers to tap; they can also type.")
+            list[str | AskOption],
+            Field(
+                description="Up to six short answers to tap, most likely first: a label, or a "
+                "label with a description and, on the one option that goes ahead, acts.",
+                max_length=6,
+            ),
         ],
         context: Context,
+        preview: Annotated[
+            str | None,
+            Field(description="For an approval: exactly what would happen, such as the draft."),
+        ] = None,
+        attachments: Annotated[
+            list[str] | None,
+            Field(description="Attachment ids of pictures that would be made public."),
+        ] = None,
+        allows_text: Annotated[
+            bool, Field(description="Whether they can type their own answer too.")
+        ] = True,
     ) -> str:
-        """Ask them and wait for their answer: whatever they send next in this thread."""
+        """Ask them and wait for their answer: whatever they send next in this thread.
+
+        Before anything consequential, such as booking, buying, sending or deleting, ask for
+        their approval with a preview and acts on the option that goes ahead.
+        """
         thread = _thread(kumo, context)
         try:
-            answer = await conversation.ask(thread, question, options)
+            answer = await conversation.ask(
+                thread,
+                question,
+                options,
+                preview=preview,
+                attachments=attachments or [],
+                allows_text=allows_text,
+            )
         except ItoError as problem:
             raise ToolError(problem.title) from problem
         return "They stopped before answering." if answer is None else f"They answered: {answer}"

@@ -1,6 +1,7 @@
 """Kumo's tools, called as Codex calls them (over MCP): asking you, and moving a subject out."""
 
 import asyncio
+import struct
 from collections.abc import Callable
 from typing import Any
 
@@ -77,3 +78,42 @@ async def test_kumo_moves_a_subject_to_a_side_thread(scenario: Scenario) -> None
         await changes.until(turn_ended)
         side = await changes.until(turn_ended)
     assert side[-1]["value"]["thread"] != "main"
+
+
+async def test_kumo_asks_for_your_approval(scenario: Scenario) -> None:
+    """Kumo asks for your approval.
+
+    Before sending a mail Kumo shows you the draft and the picture that would go with it, with
+    the option that goes ahead marked and a line under each. You tap Send; Kumo carries on.
+    """
+    engine = scenario.server.engine
+    engine.next_turn(Hold(), *reply("Sent."))
+    photo = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + struct.pack(">II", 4, 3) + b"0" * 48
+    async with scenario.follow(after=0) as changes, scenario.client() as phone:
+        params, headers = {"name": "plan.png"}, {"Content-Type": "image/png"}
+        await phone.put("/v1/attachments/pic-1", params=params, content=photo, headers=headers)
+        await phone.post("/v1/messages", json={"id": "msg-1", "text": "Mail Clara the plan"})
+        await changes.until(is_kind("turn"))
+        options = [
+            {"label": "Send", "description": "To Clara Voss, now", "acts": True},
+            {"label": "Not yet"},
+        ]
+        arguments = {
+            "question": "Send this to Clara?",
+            "options": options,
+            "preview": "Hi Clara,\n\nHere's the plan for Saturday.",
+            "attachments": ["pic-1"],
+            "allows_text": False,
+        }
+        async with Client(scenario.server.tools("main")) as tools:
+            asking = asyncio.create_task(tools.call_tool("ask", arguments))
+            asked = await changes.until(is_kind("ask"))
+            await phone.post("/v1/messages", json={"id": "msg-2", "text": "Send"})
+            answered = await asking
+        engine.release()
+        await changes.until(turn_ended)
+    ask = asked[-1]["value"]
+    assert ask["options"][0] == {"label": "Send", "description": "To Clara Voss, now", "acts": True}
+    assert ask["attachments"][0]["width"] == 4
+    assert not ask["allows_text"]
+    assert "Send" in str(answered.content)

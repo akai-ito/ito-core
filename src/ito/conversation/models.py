@@ -60,6 +60,16 @@ class AskState(StrEnum):
     CANCELLED = "cancelled"
 
 
+class AskOption(Model):
+    """A suggested answer: its label is what's sent as your message when you tap it."""
+
+    label: str
+    description: Annotated[str | None, Field(description="A small line under it.")] = None
+    acts: Annotated[
+        bool, Field(description="The option that goes ahead, drawn filled like Send.")
+    ] = False
+
+
 class Ask(Model):
     """Kumo waiting for your answer.
 
@@ -70,7 +80,16 @@ class Ask(Model):
     thread: str
     turn: str
     question: str
-    options: tuple[str, ...]
+    options: tuple[AskOption, ...]
+    preview: Annotated[
+        str | None, Field(description="A draft in Markdown, such as an email, shown above.")
+    ] = None
+    attachments: Annotated[
+        tuple[Attachment, ...], Field(description="What would be made public if you agree.")
+    ] = ()
+    allows_text: Annotated[
+        bool, Field(description="Whether typing your own answer is offered too.")
+    ] = True
     state: AskState
     answer: str | None
     at: Moment

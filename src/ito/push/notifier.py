@@ -103,7 +103,7 @@ class Notifier:
     async def asked(self, ask: Ask) -> None:
         self._asking.add(ask.turn)
         place = await self._place(ask.thread)
-        shown = PushAsk(id=ask.id, options=ask.options)
+        shown = PushAsk(id=ask.id, options=tuple(o.label for o in ask.options))
         await self.push(
             Push(
                 kind=PushKind.ASK,

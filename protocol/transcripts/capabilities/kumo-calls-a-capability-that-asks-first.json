@@ -150,11 +150,22 @@
           "id": "a_1",
           "thread": "main",
           "turn": "t_1",
-          "question": "Shout it?\n\nHELLO",
+          "question": "Shout it?",
           "options": [
-            "Shout",
-            "Don't"
+            {
+              "label": "Shout",
+              "description": null,
+              "acts": true
+            },
+            {
+              "label": "Don't",
+              "description": null,
+              "acts": false
+            }
           ],
+          "preview": "HELLO",
+          "attachments": [],
+          "allows_text": true,
           "state": "open",
           "answer": null,
           "at": "2026-12-04T09:00:00.000Z"
@@ -310,11 +321,22 @@
           "id": "a_1",
           "thread": "main",
           "turn": "t_1",
-          "question": "Shout it?\n\nHELLO",
+          "question": "Shout it?",
           "options": [
-            "Shout",
-            "Don't"
+            {
+              "label": "Shout",
+              "description": null,
+              "acts": true
+            },
+            {
+              "label": "Don't",
+              "description": null,
+              "acts": false
+            }
           ],
+          "preview": "HELLO",
+          "attachments": [],
+          "allows_text": true,
           "state": "answered",
           "answer": "Shout",
           "at": "2026-12-04T09:00:00.000Z"

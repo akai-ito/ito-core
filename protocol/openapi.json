@@ -6998,10 +6998,37 @@
           },
           "options": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/AskOption"
             },
             "type": "array",
             "title": "Options"
+          },
+          "preview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview",
+            "description": "A draft in Markdown, such as an email, shown above."
+          },
+          "attachments": {
+            "items": {
+              "$ref": "#/components/schemas/Attachment"
+            },
+            "type": "array",
+            "title": "Attachments",
+            "description": "What would be made public if you agree.",
+            "default": []
+          },
+          "allows_text": {
+            "type": "boolean",
+            "title": "Allows Text",
+            "description": "Whether typing your own answer is offered too.",
+            "default": true
           },
           "state": {
             "$ref": "#/components/schemas/AskState"
@@ -7072,6 +7099,38 @@
           "value"
         ],
         "title": "AskChange"
+      },
+      "AskOption": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "A small line under it."
+          },
+          "acts": {
+            "type": "boolean",
+            "title": "Acts",
+            "description": "The option that goes ahead, drawn filled like Send.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "label"
+        ],
+        "title": "AskOption",
+        "description": "A suggested answer: its label is what's sent as your message when you tap it."
       },
       "AskState": {
         "type": "string",

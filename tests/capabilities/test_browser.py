@@ -12,6 +12,7 @@ from starlette.routing import Route
 from support.server import on_a_port
 
 from ito.capabilities.host import Host
+from ito.conversation.models import AskOption
 from ito.core.clock import SystemClock
 from ito.health.issues import Issues
 from ito.store.database import Store
@@ -55,10 +56,10 @@ async def test_kumo_browses_and_its_hand_stops_where_it_should(
     host = Host(Issues(store, SystemClock()), tmp_path / "capabilities")
     asked: list[str] = []
 
-    async def ask(thread: str, question: str, options: list[str]) -> str | None:
+    async def ask(thread: str, question: str, options: list[AskOption], preview: str) -> str | None:
         del thread
-        asked.append(question)
-        return options[0]
+        asked.append(f"{question}\n\n{preview}")
+        return options[0].label
 
     host.ask = ask
     caller = Caller(thread="main")
