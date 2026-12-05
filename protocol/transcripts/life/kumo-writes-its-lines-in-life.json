@@ -1,0 +1,590 @@
+{
+  "scenario": {
+    "title": "Kumo writes its lines in Life",
+    "summary": "Your journal and your visits to Orrin's give Kumo something to say: a line for the fortnight and each of its weeks, a line on Orrin's page, an answer to a search, and the short version of what it knows about you. Each is written once on the quick model and kept: asking again finds it, until what it's written from changes."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/location/batches",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "batch": "b1",
+          "time_zone": "Europe/London",
+          "visits": [
+            {
+              "arrived_at": "2026-11-27T19:00:00Z",
+              "departed_at": "2026-11-27T22:00:00Z",
+              "latitude": 51.548,
+              "longitude": -0.061,
+              "accuracy": 20,
+              "placemark": {
+                "name": "Kestrel Lane",
+                "locality": "Hackney",
+                "country": "United Kingdom"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "batch": "b1",
+          "repeated": false,
+          "samples": 0,
+          "visits": 1,
+          "dropped": 0
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/places"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "places": [
+            {
+              "id": "p_1",
+              "name": null,
+              "named_by": null,
+              "apple_name": "Kestrel Lane",
+              "guess": null,
+              "kind": "unknown",
+              "home": false,
+              "latitude": 51.548,
+              "longitude": -0.061,
+              "radius": 75,
+              "hours": 3.0,
+              "visits": 1,
+              "first_visit": "2026-11-27T19:00:00.000Z",
+              "last_visit": "2026-11-27T19:00:00.000Z",
+              "locality": "Hackney",
+              "country": "United Kingdom",
+              "country_code": null
+            }
+          ],
+          "cursor": 6
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "PATCH",
+        "path": "/v1/places/p_1",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "name": "Orrin's",
+          "kind": "restaurant"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "p_1",
+          "name": "Orrin's",
+          "named_by": "you",
+          "apple_name": "Kestrel Lane",
+          "guess": null,
+          "kind": "restaurant",
+          "home": false,
+          "latitude": 51.548,
+          "longitude": -0.061,
+          "radius": 75,
+          "hours": 3.0,
+          "visits": 1,
+          "first_visit": "2026-11-27T19:00:00.000Z",
+          "last_visit": "2026-11-27T19:00:00.000Z",
+          "locality": "Hackney",
+          "country": "United Kingdom",
+          "country_code": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/life/days?start=2026-11-23&end=2026-12-04"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "start": "2026-11-23",
+          "end": "2026-12-04",
+          "line": "Orrin's with Leo, then a long week at Northwind.",
+          "days": [
+            {
+              "day": "2026-12-04",
+              "gist": null,
+              "journal": null,
+              "places": 0,
+              "thread": null
+            },
+            {
+              "day": "2026-12-03",
+              "gist": null,
+              "journal": null,
+              "places": 0,
+              "thread": null
+            },
+            {
+              "day": "2026-12-02",
+              "gist": "A long day at Northwind",
+              "journal": "memory:journal/2026-12-02",
+              "places": 0,
+              "thread": null
+            },
+            {
+              "day": "2026-12-01",
+              "gist": null,
+              "journal": null,
+              "places": 0,
+              "thread": null
+            },
+            {
+              "day": "2026-11-30",
+              "gist": null,
+              "journal": null,
+              "places": 0,
+              "thread": null
+            },
+            {
+              "day": "2026-11-29",
+              "gist": null,
+              "journal": null,
+              "places": 0,
+              "thread": null
+            },
+            {
+              "day": "2026-11-28",
+              "gist": null,
+              "journal": null,
+              "places": 0,
+              "thread": null
+            },
+            {
+              "day": "2026-11-27",
+              "gist": "Dinner at Orrin's with Leo",
+              "journal": "memory:journal/2026-11-27",
+              "places": 1,
+              "thread": {
+                "day": "2026-11-27",
+                "items": [
+                  {
+                    "visit": {
+                      "id": "v_1",
+                      "place": "p_1",
+                      "candidates": [],
+                      "arrived_at": "2026-11-27T19:00:00.000Z",
+                      "departed_at": "2026-11-27T22:00:00.000Z",
+                      "latitude": 51.548,
+                      "longitude": -0.061,
+                      "accuracy": 20.0
+                    },
+                    "place": {
+                      "id": "p_1",
+                      "name": "Orrin's",
+                      "named_by": "you",
+                      "apple_name": "Kestrel Lane",
+                      "guess": null,
+                      "kind": "restaurant",
+                      "home": false,
+                      "latitude": 51.548,
+                      "longitude": -0.061,
+                      "radius": 75,
+                      "hours": 3.0,
+                      "visits": 1,
+                      "first_visit": "2026-11-27T19:00:00.000Z",
+                      "last_visit": "2026-11-27T19:00:00.000Z",
+                      "locality": "Hackney",
+                      "country": "United Kingdom",
+                      "country_code": null
+                    },
+                    "move": null
+                  }
+                ]
+              }
+            },
+            {
+              "day": "2026-11-26",
+              "gist": null,
+              "journal": null,
+              "places": 0,
+              "thread": null
+            },
+            {
+              "day": "2026-11-25",
+              "gist": null,
+              "journal": null,
+              "places": 0,
+              "thread": null
+            },
+            {
+              "day": "2026-11-24",
+              "gist": null,
+              "journal": null,
+              "places": 0,
+              "thread": null
+            },
+            {
+              "day": "2026-11-23",
+              "gist": null,
+              "journal": null,
+              "places": 0,
+              "thread": null
+            }
+          ],
+          "weeks": [
+            {
+              "start": "2026-11-30",
+              "end": "2026-12-04",
+              "line": "Mostly Northwind."
+            },
+            {
+              "start": "2026-11-23",
+              "end": "2026-11-29",
+              "line": "Orrin's with Leo."
+            }
+          ],
+          "chapters": [],
+          "trips": []
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/life/days?start=2026-11-23&end=2026-12-04"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "start": "2026-11-23",
+          "end": "2026-12-04",
+          "line": "Orrin's with Leo, then a long week at Northwind.",
+          "days": [
+            {
+              "day": "2026-12-04",
+              "gist": null,
+              "journal": null,
+              "places": 0,
+              "thread": null
+            },
+            {
+              "day": "2026-12-03",
+              "gist": null,
+              "journal": null,
+              "places": 0,
+              "thread": null
+            },
+            {
+              "day": "2026-12-02",
+              "gist": "A long day at Northwind",
+              "journal": "memory:journal/2026-12-02",
+              "places": 0,
+              "thread": null
+            },
+            {
+              "day": "2026-12-01",
+              "gist": null,
+              "journal": null,
+              "places": 0,
+              "thread": null
+            },
+            {
+              "day": "2026-11-30",
+              "gist": null,
+              "journal": null,
+              "places": 0,
+              "thread": null
+            },
+            {
+              "day": "2026-11-29",
+              "gist": null,
+              "journal": null,
+              "places": 0,
+              "thread": null
+            },
+            {
+              "day": "2026-11-28",
+              "gist": null,
+              "journal": null,
+              "places": 0,
+              "thread": null
+            },
+            {
+              "day": "2026-11-27",
+              "gist": "Dinner at Orrin's with Leo",
+              "journal": "memory:journal/2026-11-27",
+              "places": 1,
+              "thread": {
+                "day": "2026-11-27",
+                "items": [
+                  {
+                    "visit": {
+                      "id": "v_1",
+                      "place": "p_1",
+                      "candidates": [],
+                      "arrived_at": "2026-11-27T19:00:00.000Z",
+                      "departed_at": "2026-11-27T22:00:00.000Z",
+                      "latitude": 51.548,
+                      "longitude": -0.061,
+                      "accuracy": 20.0
+                    },
+                    "place": {
+                      "id": "p_1",
+                      "name": "Orrin's",
+                      "named_by": "you",
+                      "apple_name": "Kestrel Lane",
+                      "guess": null,
+                      "kind": "restaurant",
+                      "home": false,
+                      "latitude": 51.548,
+                      "longitude": -0.061,
+                      "radius": 75,
+                      "hours": 3.0,
+                      "visits": 1,
+                      "first_visit": "2026-11-27T19:00:00.000Z",
+                      "last_visit": "2026-11-27T19:00:00.000Z",
+                      "locality": "Hackney",
+                      "country": "United Kingdom",
+                      "country_code": null
+                    },
+                    "move": null
+                  }
+                ]
+              }
+            },
+            {
+              "day": "2026-11-26",
+              "gist": null,
+              "journal": null,
+              "places": 0,
+              "thread": null
+            },
+            {
+              "day": "2026-11-25",
+              "gist": null,
+              "journal": null,
+              "places": 0,
+              "thread": null
+            },
+            {
+              "day": "2026-11-24",
+              "gist": null,
+              "journal": null,
+              "places": 0,
+              "thread": null
+            },
+            {
+              "day": "2026-11-23",
+              "gist": null,
+              "journal": null,
+              "places": 0,
+              "thread": null
+            }
+          ],
+          "weeks": [
+            {
+              "start": "2026-11-30",
+              "end": "2026-12-04",
+              "line": "Mostly Northwind."
+            },
+            {
+              "start": "2026-11-23",
+              "end": "2026-11-29",
+              "line": "Orrin's with Leo."
+            }
+          ],
+          "chapters": [],
+          "trips": []
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/places/p_1"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "place": {
+            "id": "p_1",
+            "name": "Orrin's",
+            "named_by": "you",
+            "apple_name": "Kestrel Lane",
+            "guess": null,
+            "kind": "restaurant",
+            "home": false,
+            "latitude": 51.548,
+            "longitude": -0.061,
+            "radius": 75,
+            "hours": 3.0,
+            "visits": 1,
+            "first_visit": "2026-11-27T19:00:00.000Z",
+            "last_visit": "2026-11-27T19:00:00.000Z",
+            "locality": "Hackney",
+            "country": "United Kingdom",
+            "country_code": null
+          },
+          "visits": [
+            {
+              "id": "v_1",
+              "place": "p_1",
+              "candidates": [],
+              "arrived_at": "2026-11-27T19:00:00.000Z",
+              "departed_at": "2026-11-27T22:00:00.000Z",
+              "latitude": 51.548,
+              "longitude": -0.061,
+              "accuracy": 20.0
+            }
+          ],
+          "line": "You come back for the fig thing.",
+          "companions": [],
+          "moment": {
+            "day": "2026-11-27",
+            "text": "Dinner at Orrin's with Leo. The fig thing.",
+            "journal": "memory:journal/2026-11-27"
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/life/search?query=Orrin%27s"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "query": "Orrin's",
+          "answer": "Orrin's, last Friday, with Leo.",
+          "found": "[memory:journal/2026-11-27]\n2026-11-27\n\nDinner at Orrin's with Leo. The fig thing.\n\n[memory:journal/2026-12-02]\n2026-12-02\n\nA long day at Northwind.\n\n[memory:portrait]\nPortrait\n\nYou plan in bursts. You run to think.\n\n[memory:topics/food]\nFood\n\nYou love figs. No musicals.",
+          "places": [
+            {
+              "id": "p_1",
+              "name": "Orrin's",
+              "named_by": "you",
+              "apple_name": "Kestrel Lane",
+              "guess": null,
+              "kind": "restaurant",
+              "home": false,
+              "latitude": 51.548,
+              "longitude": -0.061,
+              "radius": 75,
+              "hours": 3.0,
+              "visits": 1,
+              "first_visit": "2026-11-27T19:00:00.000Z",
+              "last_visit": "2026-11-27T19:00:00.000Z",
+              "locality": "Hackney",
+              "country": "United Kingdom",
+              "country_code": null
+            }
+          ],
+          "people": [],
+          "going_on": [],
+          "days": [
+            {
+              "day": "2026-11-27",
+              "gist": "Dinner at Orrin's with Leo",
+              "journal": "memory:journal/2026-11-27",
+              "excerpt": "Dinner at Orrin's with Leo. The fig thing."
+            }
+          ],
+          "made": [],
+          "messages": []
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/life/about-you"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "portrait": {
+            "text": "You plan in bursts and run to think.",
+            "address": "memory:portrait"
+          },
+          "helping": null,
+          "tastes": [
+            {
+              "text": "Figs",
+              "address": "memory:topics/food"
+            }
+          ],
+          "learnt": [],
+          "tracks": [],
+          "to_ask": 0
+        }
+      }
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Literal
 
@@ -58,11 +59,15 @@ class TurnContext(Model):
     model: str | None
     effort: Effort | None
     tools: str | None
+    full_access: bool = False
+    compact_limit: int | None = None
+    cli: str | None = None
 
 
 class Input(Model):
     message: str
     text: str
+    images: tuple[str, ...] = ()
 
 
 class TextStarted(Model):
@@ -118,6 +123,8 @@ class Stopped(Model):
 class Failed(Model):
     type: Literal["failed"] = "failed"
     error: str
+    limited: bool = False
+    resets_at: datetime | None = None
 
 
 type EngineEvent = Annotated[

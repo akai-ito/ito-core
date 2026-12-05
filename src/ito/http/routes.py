@@ -46,7 +46,7 @@ async def discover() -> Discovery:
 
 
 @router.get("/v1/server", tags=["connect"], dependencies=[Authorized], responses=problems(401))
-async def server(request: Request) -> ServerInfo:
+async def read_server(request: Request) -> ServerInfo:
     """Say what this server is: its name, Ito's version and the protocol it speaks."""
     return ServerInfo(name=request.app.state.config.name, version=__version__, protocol=protocol)
 

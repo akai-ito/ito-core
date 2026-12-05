@@ -1,6 +1,9 @@
+from typing import cast
+
 from openai_codex.generated.v2_all import (
     AgentMessageDeltaNotification,
     AgentMessageThreadItem,
+    CodexErrorInfoValue,
     CommandExecutionThreadItem,
     ContextCompactionThreadItem,
     FileChangeThreadItem,
@@ -61,7 +64,11 @@ class CodexTranslator:
                     return [Stopped()]
                 if turn.status is TurnStatus.failed:
                     message = turn.error.message if turn.error else "The engine failed."
-                    return [Failed(error=message)]
+                    info = turn.error.codex_error_info if turn.error else None
+                    limited = (
+                        info is not None and info.root == CodexErrorInfoValue.usage_limit_exceeded
+                    )
+                    return [Failed(error=message, limited=limited)]
                 return []
             case _:
                 return []
@@ -87,9 +94,10 @@ class CodexTranslator:
                     title=_short(command),
                     facts={"command": command},
                 )
-            case McpToolCallThreadItem(id=key, tool=tool):
+            case McpToolCallThreadItem(id=key, tool=tool, arguments=arguments):
                 title = tool.replace("_", " ").capitalize()
-                return StepStarted(key=key, kind=StepKind.TOOL, title=title, facts={"tool": tool})
+                facts: dict[str, JsonValue] = {"tool": tool, "arguments": _json(arguments)}
+                return StepStarted(key=key, kind=StepKind.TOOL, title=title, facts=facts)
             case WebSearchThreadItem(id=key, query=query):
                 return StepStarted(
                     key=key, kind=StepKind.WEB_SEARCH, title="Searched the web", detail=query
@@ -129,3 +137,14 @@ class CodexTranslator:
                 pass
         events.append(StepEnded(key=key, failed=failed))
         return events
+
+
+def _json(value: object) -> JsonValue:
+    # Why: a tool's arguments come as whatever JSON Codex parsed; anything else is shown as text.
+    if value is None or isinstance(value, str | int | float | bool):
+        return value
+    if isinstance(value, dict):
+        return {str(k): _json(v) for k, v in cast("dict[object, object]", value).items()}
+    if isinstance(value, list):
+        return [_json(v) for v in cast("list[object]", value)]
+    return str(value)

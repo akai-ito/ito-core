@@ -1,0 +1,14 @@
+{# used by: getting started's catch-up on their recent mail, one part at a time, as the background work's prompt
+   filled with: days (how far back), part and parts, lines (each mail's date, sender, subject, account and
+   Message-ID) #}
+You're catching up on the person's last {{ days }} days of mail, part {{ part }} of {{ parts }}.
+Here is each mail's date, sender and subject, with its account and Message-ID for ito mail read:
+{% for line in lines %}
+{{ line }}
+{% endfor %}
+
+Find what still matters and act on it. Put future bookings (travel, stays, tickets, appointments) on their
+calendar with add_event, noting the mail. Start or update things in motion for live matters, such as a job
+search, a trip or a case with a company, and set a wake-up for a deadline still ahead. Remember what you learn
+about them in memory. If you already know them from memory, name a few things you believe with believe, each
+with its page, for them to confirm. Leave old and settled things alone, and don't record each mail you read.

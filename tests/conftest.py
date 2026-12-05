@@ -23,9 +23,13 @@ def pytest_addoption(parser: pytest.Parser) -> None:
 
 
 @pytest.fixture
-async def ito(tmp_path: Path) -> AsyncIterator[Running]:
-    """Start the real server on a local port, its data in a temporary folder, its clock fake."""
-    async with running(tmp_path / "ito", FakeClock()) as server:
+async def ito(request: pytest.FixtureRequest, tmp_path: Path) -> AsyncIterator[Running]:
+    """Start the real server on a local port, its data in a temporary folder, its clock fake.
+
+    A test marked `new_server` starts before getting started is done, as a new install does.
+    """
+    onboarded = request.node.get_closest_marker("new_server") is None
+    async with running(tmp_path / "ito", FakeClock(), onboarded=onboarded) as server:
         yield server
 
 

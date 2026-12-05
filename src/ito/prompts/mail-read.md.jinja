@@ -1,0 +1,27 @@
+{# used by: reading a mail (ito mail read, threads, new mail), as how Kumo sees one
+   filled with: mail, when (its date where they are) #}
+Message-ID: {{ mail.message_id }}
+From: {{ mail.sender.shown() }}
+To: {{ mail.to | map(attribute="address") | join(", ") }}
+{% if mail.cc %}
+Cc: {{ mail.cc | map(attribute="address") | join(", ") }}
+{% endif %}
+{% if mail.reply_to and mail.reply_to[0].address != mail.sender.address %}
+Reply-To: {{ mail.reply_to | map(attribute="address") | join(", ") }}
+{% endif %}
+Subject: {{ mail.subject }}
+Date: {{ when }}
+Folder: {{ mail.folder }}{% if "\\Seen" not in mail.flags %} (unread){% endif %}
+
+{{ mail.text }}
+{% if mail.note %}
+{{ mail.note }}
+{% endif %}
+{% if mail.files %}
+
+Files it carries, which may hold what the words don't, such as tickets, invoices or an invitation's times. Read one with ito mail attachment --message-id <its Message-ID> --attachment <its id>:
+{% for file in mail.files %}
+- {{ file.id }}: {{ file.name or ("a calendar invitation" if file.content_type == "text/calendar" else "an unnamed " ~ file.content_type ~ " file") }} ({{ file.content_type }}, {{ (file.size / 1024) | round(0, "ceil") | int }} KB{% if file.method %}, {{ file.method }}{% endif %}){% if file.inline and file.content_type.startswith("image/") %}, shown in the mail{% endif %}
+
+{% endfor %}
+{% endif %}

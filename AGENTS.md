@@ -35,8 +35,9 @@ request per slice into it; `main` holds the TypeScript server that runs today.
 - Services are classes that get their dependencies in `__init__`; data is frozen, strict Pydantic;
   failures raise an `ItoError`, answered as Problem Details; asyncio with `TaskGroup`, and a
   deadline on every wait for another process or the network.
-- An enum field in a request body takes `Field(strict=False)`: FastAPI validates a body after
-  parsing its JSON, where strict mode refuses the enum's string.
+- An enum or integer field in a request body takes `Field(strict=False)`: FastAPI validates a
+  body after parsing its JSON, where strict mode refuses the enum's string and a number like `2.0`;
+  for the same reason, a request body has lists, never tuples.
 - A write is a plain function `def f(tx, ...)` run by `await store.write(f, ...)` on the writer
   thread; what the app should hear is recorded with `tx.change(...)` in the same transaction. Reads
   are `await store.read(f, ...)`. SQL is SQLAlchemy Core.

@@ -50,7 +50,11 @@
           "text": "Check my mail",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
@@ -71,7 +75,11 @@
           "text": "Check my mail",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
@@ -116,7 +124,11 @@
           "text": "",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 2,
-          "outcome": null
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
@@ -150,7 +162,11 @@
           "text": "Also Halcyon's",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 3,
-          "outcome": null
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
@@ -171,7 +187,11 @@
           "text": "Also Halcyon's",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 3,
-          "outcome": null
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
@@ -192,7 +212,11 @@
           "text": "Also Halcyon's",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 3,
-          "outcome": null
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
@@ -250,7 +274,11 @@
           "text": "Reading your mail",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 2,
-          "outcome": "completed"
+          "outcome": "completed",
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },

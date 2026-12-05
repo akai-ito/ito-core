@@ -1,0 +1,13 @@
+{# used by: "That was wrong" on an entry in Done, as the background work's prompt
+   filled with: entry (the Done entry), undone (a line on whether it was undone), words (what they
+   said, or none) #}
+They told you this was wrong, from your Done list: “{{ entry.text }}”{% if entry.reason %} ({{ entry.reason }}){% endif %}, at {{ entry.at.isoformat() }}.
+{{ undone }}
+{% if words %}
+They said: {{ words }}
+{% else %}
+They didn't say why: work out what was most likely wrong from the call itself.
+{% endif %}
+Keep what you learn where it belongs in your memory, general enough to apply next time, such as a
+sender, a kind of mail or a kind of event rather than this one.
+End with one line for their Done list saying what you'll do differently.

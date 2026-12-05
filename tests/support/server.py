@@ -14,14 +14,27 @@ from httpx_sse import aconnect_sse
 from pydantic import BaseModel, ConfigDict
 from starlette.types import ASGIApp
 
+from ito.calendar.dav import Dav
 from ito.conversation.turns import Conversation
 from ito.core.config import Config
 from ito.http import auth
 from ito.http.app import create_app
+from ito.kumo.services import Kumo
+from ito.onboarding import onboarding
+from ito.push.apns import Apns
+from ito.push.models import Environment
 from ito.store.database import Store
+from ito.tools.callers import Caller
+from support.apple import FakeApple, fake_key
+from support.dav import FakeDav
 from support.engine import ScriptedEngine
 from support.fakes import FakeClock, SequentialIds
+from support.github import FakeGitHub
 from support.golden import Transcript, recording_hooks
+from support.mailbox import FakeMailbox, FakeServer
+from support.oauth import FakeSignIn
+from support.weather import FakeWeather
+from support.words import WordEmbedder
 
 # Why: fictional tokens, so transcripts carry the same Authorization every run. The phone's is the
 # usual one and left out of transcripts; the Mac's shows, so you can tell who sent what.
@@ -39,10 +52,18 @@ class Running(BaseModel):
     store: Store
     engine: ScriptedEngine
     conversation: Conversation
+    kumo: Kumo
+    apple: FakeApple
+    mail: FakeServer
+    calendars: FakeDav
+    microsoft: FakeSignIn
+    github: FakeGitHub
+    weather: FakeWeather
     spec: dict[str, Any]
 
     def tools(self, thread: str) -> str:
-        return f"{self.url}/tools/{self.conversation.tool_token(thread)}/mcp"
+        token = self.kumo.callers.token(Caller(thread=thread))
+        return f"{self.url}/tools/{token}/mcp"
 
 
 @asynccontextmanager
@@ -60,35 +81,86 @@ async def on_a_port(app: ASGIApp) -> AsyncGenerator[str]:
 
 
 @asynccontextmanager
-async def running(home: Path, clock: FakeClock) -> AsyncGenerator[Running]:
-    config = Config(home=home, name="studio")
-    store = Store(config.database, clock)
-    engine = ScriptedEngine(clock)
-    app = create_app(config, clock, store, engine, SequentialIds())
-    settings = uvicorn.Config(
-        app, host="127.0.0.1", port=0, log_config=None, timeout_graceful_shutdown=1
-    )
-    server = uvicorn.Server(settings)
-    serving = asyncio.create_task(server.serve())
-    while not server.started:
-        await asyncio.sleep(0.005)
-    port = server.servers[0].sockets[0].getsockname()[1]
-    await store.write(auth.add, token, "phone")
-    await store.write(auth.add, mac_token, "mac")
-    try:
-        conversation: Conversation = app.state.conversation
-        url = f"http://127.0.0.1:{port}"
-        yield Running(
-            url=url,
-            clock=clock,
-            store=store,
-            engine=engine,
-            conversation=conversation,
-            spec=app.openapi(),
+async def running(
+    home: Path, clock: FakeClock, *, onboarded: bool = True
+) -> AsyncGenerator[Running]:
+    apple = FakeApple()
+    calendars = FakeDav()
+    microsoft = FakeSignIn("ms")
+    github = FakeGitHub(home.with_name(f"{home.name}-github"))
+    weather = FakeWeather()
+    async with (
+        on_a_port(apple.app) as apple_url,
+        on_a_port(calendars.app) as dav_url,
+        on_a_port(microsoft.app) as microsoft_url,
+        on_a_port(github.app) as github_url,
+        on_a_port(weather.app) as weather_url,
+    ):
+        hosts = dict.fromkeys(Environment, apple_url)
+        config = Config(
+            home=home,
+            name="studio",
+            port=0,
+            microsoft=microsoft_url,
+            github=github_url,
+            github_api=github_url,
+            weather=weather_url,
         )
-    finally:
-        server.should_exit = True
-        await serving
+        store = Store(config.database, clock)
+        engine = ScriptedEngine(clock)
+        apns = Apns(fake_key(), hosts)
+        mail = FakeServer()
+        app = create_app(
+            config,
+            clock,
+            store,
+            engine,
+            SequentialIds(),
+            apns,
+            WordEmbedder(),
+            lambda servers: FakeMailbox(mail, servers),
+            lambda _, user, password, kind: Dav(dav_url, user, password, cards=kind == "cards"),
+        )
+        settings = uvicorn.Config(
+            app, host="127.0.0.1", port=0, log_config=None, timeout_graceful_shutdown=1
+        )
+        server = uvicorn.Server(settings)
+        serving = asyncio.create_task(server.serve())
+        while not server.started:
+            await asyncio.sleep(0.005)
+        port = server.servers[0].sockets[0].getsockname()[1]
+        kumo: Kumo = app.state.kumo
+        # Why: tokens a phone pairs for are the same every run, so transcripts are.
+        minted = iter(f"ito_paired_{n}" for n in range(1, 1000))
+        app.state.new_token = lambda: next(minted)
+        # Why: the tools' address carries the port, known only once the server is up.
+        kumo.config = config.model_copy(update={"port": port})
+        await store.write(auth.add, token, "phone")
+        await store.write(auth.add, mac_token, "mac")
+        if onboarded:
+            # Why: most scenarios are about a server already set up; getting started's own say so.
+            await store.write(onboarding.finished)
+        try:
+            conversation: Conversation = app.state.conversation
+            url = f"http://127.0.0.1:{port}"
+            yield Running(
+                url=url,
+                clock=clock,
+                store=store,
+                engine=engine,
+                conversation=conversation,
+                kumo=kumo,
+                apple=apple,
+                mail=mail,
+                calendars=calendars,
+                microsoft=microsoft,
+                github=github,
+                weather=weather,
+                spec=app.openapi(),
+            )
+        finally:
+            server.should_exit = True
+            await serving
 
 
 class Following:
@@ -105,8 +177,8 @@ class Following:
         self._arrived.put_nowait(change)
 
     async def next(self) -> dict[str, Any]:
-        """Take the next change (within two seconds) and record it."""
-        async with asyncio.timeout(2):
+        """Take the next change (within five seconds) and record it."""
+        async with asyncio.timeout(5):
             change = await self._arrived.get()
         self._transcript.event(change)
         return change

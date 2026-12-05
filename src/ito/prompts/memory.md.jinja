@@ -1,0 +1,18 @@
+{# used by: what's in mind, every turn and every piece of background work
+   filled with: pages (Portrait, Now and How to help you, each with title, address, markdown or
+   none, and whether it's long), words (how long a page in mind should stay) #}
+<memory>
+These pages from your memory are in your mind on every turn; recall finds the rest.
+{% for page in pages %}
+
+## {{ page.title }} ({{ page.address }})
+{% if page.markdown %}
+{{ page.markdown }}
+{% if page.long %}
+(This page is over {{ words }} words: move detail that doesn't matter now to a shelf page.)
+{% endif %}
+{% else %}
+(Empty: write it with write_page once you know enough.)
+{% endif %}
+{% endfor %}
+</memory>

@@ -1,0 +1,10 @@
+{# used by: the end of getting started's catch-up, when they've sent mail lately, as the background work's prompt
+   filled with: mails (each sent mail's recipients, subject and text) #}
+Here are mails the person sent lately. Learn how they write: greetings and sign-offs, length, tone with
+different people, words they use. Write it under "Writing as you" on their How to help you page, briefly,
+so your drafts sound like them.
+{% for mail in mails %}
+
+To {{ mail.to }}, {{ mail.subject }}:
+{{ mail.text }}
+{% endfor %}

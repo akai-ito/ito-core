@@ -1,0 +1,126 @@
+{
+  "scenario": {
+    "title": "People and Life read what Kumo keeps",
+    "summary": "With a People page for Leo, People shows him in his circle, and Life shows what Kumo understands about you."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/people"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "circles": [
+            {
+              "name": "running club",
+              "people": [
+                {
+                  "address": "memory:people/leo",
+                  "name": "Leo",
+                  "gist": "Your running partner",
+                  "circle": "running club",
+                  "contact": null,
+                  "photo": false,
+                  "changed_at": "2026-12-04T09:00:00.000Z"
+                }
+              ]
+            }
+          ],
+          "count": 1,
+          "linked": 0,
+          "cursor": 2
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/people/leo"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "person": {
+            "address": "memory:people/leo",
+            "name": "Leo",
+            "gist": "Your running partner",
+            "circle": "running club",
+            "contact": null,
+            "photo": false,
+            "changed_at": "2026-12-04T09:00:00.000Z"
+          },
+          "markdown": "Leo runs.\n",
+          "card": null,
+          "moments": [],
+          "coming_up": [],
+          "places": [],
+          "together": {
+            "since": "2026-09-05",
+            "days": 0,
+            "hours": 0.0
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/life/about-you"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "portrait": null,
+          "helping": null,
+          "tastes": [],
+          "learnt": [],
+          "tracks": [],
+          "to_ask": 0
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/life/going-on"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "things": [],
+          "threads": []
+        }
+      }
+    }
+  ]
+}

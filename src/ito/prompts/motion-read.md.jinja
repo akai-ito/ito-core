@@ -1,0 +1,19 @@
+{# used by: read_motion, as what the tool answers
+   filled with: motion, content (its JSON), state (their taps as JSON, or none), notes (recent
+   versions, each version, at and note) #}
+{{ motion.id }} {{ motion.kind }} “{{ motion.title }}”, {{ motion.status }}{% if motion.outcome %} ({{ motion.outcome }}){% endif %}, version {{ motion.version }}, {{ motion.salience }}.
+Summary: {{ motion.summary }}
+
+Content:
+{{ content }}
+{% if state %}
+
+Their taps, which show over what you set until you set done again: {{ state }}
+{% endif %}
+{% if notes %}
+
+Lately:
+{% for version, at, note in notes %}
+- version {{ version }}, {{ at.strftime("%Y-%m-%d %H:%M") }}: {{ note }}
+{% endfor %}
+{% endif %}

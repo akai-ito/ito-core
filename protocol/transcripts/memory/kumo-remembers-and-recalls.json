@@ -1,0 +1,644 @@
+{
+  "scenario": {
+    "title": "Kumo remembers someone, then recalls them",
+    "summary": "You tell Kumo about Leo, your running partner. Kumo writes a page for him and you read it in the Library. Later, asked about running, Kumo recalls Leo's page by its meaning."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/changes?after=0"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/event-stream; charset=utf-8"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-1",
+          "text": "Leo runs with me"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 202,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "you",
+          "kind": null,
+          "text": "Leo runs with me",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 1,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "msg-1",
+        "value": {
+          "id": "msg-1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "you",
+          "kind": null,
+          "text": "Leo runs with me",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 2,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_1",
+        "value": {
+          "id": "t_1",
+          "thread": "main",
+          "started_by": "you",
+          "inputs": [
+            "msg-1"
+          ],
+          "state": "running",
+          "status": null,
+          "outcome": null,
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 3,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_1",
+        "value": {
+          "id": "s_1",
+          "thread": "main",
+          "turn": "t_1",
+          "kind": "tool",
+          "title": "write_page",
+          "detail": null,
+          "facts": {
+            "tool": "write_page",
+            "arguments": {
+              "address": "memory:people/leo",
+              "title": "Leo",
+              "gist": "Your running partner from the Saturday club",
+              "circle": "running club",
+              "note": "Met Leo",
+              "body": "You run with Leo on Saturdays. He's training for the Riverside 10K.",
+              "learnt": "You like running with company."
+            }
+          },
+          "state": "running",
+          "position": 2,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 4,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "page",
+        "op": "put",
+        "key": "memory:people/leo",
+        "value": {
+          "address": "memory:people/leo",
+          "title": "Leo",
+          "gist": "Your running partner from the Saturday club",
+          "shelf": "people",
+          "changed_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 5,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_1",
+        "value": {
+          "id": "m_1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 3,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 6,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "append",
+        "key": "m_1",
+        "offset": 0,
+        "text": "Noted Leo."
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 7,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_1",
+        "value": {
+          "id": "m_1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "Noted Leo.",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 3,
+          "outcome": "completed",
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 8,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_1",
+        "value": {
+          "id": "s_1",
+          "thread": "main",
+          "turn": "t_1",
+          "kind": "tool",
+          "title": "write_page",
+          "detail": null,
+          "facts": {
+            "tool": "write_page",
+            "arguments": {
+              "address": "memory:people/leo",
+              "title": "Leo",
+              "gist": "Your running partner from the Saturday club",
+              "circle": "running club",
+              "note": "Met Leo",
+              "body": "You run with Leo on Saturdays. He's training for the Riverside 10K.",
+              "learnt": "You like running with company."
+            }
+          },
+          "state": "done",
+          "position": 2,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 9,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_1",
+        "value": {
+          "id": "t_1",
+          "thread": "main",
+          "started_by": "you",
+          "inputs": [
+            "msg-1"
+          ],
+          "state": "ended",
+          "status": null,
+          "outcome": "completed",
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/memory/shelves"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "shelves": [
+            {
+              "shelf": "people",
+              "pages": 1
+            },
+            {
+              "shelf": "groups",
+              "pages": 0
+            },
+            {
+              "shelf": "goals",
+              "pages": 0
+            },
+            {
+              "shelf": "projects",
+              "pages": 0
+            },
+            {
+              "shelf": "places",
+              "pages": 0
+            },
+            {
+              "shelf": "topics",
+              "pages": 0
+            },
+            {
+              "shelf": "chapters",
+              "pages": 0
+            },
+            {
+              "shelf": "journal",
+              "pages": 0
+            }
+          ],
+          "cursor": 9
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/memory/pages?shelf=people"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "pages": [
+            {
+              "address": "memory:people/leo",
+              "title": "Leo",
+              "gist": "Your running partner from the Saturday club",
+              "shelf": "people",
+              "changed_at": "2026-12-04T09:00:00.000Z"
+            }
+          ],
+          "cursor": 9
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/memory/page?address=memory%3Apeople%2Fleo"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "address": "memory:people/leo",
+          "title": "Leo",
+          "gist": "Your running partner from the Saturday club",
+          "shelf": "people",
+          "circle": "running club",
+          "began": null,
+          "ended": null,
+          "aliases": [],
+          "links": [],
+          "changed_at": "2026-12-04T09:00:00.000Z",
+          "version": "de39587ba6b1136ec6444b1e86f6427185ac70e4",
+          "markdown": "You run with Leo on Saturdays. He's training for the Riverside 10K.\n"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/memory/learnt"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "learnt": [
+            {
+              "id": "l_1",
+              "at": "2026-12-04T09:00:00.000Z",
+              "text": "You like running with company.",
+              "address": "memory:people/leo"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-2",
+          "text": "Who do I run with?"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 202,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-2",
+          "thread": "main",
+          "turn": "t_2",
+          "role": "you",
+          "kind": null,
+          "text": "Who do I run with?",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 4,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 10,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "msg-2",
+        "value": {
+          "id": "msg-2",
+          "thread": "main",
+          "turn": "t_2",
+          "role": "you",
+          "kind": null,
+          "text": "Who do I run with?",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 4,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 11,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_2",
+        "value": {
+          "id": "t_2",
+          "thread": "main",
+          "started_by": "you",
+          "inputs": [
+            "msg-2"
+          ],
+          "state": "running",
+          "status": null,
+          "outcome": null,
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 12,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_2",
+        "value": {
+          "id": "s_2",
+          "thread": "main",
+          "turn": "t_2",
+          "kind": "tool",
+          "title": "recall",
+          "detail": null,
+          "facts": {
+            "tool": "recall",
+            "arguments": {
+              "query": "who do I run with"
+            }
+          },
+          "state": "running",
+          "position": 5,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 13,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_2",
+        "value": {
+          "id": "m_2",
+          "thread": "main",
+          "turn": "t_2",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 6,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 14,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "append",
+        "key": "m_2",
+        "offset": 0,
+        "text": "Leo."
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 15,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_2",
+        "value": {
+          "id": "m_2",
+          "thread": "main",
+          "turn": "t_2",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "Leo.",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 6,
+          "outcome": "completed",
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 16,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_2",
+        "value": {
+          "id": "s_2",
+          "thread": "main",
+          "turn": "t_2",
+          "kind": "tool",
+          "title": "recall",
+          "detail": null,
+          "facts": {
+            "tool": "recall",
+            "arguments": {
+              "query": "who do I run with"
+            }
+          },
+          "state": "done",
+          "position": 5,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 17,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_2",
+        "value": {
+          "id": "t_2",
+          "thread": "main",
+          "started_by": "you",
+          "inputs": [
+            "msg-2"
+          ],
+          "state": "ended",
+          "status": null,
+          "outcome": "completed",
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    }
+  ]
+}

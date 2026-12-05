@@ -1,0 +1,5 @@
+# The spelling check's settings.
+
+[files]
+# The lock file holds package hashes and paths, which aren't words.
+extend-exclude = ["uv.lock"]

@@ -1,0 +1,590 @@
+{
+  "scenario": {
+    "title": "You answer a question on the Desk",
+    "summary": "Kumo isn't sure a mail it binned was right, so it puts a question on your Desk and sets its line. You open the Desk and answer; Kumo acts on it in the background, the card leaves, and Done says what happened."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/changes?after=0"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/event-stream; charset=utf-8"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-1",
+          "text": "Tidy my inbox"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 202,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "you",
+          "kind": null,
+          "text": "Tidy my inbox",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 1,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "msg-1",
+        "value": {
+          "id": "msg-1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "you",
+          "kind": null,
+          "text": "Tidy my inbox",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 2,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_1",
+        "value": {
+          "id": "t_1",
+          "thread": "main",
+          "started_by": "you",
+          "inputs": [
+            "msg-1"
+          ],
+          "state": "running",
+          "status": null,
+          "outcome": null,
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 3,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_1",
+        "value": {
+          "id": "s_1",
+          "thread": "main",
+          "turn": "t_1",
+          "kind": "tool",
+          "title": "add_card",
+          "detail": null,
+          "facts": {
+            "tool": "add_card",
+            "arguments": {
+              "kind": "question",
+              "title": "Binned a Kestrel newsletter",
+              "text": "Was binning the Kestrel newsletter right?",
+              "options": [
+                {
+                  "label": "Yes, bin them"
+                },
+                {
+                  "label": "No, keep them"
+                }
+              ]
+            }
+          },
+          "state": "running",
+          "position": 2,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 4,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "card",
+        "op": "put",
+        "key": "k_1",
+        "value": {
+          "id": "k_1",
+          "kind": "question",
+          "at": "2026-12-04T09:00:00.000Z",
+          "until": null,
+          "changed_at": null,
+          "title": "Binned a Kestrel newsletter",
+          "options": [
+            {
+              "label": "Yes, bin them",
+              "acts": false
+            },
+            {
+              "label": "No, keep them",
+              "acts": false
+            }
+          ],
+          "allows_text": false,
+          "state": "waiting",
+          "answer": null,
+          "motion": null,
+          "text": "Was binning the Kestrel newsletter right?",
+          "purpose": null,
+          "slots": [],
+          "detail": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 5,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_2",
+        "value": {
+          "id": "s_2",
+          "thread": "main",
+          "turn": "t_1",
+          "kind": "tool",
+          "title": "set_desk_line",
+          "detail": null,
+          "facts": {
+            "tool": "set_desk_line",
+            "arguments": {
+              "text": "Quiet inbox today.",
+              "mood": "calm"
+            }
+          },
+          "state": "running",
+          "position": 3,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 6,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "desk_line",
+        "op": "put",
+        "key": "desk_line",
+        "value": {
+          "text": "Quiet inbox today.",
+          "mood": "calm",
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 7,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_1",
+        "value": {
+          "id": "m_1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 4,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 8,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "append",
+        "key": "m_1",
+        "offset": 0,
+        "text": "I put a question on your Desk."
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 9,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_1",
+        "value": {
+          "id": "m_1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "I put a question on your Desk.",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 4,
+          "outcome": "completed",
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 10,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_1",
+        "value": {
+          "id": "s_1",
+          "thread": "main",
+          "turn": "t_1",
+          "kind": "tool",
+          "title": "add_card",
+          "detail": null,
+          "facts": {
+            "tool": "add_card",
+            "arguments": {
+              "kind": "question",
+              "title": "Binned a Kestrel newsletter",
+              "text": "Was binning the Kestrel newsletter right?",
+              "options": [
+                {
+                  "label": "Yes, bin them"
+                },
+                {
+                  "label": "No, keep them"
+                }
+              ]
+            }
+          },
+          "state": "done",
+          "position": 2,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 11,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_2",
+        "value": {
+          "id": "s_2",
+          "thread": "main",
+          "turn": "t_1",
+          "kind": "tool",
+          "title": "set_desk_line",
+          "detail": null,
+          "facts": {
+            "tool": "set_desk_line",
+            "arguments": {
+              "text": "Quiet inbox today.",
+              "mood": "calm"
+            }
+          },
+          "state": "done",
+          "position": 3,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 12,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_1",
+        "value": {
+          "id": "t_1",
+          "thread": "main",
+          "started_by": "you",
+          "inputs": [
+            "msg-1"
+          ],
+          "state": "ended",
+          "status": null,
+          "outcome": "completed",
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/desk"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "line": {
+            "text": "Quiet inbox today.",
+            "mood": "calm",
+            "at": "2026-12-04T09:00:00.000Z"
+          },
+          "plans": [],
+          "waiting": [
+            {
+              "id": "k_1",
+              "kind": "question",
+              "at": "2026-12-04T09:00:00.000Z",
+              "until": null,
+              "changed_at": null,
+              "title": "Binned a Kestrel newsletter",
+              "options": [
+                {
+                  "label": "Yes, bin them",
+                  "acts": false
+                },
+                {
+                  "label": "No, keep them",
+                  "acts": false
+                }
+              ],
+              "allows_text": false,
+              "state": "waiting",
+              "answer": null,
+              "motion": null,
+              "text": "Was binning the Kestrel newsletter right?",
+              "purpose": null,
+              "slots": [],
+              "detail": null
+            }
+          ],
+          "handled": 0,
+          "coming_up": [],
+          "ambient": null,
+          "cursor": 12
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/cards/k_1/answer",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "option": "No, keep them"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 202,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "k_1",
+          "kind": "question",
+          "at": "2026-12-04T09:00:00.000Z",
+          "until": null,
+          "changed_at": null,
+          "title": "Binned a Kestrel newsletter",
+          "options": [
+            {
+              "label": "Yes, bin them",
+              "acts": false
+            },
+            {
+              "label": "No, keep them",
+              "acts": false
+            }
+          ],
+          "allows_text": false,
+          "state": "working",
+          "answer": {
+            "option": "No, keep them",
+            "slots": null,
+            "text": null
+          },
+          "motion": null,
+          "text": "Was binning the Kestrel newsletter right?",
+          "purpose": null,
+          "slots": [],
+          "detail": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 13,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "card",
+        "op": "put",
+        "key": "k_1",
+        "value": {
+          "id": "k_1",
+          "kind": "question",
+          "at": "2026-12-04T09:00:00.000Z",
+          "until": null,
+          "changed_at": null,
+          "title": "Binned a Kestrel newsletter",
+          "options": [
+            {
+              "label": "Yes, bin them",
+              "acts": false
+            },
+            {
+              "label": "No, keep them",
+              "acts": false
+            }
+          ],
+          "allows_text": false,
+          "state": "working",
+          "answer": {
+            "option": "No, keep them",
+            "slots": null,
+            "text": null
+          },
+          "motion": null,
+          "text": "Was binning the Kestrel newsletter right?",
+          "purpose": null,
+          "slots": [],
+          "detail": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 14,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "card",
+        "op": "delete",
+        "key": "k_1"
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 15,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "done",
+        "op": "put",
+        "key": "d_1",
+        "value": {
+          "id": "d_1",
+          "at": "2026-12-04T09:00:00.000Z",
+          "text": "You answered “Binned a Kestrel newsletter”: No, keep them",
+          "reason": "Filed future Kestrel newsletters in Newsletters instead.",
+          "quiet": false,
+          "undo": false,
+          "undone_at": null,
+          "wrong_at": null,
+          "mail": null,
+          "event": null,
+          "motion": null,
+          "track": null,
+          "dream": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/desk"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "line": {
+            "text": "Quiet inbox today.",
+            "mood": "calm",
+            "at": "2026-12-04T09:00:00.000Z"
+          },
+          "plans": [],
+          "waiting": [],
+          "handled": 1,
+          "coming_up": [],
+          "ambient": null,
+          "cursor": 15
+        }
+      }
+    }
+  ]
+}

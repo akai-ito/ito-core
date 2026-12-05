@@ -1,0 +1,573 @@
+{
+  "scenario": {
+    "title": "Kumo settles a visit that could be one of two places",
+    "summary": "Two places sit next door to each other. A visit's circle covers both, so it's one of them; Kumo settles it from what it knows. You say another visit was the wrong place, and it moves."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/changes?after=0"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/event-stream; charset=utf-8"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/location/batches",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "batch": "b1",
+          "visits": [
+            {
+              "arrived_at": "2026-12-04T07:00:00Z",
+              "departed_at": "2026-12-04T08:00:00Z",
+              "latitude": 51.545,
+              "longitude": -0.055,
+              "accuracy": 20,
+              "placemark": {
+                "name": "Kestrel Lane",
+                "locality": "Hackney",
+                "country": "United Kingdom"
+              }
+            },
+            {
+              "arrived_at": "2026-12-04T08:30:00Z",
+              "departed_at": "2026-12-04T09:00:00Z",
+              "latitude": 51.546,
+              "longitude": -0.0565,
+              "accuracy": 20,
+              "placemark": {
+                "name": "Kestrel Lane",
+                "locality": "Hackney",
+                "country": "United Kingdom"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "batch": "b1",
+          "repeated": false,
+          "samples": 0,
+          "visits": 2,
+          "dropped": 0
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/location/batches",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "batch": "b2",
+          "visits": [
+            {
+              "arrived_at": "2026-12-04T12:00:00Z",
+              "departed_at": "2026-12-04T13:00:00Z",
+              "latitude": 51.5455,
+              "longitude": -0.0557,
+              "accuracy": 150,
+              "placemark": {
+                "name": "Kestrel Lane",
+                "locality": "Hackney",
+                "country": "United Kingdom"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "batch": "b2",
+          "repeated": false,
+          "samples": 0,
+          "visits": 1,
+          "dropped": 0
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 1,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "visit",
+        "op": "put",
+        "key": "v_1",
+        "value": {
+          "id": "v_1",
+          "place": "p_1",
+          "candidates": [],
+          "arrived_at": "2026-12-04T07:00:00.000Z",
+          "departed_at": "2026-12-04T08:00:00.000Z",
+          "latitude": 51.545,
+          "longitude": -0.055,
+          "accuracy": 20.0
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 2,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "place",
+        "op": "put",
+        "key": "p_1",
+        "value": {
+          "id": "p_1",
+          "name": null,
+          "named_by": null,
+          "apple_name": "Kestrel Lane",
+          "guess": null,
+          "kind": "unknown",
+          "home": false,
+          "latitude": 51.545,
+          "longitude": -0.055,
+          "radius": 75,
+          "hours": 1.0,
+          "visits": 1,
+          "first_visit": "2026-12-04T07:00:00.000Z",
+          "last_visit": "2026-12-04T07:00:00.000Z",
+          "locality": "Hackney",
+          "country": "United Kingdom",
+          "country_code": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 3,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "visit",
+        "op": "put",
+        "key": "v_2",
+        "value": {
+          "id": "v_2",
+          "place": "p_2",
+          "candidates": [],
+          "arrived_at": "2026-12-04T08:30:00.000Z",
+          "departed_at": "2026-12-04T09:00:00.000Z",
+          "latitude": 51.546,
+          "longitude": -0.0565,
+          "accuracy": 20.0
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 4,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "place",
+        "op": "put",
+        "key": "p_2",
+        "value": {
+          "id": "p_2",
+          "name": null,
+          "named_by": null,
+          "apple_name": "Kestrel Lane",
+          "guess": null,
+          "kind": "unknown",
+          "home": false,
+          "latitude": 51.546,
+          "longitude": -0.0565,
+          "radius": 75,
+          "hours": 0.5,
+          "visits": 1,
+          "first_visit": "2026-12-04T08:30:00.000Z",
+          "last_visit": "2026-12-04T08:30:00.000Z",
+          "locality": "Hackney",
+          "country": "United Kingdom",
+          "country_code": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 5,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "visit",
+        "op": "put",
+        "key": "v_3",
+        "value": {
+          "id": "v_3",
+          "place": null,
+          "candidates": [
+            "p_1",
+            "p_2"
+          ],
+          "arrived_at": "2026-12-04T12:00:00.000Z",
+          "departed_at": "2026-12-04T13:00:00.000Z",
+          "latitude": 51.5455,
+          "longitude": -0.0557,
+          "accuracy": 150.0
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-1",
+          "text": "Lunch was great"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 202,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "you",
+          "kind": null,
+          "text": "Lunch was great",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 6,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "msg-1",
+        "value": {
+          "id": "msg-1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "you",
+          "kind": null,
+          "text": "Lunch was great",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 7,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_1",
+        "value": {
+          "id": "t_1",
+          "thread": "main",
+          "started_by": "you",
+          "inputs": [
+            "msg-1"
+          ],
+          "state": "running",
+          "status": null,
+          "outcome": null,
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 8,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_1",
+        "value": {
+          "id": "s_1",
+          "thread": "main",
+          "turn": "t_1",
+          "kind": "tool",
+          "title": "settle_visit",
+          "detail": null,
+          "facts": {
+            "tool": "settle_visit",
+            "arguments": {
+              "visit": "v_3",
+              "place": "p_2"
+            }
+          },
+          "state": "running",
+          "position": 2,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 9,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "visit",
+        "op": "put",
+        "key": "v_3",
+        "value": {
+          "id": "v_3",
+          "place": "p_2",
+          "candidates": [],
+          "arrived_at": "2026-12-04T12:00:00.000Z",
+          "departed_at": "2026-12-04T13:00:00.000Z",
+          "latitude": 51.5455,
+          "longitude": -0.0557,
+          "accuracy": 150.0
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 10,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "place",
+        "op": "put",
+        "key": "p_2",
+        "value": {
+          "id": "p_2",
+          "name": null,
+          "named_by": null,
+          "apple_name": "Kestrel Lane",
+          "guess": null,
+          "kind": "unknown",
+          "home": false,
+          "latitude": 51.546,
+          "longitude": -0.0565,
+          "radius": 75,
+          "hours": 1.5,
+          "visits": 2,
+          "first_visit": "2026-12-04T08:30:00.000Z",
+          "last_visit": "2026-12-04T12:00:00.000Z",
+          "locality": "Hackney",
+          "country": "United Kingdom",
+          "country_code": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 11,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_1",
+        "value": {
+          "id": "m_1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 3,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 12,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "append",
+        "key": "m_1",
+        "offset": 0,
+        "text": "Lunch was at the second place."
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 13,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_1",
+        "value": {
+          "id": "m_1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "Lunch was at the second place.",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 3,
+          "outcome": "completed",
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 14,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_1",
+        "value": {
+          "id": "s_1",
+          "thread": "main",
+          "turn": "t_1",
+          "kind": "tool",
+          "title": "settle_visit",
+          "detail": null,
+          "facts": {
+            "tool": "settle_visit",
+            "arguments": {
+              "visit": "v_3",
+              "place": "p_2"
+            }
+          },
+          "state": "done",
+          "position": 2,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 15,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_1",
+        "value": {
+          "id": "t_1",
+          "thread": "main",
+          "started_by": "you",
+          "inputs": [
+            "msg-1"
+          ],
+          "state": "ended",
+          "status": null,
+          "outcome": "completed",
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "PATCH",
+        "path": "/v1/visits/v_1",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "name": "The gym"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "v_1",
+          "place": "p_5",
+          "candidates": [],
+          "arrived_at": "2026-12-04T07:00:00.000Z",
+          "departed_at": "2026-12-04T08:00:00.000Z",
+          "latitude": 51.545,
+          "longitude": -0.055,
+          "accuracy": 20.0
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 16,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "visit",
+        "op": "put",
+        "key": "v_1",
+        "value": {
+          "id": "v_1",
+          "place": "p_5",
+          "candidates": [],
+          "arrived_at": "2026-12-04T07:00:00.000Z",
+          "departed_at": "2026-12-04T08:00:00.000Z",
+          "latitude": 51.545,
+          "longitude": -0.055,
+          "accuracy": 20.0
+        }
+      }
+    }
+  ]
+}
