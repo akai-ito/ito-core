@@ -105,6 +105,9 @@ ignore = [
   "S506",   # BaseLoader builds no objects, only text and lists: it's the safe loader that keeps "No" a word
   "RUF001", # curly quotes and dashes are part of what Kumo reads
 ]
+"src/ito/calendar/dav.py" = [
+  "S314", # the server is their own calendar account; expat 2.4+ limits entity expansion
+]
 "src/ito/memory/vectors.py" = [
   "PLC0415", # fastembed loads onnxruntime, a second's work, so it's imported when first needed
 ]
@@ -128,6 +131,10 @@ ignore = [
 ]
 "src/ito/core/problems.py" = [
   "S105", # problem codes named after tokens (token_missing) aren't secrets
+]
+"tests/support/dav.py" = [
+  "PLR0911", # one answer per WebDAV method and path, as a server's would be
+  "E501",    # the XML a CalDAV server answers, kept whole to read
 ]
 "tests/support/server.py" = [
   "ASYNC110", # uvicorn only says it has started with a flag, so it's polled

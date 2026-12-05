@@ -14,6 +14,7 @@ from httpx_sse import aconnect_sse
 from pydantic import BaseModel, ConfigDict
 from starlette.types import ASGIApp
 
+from ito.calendar.dav import Dav
 from ito.conversation.turns import Conversation
 from ito.core.config import Config
 from ito.http import auth
@@ -24,6 +25,7 @@ from ito.push.models import Environment
 from ito.store.database import Store
 from ito.tools.callers import Caller
 from support.apple import FakeApple, fake_key
+from support.dav import FakeDav
 from support.engine import ScriptedEngine
 from support.fakes import FakeClock, SequentialIds
 from support.golden import Transcript, recording_hooks
@@ -49,6 +51,7 @@ class Running(BaseModel):
     kumo: Kumo
     apple: FakeApple
     mail: FakeServer
+    calendars: FakeDav
     spec: dict[str, Any]
 
     def tools(self, thread: str) -> str:
@@ -73,7 +76,8 @@ async def on_a_port(app: ASGIApp) -> AsyncGenerator[str]:
 @asynccontextmanager
 async def running(home: Path, clock: FakeClock) -> AsyncGenerator[Running]:
     apple = FakeApple()
-    async with on_a_port(apple.app) as apple_url:
+    calendars = FakeDav()
+    async with on_a_port(apple.app) as apple_url, on_a_port(calendars.app) as dav_url:
         hosts = dict.fromkeys(Environment, apple_url)
         config = Config(home=home, name="studio", port=0)
         store = Store(config.database, clock)
@@ -89,6 +93,7 @@ async def running(home: Path, clock: FakeClock) -> AsyncGenerator[Running]:
             apns,
             WordEmbedder(),
             lambda servers: FakeMailbox(mail, servers),
+            lambda _, user, password: Dav(dav_url, user, password),
         )
         settings = uvicorn.Config(
             app, host="127.0.0.1", port=0, log_config=None, timeout_graceful_shutdown=1
@@ -115,6 +120,7 @@ async def running(home: Path, clock: FakeClock) -> AsyncGenerator[Running]:
                 kumo=kumo,
                 apple=apple,
                 mail=mail,
+                calendars=calendars,
                 spec=app.openapi(),
             )
         finally:

@@ -6,6 +6,7 @@ from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
 
+from ito.calendar import tools as calendar_tools
 from ito.conversation import store
 from ito.conversation.models import StartedBy, ThreadState, main
 from ito.core import times
@@ -81,6 +82,7 @@ def _source(given: SourceInput) -> WakeUpSource:
 def _shared(kumo: Kumo, tools: MCPServer, *, work: bool) -> None:
     understanding_tools.register(tools, kumo.understanding)
     dream_tools.register(tools, kumo.dreams, kumo.callers, work=work)
+    calendar_tools.register(tools, kumo.calendars)
 
     @tools.tool()
     async def set_wake_up(

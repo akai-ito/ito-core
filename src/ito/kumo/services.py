@@ -2,6 +2,8 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 from ito.background.runs import Background
+from ito.calendar.calendar import Calendars
+from ito.calendar.dav import Dav
 from ito.capabilities.capabilities import Capabilities
 from ito.conversation.models import Message, Outcome, StartedBy, Turn
 from ito.conversation.turns import Conversation
@@ -47,6 +49,7 @@ class Kumo:
         apns: Apns | None = None,
         embedder: Embedder | None = None,
         mailbox: Callable[[Servers], Mailbox] = ImapMailbox,
+        dav: Callable[[str, str, str], Dav] = Dav,
     ) -> None:
         self.config = config
         self.store = db
@@ -94,14 +97,21 @@ class Kumo:
             mailbox,
         )
         self.mails.sent.append(self._mail_sent)
+        self.calendars = Calendars(db, clock, ids, self.issues, dav)
+        self.wake_ups.event_line = self.calendars.event_line
+        self.capabilities.connects["icloud"] = [self.calendars.connect]
+        self.capabilities.disconnects["icloud"] = [self.calendars.disconnect]
         for provider in ("icloud", "gmail"):
-            self.capabilities.connects[provider] = [self._connector(provider)]
-            self.capabilities.disconnects[provider] = [self._disconnector(provider)]
+            self.capabilities.connects.setdefault(provider, []).append(self._connector(provider))
+            self.capabilities.disconnects.setdefault(provider, []).append(
+                self._disconnector(provider)
+            )
         self.mind.sections += [
             self.memory.in_mind_text,
             self.motions.in_mind,
             self.understanding.in_mind,
             self.mails.in_mind,
+            self._calendar_in_mind,
             self.wake_ups.in_mind,
             self._desk_in_mind,
         ]
@@ -136,6 +146,9 @@ class Kumo:
     async def _dreamt(self, dream: Dream) -> None:
         text = dream.headline or "Kumo dreamt"
         await self.notifier.push(Push(kind=PushKind.DREAM, text=text))
+
+    async def _calendar_in_mind(self) -> str:
+        return await self.calendars.in_mind(await self.zone())
 
     async def _desk_in_mind(self) -> str:
         return await self.desk.in_mind(self.clock.now())
@@ -174,3 +187,4 @@ class Kumo:
         await self.notifier.close()
         await self.memory.close()
         await self.mails.close()
+        await self.calendars.close()

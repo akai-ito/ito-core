@@ -3814,6 +3814,286 @@
         }
       }
     },
+    "/v1/calendar/events": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "summary": "Events",
+        "description": "List the events on every calendar between two instants, Kumo's blocks among them.",
+        "operationId": "events_v1_calendar_events_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "From this instant.",
+              "title": "Start"
+            },
+            "description": "From this instant."
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Up to this instant.",
+              "title": "End"
+            },
+            "description": "Up to this instant."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventsRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "That can't happen now: the detail says why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something Ito relies on didn't answer.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/calendar/events/{uid}": {
+      "patch": {
+        "tags": [
+          "calendar"
+        ],
+        "summary": "Change",
+        "description": "Move or rename an event by its uid, on any day (#224).",
+        "operationId": "change_v1_calendar_events__uid__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Uid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "That can't happen now: the detail says why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something Ito relies on didn't answer.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "calendar"
+        ],
+        "summary": "Delete",
+        "description": "Remove an event by its uid.",
+        "operationId": "delete_v1_calendar_events__uid__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Uid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "That can't happen now: the detail says why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something Ito relies on didn't answer.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/changes": {
       "get": {
         "tags": [
@@ -4013,6 +4293,20 @@
         ],
         "title": "AccessEdit",
         "description": "Apps ask for Face ID before turning full access on."
+      },
+      "Activity": {
+        "type": "string",
+        "enum": [
+          "working",
+          "building",
+          "training",
+          "people",
+          "studying",
+          "chilling",
+          "other"
+        ],
+        "title": "Activity",
+        "description": "What Kumo guesses you're doing in a block of time."
       },
       "Answered": {
         "properties": {
@@ -4308,6 +4602,171 @@
           "attachment"
         ],
         "title": "AttachmentRead"
+      },
+      "BlockKind": {
+        "type": "string",
+        "enum": [
+          "plan",
+          "guess",
+          "hold"
+        ],
+        "title": "BlockKind",
+        "description": "On Kumo's own calendar: a plan it made or agreed with you, a guess, or a held time."
+      },
+      "CalendarChange": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "kind": {
+            "type": "string",
+            "const": "calendar",
+            "title": "Kind",
+            "default": "calendar"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "const": "calendar",
+            "title": "Key",
+            "default": "calendar"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value",
+            "description": "The uid that changed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "value"
+        ],
+        "title": "CalendarChange",
+        "description": "Something on your calendars changed; fetch the days you show again."
+      },
+      "CalendarItem": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "title": "Uid"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "start": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "end": {
+            "$ref": "#/components/schemas/Moment-Output"
+          },
+          "all_day": {
+            "type": "boolean",
+            "title": "All Day"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "calendar": {
+            "$ref": "#/components/schemas/CalendarRef"
+          },
+          "block": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BlockKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "guess": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Guess"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "motion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uid",
+          "title",
+          "start",
+          "end",
+          "all_day",
+          "location",
+          "calendar",
+          "block",
+          "guess",
+          "motion"
+        ],
+        "title": "CalendarItem",
+        "description": "An event on one of your calendars, by its uid; Kumo's blocks say what kind they are."
+      },
+      "CalendarRef": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "kumo": {
+            "type": "boolean",
+            "title": "Kumo",
+            "description": "Kumo's own calendar, for its plans and guesses."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "color",
+          "kumo"
+        ],
+        "title": "CalendarRef"
       },
       "CapabilitiesRead": {
         "properties": {
@@ -4826,6 +5285,9 @@
             "$ref": "#/components/schemas/CapabilityChange"
           },
           {
+            "$ref": "#/components/schemas/CalendarChange"
+          },
+          {
             "$ref": "#/components/schemas/Reset"
           }
         ],
@@ -4835,6 +5297,7 @@
             "access": "#/components/schemas/AccessChange",
             "ask": "#/components/schemas/AskChange",
             "attachment": "#/components/schemas/AttachmentChange",
+            "calendar": "#/components/schemas/CalendarChange",
             "capability": "#/components/schemas/CapabilityChange",
             "card": "#/components/schemas/CardChange",
             "desk_line": "#/components/schemas/DeskLineChange",
@@ -5076,6 +5539,15 @@
           "handled": {
             "type": "integer",
             "title": "Handled"
+          },
+          "coming_up": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarItem"
+            },
+            "type": "array",
+            "title": "Coming Up",
+            "description": "The next day on your calendars.",
+            "default": []
           },
           "cursor": {
             "type": "integer",
@@ -5740,6 +6212,73 @@
         "title": "Environment",
         "description": "Which of Apple's push services the app's token belongs to."
       },
+      "EventEdit": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "end": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          }
+        },
+        "type": "object",
+        "title": "EventEdit",
+        "description": "A change from you to an event: a new title, time or place."
+      },
+      "EventsRead": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarItem"
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "events"
+        ],
+        "title": "EventsRead"
+      },
       "Evidence": {
         "properties": {
           "at": {
@@ -5897,6 +6436,30 @@
           "sha256"
         ],
         "title": "FinishUpload"
+      },
+      "Guess": {
+        "properties": {
+          "activity": {
+            "$ref": "#/components/schemas/Activity"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          }
+        },
+        "type": "object",
+        "required": [
+          "activity",
+          "why"
+        ],
+        "title": "Guess"
       },
       "HTTPValidationError": {
         "properties": {

@@ -4,7 +4,8 @@ from typing import Annotated, cast
 
 from fastapi import APIRouter, Query, Request, status
 
-from ito.core.problems import InvalidError
+from ito.calendar.calendar import Calendars
+from ito.core.problems import InvalidError, UpstreamError
 from ito.desk import store
 from ito.desk.desk import Desk
 from ito.desk.models import Card, CardAnswer, DeskRead, DoneDay, DoneEntry, Wrong
@@ -20,9 +21,15 @@ def _desk(request: Request) -> Desk:
 
 
 @router.get("/desk", responses=problems(401))
-async def read_desk(db: StoreDep, clock: ClockDep) -> DeskRead:
+async def read_desk(db: StoreDep, clock: ClockDep, request: Request) -> DeskRead:
     """Your Desk as it is now, and the cursor to follow its changes from."""
-    return await db.read(store.read_desk, clock.now())
+    desk = await db.read(store.read_desk, clock.now())
+    calendars = cast("Calendars", request.app.state.calendars)
+    try:
+        coming = await calendars.coming_up()
+    except UpstreamError:
+        coming = []
+    return desk.model_copy(update={"coming_up": tuple(coming)})
 
 
 @router.get("/done", responses=problems(401, 422))

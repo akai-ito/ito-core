@@ -1,0 +1,11 @@
+{# used by: what's in mind, every turn and every piece of background work, while a calendar is
+   connected
+   filled with: lines (the next day's events, each with when, what and its uid) #}
+<calendar>
+Coming up in the next day, on every calendar; change or remove one by its uid:
+{% for line in lines %}
+{{ line }}
+{% else %}
+Nothing.
+{% endfor %}
+</calendar>

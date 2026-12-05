@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, JsonValue
 
+from ito.calendar.models import CalendarItem
 from ito.core.models import Model, Moment
 from ito.wakeups.models import WakeUp
 
@@ -187,6 +188,9 @@ class DeskRead(Model):
     plans: tuple[WakeUp, ...]
     waiting: tuple[Card, ...]
     handled: int
+    coming_up: Annotated[
+        tuple[CalendarItem, ...], Field(description="The next day on your calendars.")
+    ] = ()
     cursor: int
 
 

@@ -412,6 +412,7 @@
             }
           ],
           "handled": 0,
+          "coming_up": [],
           "cursor": 12
         }
       }
@@ -566,6 +567,7 @@
           "plans": [],
           "waiting": [],
           "handled": 1,
+          "coming_up": [],
           "cursor": 15
         }
       }
