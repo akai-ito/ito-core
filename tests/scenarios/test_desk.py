@@ -90,3 +90,30 @@ async def test_a_question_that_only_matters_until_tonight(scenario: Scenario) ->
         scenario.server.clock.advance(timedelta(hours=10))
         await changes.until(is_kind("card", "delete"))
         await changes.until(is_kind("done"))
+
+
+async def test_the_desk_shows_the_weather_where_you_are(scenario: Scenario) -> None:
+    """The Desk shows the weather where you are.
+
+    The phone says where it roughly is. The server reads the weather there from Open-Meteo, to
+    about 10 km, and the Desk carries it; half an hour later it reads it again. When the phone
+    stops saying where it is, the weather goes.
+    """
+    server = scenario.server
+    area = {"latitude": 51.5482, "longitude": -0.0613, "name": "Hackney"}
+    async with scenario.follow(after=0) as changes, scenario.client() as phone:
+        here = {"time_zone": "Europe/London", "area": area}
+        await phone.put("/v1/devices/phone-1/whereabouts", json=here)
+        await changes.until(lambda change: change["kind"] == "ambient")
+        desk = (await phone.get("/v1/desk")).json()
+        server.weather.temperature, server.weather.code = 11.6, 3
+        server.clock.advance(timedelta(minutes=30))
+        later = await changes.until(lambda change: change["kind"] == "ambient")
+        await phone.put("/v1/devices/phone-1/whereabouts", json={"time_zone": "Europe/London"})
+        gone = await changes.until(lambda change: change["kind"] == "ambient")
+    assert desk["ambient"]["temperature"] == 9
+    assert desk["ambient"]["condition"] == "rain"
+    assert desk["ambient"]["place"] == "Hackney"
+    assert later[-1]["value"]["temperature"] == 12
+    assert gone[-1]["value"] is None
+    assert server.weather.asked[0]["latitude"] == "51.5"

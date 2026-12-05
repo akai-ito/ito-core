@@ -94,6 +94,7 @@ def _forever(
         group.create_task(kumo.mails.send_forever()),
         group.create_task(kumo.contacts.refresh_forever()),
         group.create_task(kumo.watch_places_forever()),
+        group.create_task(kumo.weather.watch_forever()),
         group.create_task(kumo.shares.sort_forever()),
         group.create_task(kumo.backups.push_forever()),
     ]

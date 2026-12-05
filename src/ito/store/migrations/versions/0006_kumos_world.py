@@ -449,6 +449,17 @@ def upgrade() -> None:
         batch_op.create_index(batch_op.f("ix_messages_at"), ["at"], unique=False)
 
     op.create_table(
+        "ambient",
+        sa.Column("id", sa.Integer(), nullable=False),
+        sa.Column("latitude", sa.Float(), nullable=True),
+        sa.Column("longitude", sa.Float(), nullable=True),
+        sa.Column("name", sa.String(), nullable=True),
+        sa.Column("body", sa.String(), nullable=True),
+        sa.Column("read_at", ito.core.sqltypes.UtcDateTime(), nullable=True),
+        sa.CheckConstraint("id = 1", name=op.f("ck_ambient_one_row")),
+        sa.PrimaryKeyConstraint("id", name=op.f("pk_ambient")),
+    )
+    op.create_table(
         "pairing_codes",
         sa.Column("hash", sa.String(), nullable=False),
         sa.Column("expires_at", ito.core.sqltypes.UtcDateTime(), nullable=False),

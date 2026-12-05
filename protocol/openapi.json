@@ -5046,7 +5046,7 @@
           "places"
         ],
         "summary": "Whereabouts",
-        "description": "Say the phone's time zone now, so Kumo's clock and repeating wake-ups follow you.",
+        "description": "Say the phone's time zone now, so Kumo's clock and repeating wake-ups follow you.\n\nWith its area, kept to about 10 km, the Desk shows the weather there, read from Open-Meteo\nevery half hour; without one, the weather goes.",
         "operationId": "whereabouts",
         "security": [
           {
@@ -7111,6 +7111,94 @@
         "title": "Activity",
         "description": "What Kumo guesses you're doing in a block of time."
       },
+      "Ambient": {
+        "properties": {
+          "temperature": {
+            "type": "integer",
+            "title": "Temperature",
+            "description": "Now, in degrees Celsius, rounded."
+          },
+          "condition": {
+            "$ref": "#/components/schemas/Condition"
+          },
+          "is_day": {
+            "type": "boolean",
+            "title": "Is Day",
+            "description": "Whether it's daylight there now."
+          },
+          "sunset": {
+            "$ref": "#/components/schemas/Moment",
+            "description": "Today's sunset there."
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place",
+            "description": "Where, when the phone named it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "temperature",
+          "condition",
+          "is_day",
+          "sunset"
+        ],
+        "title": "Ambient",
+        "description": "The weather where you roughly are, read from Open-Meteo every half hour."
+      },
+      "AmbientChange": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment"
+          },
+          "kind": {
+            "type": "string",
+            "const": "ambient",
+            "title": "Kind",
+            "default": "ambient"
+          },
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op",
+            "default": "put"
+          },
+          "key": {
+            "type": "string",
+            "const": "ambient",
+            "title": "Key",
+            "default": "ambient"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Ambient"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "value"
+        ],
+        "title": "AmbientChange"
+      },
       "Answered": {
         "properties": {
           "picked": {
@@ -7153,6 +7241,43 @@
           "at"
         ],
         "title": "Answered"
+      },
+      "Area": {
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "The town, as the phone names it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "title": "Area",
+        "description": "Roughly where you are; the server keeps it to about 10 km."
       },
       "Ask": {
         "properties": {
@@ -8582,6 +8707,9 @@
             "$ref": "#/components/schemas/DeskLineChange"
           },
           {
+            "$ref": "#/components/schemas/AmbientChange"
+          },
+          {
             "$ref": "#/components/schemas/WakeUpChange"
           },
           {
@@ -8655,6 +8783,7 @@
           "propertyName": "kind",
           "mapping": {
             "access": "#/components/schemas/AccessChange",
+            "ambient": "#/components/schemas/AmbientChange",
             "ask": "#/components/schemas/AskChange",
             "attachment": "#/components/schemas/AttachmentChange",
             "backup": "#/components/schemas/BackupChange",
@@ -8983,6 +9112,21 @@
         "title": "CompanionNext",
         "description": "The next time you're on the calendar there together."
       },
+      "Condition": {
+        "type": "string",
+        "enum": [
+          "clear",
+          "partly_cloudy",
+          "cloudy",
+          "fog",
+          "drizzle",
+          "rain",
+          "snow",
+          "thunder"
+        ],
+        "title": "Condition",
+        "description": "The weather's look. Show one you don't recognise as cloudy."
+      },
       "ContactCard": {
         "properties": {
           "name": {
@@ -9217,6 +9361,17 @@
             "title": "Coming Up",
             "description": "The next day on your calendars.",
             "default": []
+          },
+          "ambient": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Ambient"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The weather where you are, while it's known."
           },
           "cursor": {
             "type": "integer",
@@ -16699,6 +16854,16 @@
           "time_zone": {
             "type": "string",
             "title": "Time Zone"
+          },
+          "area": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Area"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -16706,7 +16871,7 @@
           "time_zone"
         ],
         "title": "Whereabouts",
-        "description": "Where the phone is now, roughly: its time zone, so Kumo's clock follows you."
+        "description": "Where the phone is now, roughly: its time zone, and its area when you allow it.\n\nKumo's clock follows the time zone; the area brings the weather to your Desk."
       },
       "Wrong": {
         "properties": {

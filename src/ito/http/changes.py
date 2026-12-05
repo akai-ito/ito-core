@@ -32,7 +32,7 @@ from ito.motion.models import MotionChange
 from ito.onboarding.models import OnboardingChange
 from ito.onboarding.onboarding import GettingStarted
 from ito.people.people import CircleOrderChange
-from ito.places.models import PlacePut, VisitPut
+from ito.places.models import AmbientChange, PlacePut, VisitPut
 from ito.push.models import DeviceChange
 from ito.settings.models import SettingsChange
 from ito.shares.shares import ShareChange
@@ -66,6 +66,7 @@ type Change = Annotated[
     | DoneChange
     | CardChange
     | DeskLineChange
+    | AmbientChange
     | WakeUpChange
     | IssueChange
     | AccessChange

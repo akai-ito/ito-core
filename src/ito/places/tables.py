@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, Float, Index, Integer, String, Table
+from sqlalchemy import Boolean, CheckConstraint, Column, Float, Index, Integer, String, Table
 
 from ito.core.sqltypes import UtcDateTime
 from ito.store.tables import metadata
@@ -13,6 +13,20 @@ points = Table(
     Column("accuracy", Float, nullable=False),
     Column("source", String, nullable=False),
     Index(None, "at"),
+)
+
+# Why: roughly where the phone is, kept to about 10 km, and the weather read there, so the
+# Desk shows it without waiting on Open-Meteo.
+ambient = Table(
+    "ambient",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("latitude", Float, nullable=True),
+    Column("longitude", Float, nullable=True),
+    Column("name", String, nullable=True),
+    Column("body", String, nullable=True),
+    Column("read_at", UtcDateTime, nullable=True),
+    CheckConstraint("id = 1", name="one_row"),
 )
 
 places = Table(

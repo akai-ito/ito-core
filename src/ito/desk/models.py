@@ -6,6 +6,7 @@ from pydantic import Field, JsonValue
 
 from ito.calendar.models import CalendarItem
 from ito.core.models import Model, Moment
+from ito.places.models import Ambient
 from ito.understanding.models import Track
 from ito.wakeups.models import WakeUp
 
@@ -192,6 +193,9 @@ class DeskRead(Model):
     coming_up: Annotated[
         tuple[CalendarItem, ...], Field(description="The next day on your calendars.")
     ] = ()
+    ambient: Annotated[
+        Ambient | None, Field(description="The weather where you are, while it's known.")
+    ] = None
     cursor: int
 
 

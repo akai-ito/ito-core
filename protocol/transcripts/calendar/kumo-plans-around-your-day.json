@@ -524,6 +524,7 @@
               "motion": null
             }
           ],
+          "ambient": null,
           "cursor": 13
         }
       }

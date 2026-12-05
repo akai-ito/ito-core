@@ -33,6 +33,7 @@ from support.github import FakeGitHub
 from support.golden import Transcript, recording_hooks
 from support.mailbox import FakeMailbox, FakeServer
 from support.oauth import FakeSignIn
+from support.weather import FakeWeather
 from support.words import WordEmbedder
 
 # Why: fictional tokens, so transcripts carry the same Authorization every run. The phone's is the
@@ -57,6 +58,7 @@ class Running(BaseModel):
     calendars: FakeDav
     microsoft: FakeSignIn
     github: FakeGitHub
+    weather: FakeWeather
     spec: dict[str, Any]
 
     def tools(self, thread: str) -> str:
@@ -86,11 +88,13 @@ async def running(
     calendars = FakeDav()
     microsoft = FakeSignIn("ms")
     github = FakeGitHub(home.with_name(f"{home.name}-github"))
+    weather = FakeWeather()
     async with (
         on_a_port(apple.app) as apple_url,
         on_a_port(calendars.app) as dav_url,
         on_a_port(microsoft.app) as microsoft_url,
         on_a_port(github.app) as github_url,
+        on_a_port(weather.app) as weather_url,
     ):
         hosts = dict.fromkeys(Environment, apple_url)
         config = Config(
@@ -100,6 +104,7 @@ async def running(
             microsoft=microsoft_url,
             github=github_url,
             github_api=github_url,
+            weather=weather_url,
         )
         store = Store(config.database, clock)
         engine = ScriptedEngine(clock)
@@ -150,6 +155,7 @@ async def running(
                 calendars=calendars,
                 microsoft=microsoft,
                 github=github,
+                weather=weather,
                 spec=app.openapi(),
             )
         finally:

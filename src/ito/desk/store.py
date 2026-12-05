@@ -27,6 +27,7 @@ from ito.desk.models import (
     Slot,
 )
 from ito.desk.tables import cards, desk_line, done
+from ito.places.weather import current_ambient
 from ito.settings.store import current
 from ito.store.database import Tx, cursor
 from ito.wakeups.store import all_wake_ups
@@ -238,6 +239,7 @@ def read_desk(connection: Connection, now: datetime) -> DeskRead:
         plans=tuple(all_wake_ups(connection)),
         waiting=tuple(waiting(connection)),
         handled=handled_since(connection, times.start_of_day(now, zone)),
+        ambient=current_ambient(connection),
         cursor=cursor(connection),
     )
 

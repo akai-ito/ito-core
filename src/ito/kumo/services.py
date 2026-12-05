@@ -38,6 +38,7 @@ from ito.motion.motion import Motions
 from ito.onboarding.onboarding import GettingStarted
 from ito.people.people import People
 from ito.places.places import Places
+from ito.places.weather import Weather
 from ito.push.apns import Apns, load_key
 from ito.push.models import Push, PushKind
 from ito.push.notifier import Notifier
@@ -151,6 +152,7 @@ class Kumo:
 
     def _wire_mind(self) -> None:
         self.lines = Lines(self.store, self.clock, self.engine)
+        self.weather = Weather(self.store, self.clock, self.config.weather)
         self.naming = Naming(self.store, self.engine)
         self.conversation.ended.append(self.naming.turn_ended)
         self.getting_started = GettingStarted(

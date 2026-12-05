@@ -76,9 +76,15 @@ async def forget_places(given: Forget, request: Request) -> Held:
     responses=problems(400, 401, 422),
 )
 async def whereabouts(device: str, given: Whereabouts, request: Request) -> None:
-    """Say the phone's time zone now, so Kumo's clock and repeating wake-ups follow you."""
+    """Say the phone's time zone now, so Kumo's clock and repeating wake-ups follow you.
+
+    With its area, kept to about 10 km, the Desk shows the weather there, read from Open-Meteo
+    every half hour; without one, the weather goes.
+    """
     del device
-    await request.app.state.kumo.follow_zone(given.time_zone)
+    kumo: Kumo = request.app.state.kumo
+    await kumo.follow_zone(given.time_zone)
+    await kumo.weather.follow(given.area)
 
 
 @router.get("/places", responses=problems(401, 422))

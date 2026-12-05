@@ -311,10 +311,57 @@ class Forget(Model):
     end: Day
 
 
+class Area(Model):
+    """Roughly where you are; the server keeps it to about 10 km."""
+
+    latitude: Annotated[float, Field(ge=-90, le=90)]
+    longitude: Annotated[float, Field(ge=-180, le=180)]
+    name: Annotated[
+        str | None,
+        Field(min_length=1, max_length=80, description="The town, as the phone names it."),
+    ] = None
+
+
 class Whereabouts(Model):
-    """Where the phone is now, roughly: its time zone, so Kumo's clock follows you."""
+    """Where the phone is now, roughly: its time zone, and its area when you allow it.
+
+    Kumo's clock follows the time zone; the area brings the weather to your Desk.
+    """
 
     time_zone: str
+    area: Area | None = None
+
+
+class Condition(StrEnum):
+    """The weather's look. Show one you don't recognise as cloudy."""
+
+    CLEAR = "clear"
+    PARTLY_CLOUDY = "partly_cloudy"
+    CLOUDY = "cloudy"
+    FOG = "fog"
+    DRIZZLE = "drizzle"
+    RAIN = "rain"
+    SNOW = "snow"
+    THUNDER = "thunder"
+
+
+class Ambient(Model):
+    """The weather where you roughly are, read from Open-Meteo every half hour."""
+
+    temperature: Annotated[int, Field(description="Now, in degrees Celsius, rounded.")]
+    condition: Condition
+    is_day: Annotated[bool, Field(description="Whether it's daylight there now.")]
+    sunset: Annotated[Moment, Field(description="Today's sunset there.")]
+    place: Annotated[str | None, Field(description="Where, when the phone named it.")] = None
+
+
+class AmbientChange(Model):
+    id: int
+    at: Moment
+    kind: Literal["ambient"] = "ambient"
+    op: Literal["put"] = "put"
+    key: Literal["ambient"] = "ambient"
+    value: Ambient | None
 
 
 class PlacePut(Model):

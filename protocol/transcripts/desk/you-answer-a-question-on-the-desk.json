@@ -425,6 +425,7 @@
           ],
           "handled": 0,
           "coming_up": [],
+          "ambient": null,
           "cursor": 12
         }
       }
@@ -580,6 +581,7 @@
           "waiting": [],
           "handled": 1,
           "coming_up": [],
+          "ambient": null,
           "cursor": 15
         }
       }

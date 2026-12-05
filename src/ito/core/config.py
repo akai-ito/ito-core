@@ -16,6 +16,7 @@ class Config(BaseSettings):
     microsoft: str = "https://login.microsoftonline.com/consumers/oauth2/v2.0"
     github: str = "https://github.com"
     github_api: str = "https://api.github.com"
+    weather: str = "https://api.open-meteo.com"
 
     @property
     def database(self) -> Path:
