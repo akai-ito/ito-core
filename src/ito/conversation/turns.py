@@ -1,10 +1,21 @@
 import asyncio
 import contextlib
-from collections.abc import Sequence
+import secrets
+from collections.abc import Callable, Sequence
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 
 from ito.conversation import store
-from ito.conversation.models import Message, NewMessage, Outcome, StartedBy, Turn
+from ito.conversation.models import (
+    Message,
+    NewMessage,
+    Outcome,
+    StartedBy,
+    Thread,
+    Turn,
+    main,
+)
+from ito.core import prompts
 from ito.core.clock import Clock
 from ito.core.ids import Ids
 from ito.core.problems import ConflictError, NotFoundError
@@ -21,6 +32,7 @@ from ito.engine.events import (
     Text,
     TextEnded,
     TextStarted,
+    TurnContext,
 )
 from ito.store.database import Store
 
@@ -36,6 +48,7 @@ class _Lane:
         self.task: asyncio.Task[None] | None = None
         self.waiting: list[Input] = []
         self.ending = Outcome.STOPPED
+        self.ask: tuple[str, asyncio.Future[str | None]] | None = None
 
 
 class _Writer:
@@ -92,12 +105,44 @@ class _Writer:
 
 
 class Conversation:
-    def __init__(self, db: Store, engine: Engine, clock: Clock, ids: Ids) -> None:
+    def __init__(
+        self,
+        db: Store,
+        engine: Engine,
+        clock: Clock,
+        ids: Ids,
+        tools: Callable[[str], str | None] = lambda _: None,
+    ) -> None:
         self.store = db
         self.engine = engine
         self.clock = clock
         self.ids = ids
+        self._tools = tools
         self._lanes: dict[str, _Lane] = {}
+        self._tokens: dict[str, str] = {}
+
+    def tool_token(self, thread: str) -> str:
+        if thread not in self._tokens:
+            self._tokens[thread] = secrets.token_urlsafe(16)
+        return self._tokens[thread]
+
+    def thread_for(self, token: str) -> str | None:
+        return next((thread for thread, known in self._tokens.items() if known == token), None)
+
+    async def context(self, thread: str) -> TurnContext:
+        settings, here, sides = await self.store.read(store.read_context, thread)
+        local = self.clock.now().astimezone(ZoneInfo(settings.time_zone))
+        now = f"{local:%A} {local.day} {local:%B %Y}, {local:%H:%M}"
+        return TurnContext(
+            instructions=prompts.render("kumo.md", lead_name=settings.lead_name),
+            in_mind=prompts.render(
+                "in-mind.md", thread=None if here.id == main else here, side_threads=sides
+            ),
+            now=prompts.render("now.md", now=now, time_zone=settings.time_zone),
+            model=settings.model,
+            effort=settings.effort,
+            tools=self._tools(thread),
+        )
 
     async def open(self) -> None:
         await self.store.write(store.ensure_main)
@@ -113,6 +158,8 @@ class Conversation:
 
     async def send(self, new: NewMessage) -> Message:
         lane = self._lanes.setdefault(new.thread, _Lane())
+        if lane.ask is not None and lane.turn is not None:
+            return await self._answer(lane, lane.turn, lane.ask, new)
         # Why: a message that starts a turn is stored with it in one transaction, heard once; the
         # lane is taken before awaiting, so a second message can't start a second turn.
         start = self.ids.new("t") if lane.turn is None else None
@@ -142,8 +189,58 @@ class Conversation:
         lane.waiting.append(given)
         return message
 
+    async def _answer(
+        self, lane: _Lane, turn: str, ask: tuple[str, asyncio.Future[str | None]], new: NewMessage
+    ) -> Message:
+        # Why: while Kumo asks, whatever you say next in the thread is the answer.
+        received = await self.store.write(store.receive, new, None)
+        if received is None:
+            raise NotFoundError("There's no such thread.")
+        message, fresh = received
+        if fresh:
+            await self.store.write(store.join_turn, turn, message.id)
+            await self.store.write(store.settle_ask, ask[0], message.text)
+            lane.ask = None
+            if not ask[1].done():
+                ask[1].set_result(message.text)
+        return message.model_copy(update={"turn": turn})
+
+    async def ask(self, thread: str, question: str, options: Sequence[str]) -> str | None:
+        lane = self._lanes.get(thread)
+        if lane is None or lane.turn is None:
+            raise ConflictError("Kumo isn't working in this thread.")
+        ask_id = self.ids.new("a")
+        await self.store.write(store.open_ask, ask_id, lane.turn, question, options)
+        await self.store.write(store.set_status, lane.turn, "Waiting for you")
+        waiting: asyncio.Future[str | None] = asyncio.get_running_loop().create_future()
+        lane.ask = (ask_id, waiting)
+        try:
+            return await waiting
+        finally:
+            lane.ask = None
+
+    async def branch(self, thread: str, title: str) -> Thread:
+        lane = self._lanes.get(thread)
+        if thread != main or lane is None or lane.turn is None:
+            raise ConflictError("A side thread starts from Kumo working in the main chat.")
+        turn = await self.store.read(store.read_turn, lane.turn)
+        if turn is None:
+            raise NotFoundError("There's no such turn.")
+        side = await self.store.write(store.branch, self.ids.new("th"), title, turn.inputs)
+        inputs = await self.store.read(store.read_inputs, turn.inputs)
+        # Why: the main chat's turn ends quietly, as finished; the side thread answers instead.
+        lane.ending = Outcome.COMPLETED
+        await self.engine.interrupt(turn.id)
+        await self._start(side.id, self._lanes.setdefault(side.id, _Lane()), inputs)
+        return side
+
     async def stop(self, turn: str) -> Turn:
         lane = next((lane for lane in self._lanes.values() if lane.turn == turn), None)
+        if lane is not None and lane.ask is not None:
+            ask_id, waiting = lane.ask
+            await self.store.write(store.settle_ask, ask_id, None)
+            if not waiting.done():
+                waiting.set_result(None)
         if lane is None or lane.task is None:
             found = await self.store.read(store.read_turn, turn)
             if found is None:
@@ -191,7 +288,7 @@ class Conversation:
     async def _run(self, thread: str, lane: _Lane, turn: str, inputs: Sequence[Input]) -> None:
         writer = _Writer(self, thread, turn)
         outcome, error = Outcome.COMPLETED, None
-        events = aiter(self.engine.start(turn, thread, inputs))
+        events = aiter(self.engine.start(turn, thread, inputs, await self.context(thread)))
         pending: asyncio.Task[EngineEvent] | None = None
         try:
             while True:
@@ -208,7 +305,7 @@ class Conversation:
                     break
                 pending = None
                 if isinstance(event, Stopped):
-                    outcome = Outcome.STOPPED
+                    outcome = lane.ending
                     break
                 if isinstance(event, Failed):
                     outcome, error = Outcome.FAILED, event.error

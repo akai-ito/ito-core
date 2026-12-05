@@ -27,6 +27,39 @@ class StepKind(StrEnum):
     COMPACTING = "compacting"
 
 
+class Effort(StrEnum):
+    """How hard the model thinks before answering, from not at all to as hard as it can."""
+
+    NONE = "none"
+    MINIMAL = "minimal"
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    XHIGH = "xhigh"
+    MAX = "max"
+    ULTRA = "ultra"
+
+
+class ModelOption(Model):
+    """A model the engine can run, with the efforts it supports."""
+
+    id: str
+    name: str
+    description: str
+    efforts: tuple[Effort, ...]
+    default_effort: Effort
+    default: bool
+
+
+class TurnContext(Model):
+    instructions: str
+    in_mind: str
+    now: str
+    model: str | None
+    effort: Effort | None
+    tools: str | None
+
+
 class Input(Model):
     message: str
     text: str

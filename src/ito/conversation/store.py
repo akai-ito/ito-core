@@ -5,6 +5,9 @@ from sqlalchemy import Connection, Row, func, insert, select, update
 from sqlalchemy.dialects.sqlite import insert as insert_or
 
 from ito.conversation.models import (
+    Ask,
+    AskChange,
+    AskState,
     Message,
     MessageAppend,
     MessagePut,
@@ -25,8 +28,10 @@ from ito.conversation.models import (
     TurnState,
     main,
 )
-from ito.conversation.tables import messages, steps, threads, turns
+from ito.conversation.tables import asks, messages, steps, threads, turns
 from ito.engine.events import Input, MessageKind, StepKind, StepStarted, StepUpdated
+from ito.settings.models import Settings
+from ito.settings.store import current
 from ito.store.database import Tx, cursor
 
 page = 50
@@ -92,6 +97,58 @@ def _position(tx: Tx, thread: str) -> int:
     return int(taken) - 1
 
 
+def _ask(row: Row[tuple[object, ...]]) -> Ask:
+    return Ask(
+        id=row.id,
+        thread=row.thread,
+        turn=row.turn,
+        question=row.question,
+        options=tuple(json.loads(row.options)),
+        state=AskState(row.state),
+        answer=row.answer,
+        at=row.at,
+    )
+
+
+def _put_ask(tx: Tx, id_: str) -> Ask:
+    ask = _ask(tx.execute(select(asks).where(asks.c.id == id_)).one())
+    tx.change(AskChange(**tx.stamp(), key=ask.id, value=ask))
+    return ask
+
+
+def open_ask(tx: Tx, id_: str, turn: str, question: str, options: Sequence[str]) -> Ask:
+    thread = tx.execute(select(turns.c.thread).where(turns.c.id == turn)).scalar_one()
+    tx.execute(
+        insert(asks).values(
+            id=id_,
+            thread=thread,
+            turn=turn,
+            question=question,
+            options=json.dumps(list(options)),
+            state=AskState.OPEN,
+            at=tx.now,
+        )
+    )
+    return _put_ask(tx, id_)
+
+
+def settle_ask(tx: Tx, id_: str, answer: str | None) -> Ask:
+    state = AskState.CANCELLED if answer is None else AskState.ANSWERED
+    tx.execute(update(asks).where(asks.c.id == id_).values(state=state, answer=answer))
+    return _put_ask(tx, id_)
+
+
+def branch(tx: Tx, id_: str, title: str, moved: Sequence[str]) -> Thread:
+    start_thread(tx, id_, title)
+    for message in moved:
+        position = _position(tx, id_)
+        tx.execute(
+            update(messages).where(messages.c.id == message).values(thread=id_, position=position)
+        )
+        _put_message(tx, message)
+    return _put_thread(tx, id_)
+
+
 def _put_message(tx: Tx, id_: str) -> Message:
     message = _message(tx.execute(select(messages).where(messages.c.id == id_)).one())
     tx.change(MessagePut(**tx.stamp(), key=message.id, value=message))
@@ -126,6 +183,9 @@ def interrupt_unfinished(tx: Tx) -> None:
     running = tx.execute(select(turns.c.id).where(turns.c.state != TurnState.ENDED)).scalars()
     for turn in list(running):
         end_turn(tx, turn, Outcome.INTERRUPTED, None)
+    waiting = tx.execute(select(asks.c.id).where(asks.c.state == AskState.OPEN)).scalars()
+    for ask in list(waiting):
+        settle_ask(tx, ask, None)
 
 
 def start_thread(tx: Tx, id_: str, title: str) -> Thread:
@@ -297,6 +357,13 @@ def read_inputs(connection: Connection, ids: Sequence[str]) -> list[Input]:
     rows = connection.execute(select(messages.c.id, messages.c.text).where(messages.c.id.in_(ids)))
     texts = {row.id: row.text for row in rows}
     return [Input(message=id_, text=texts[id_]) for id_ in ids if id_ in texts]
+
+
+def read_context(connection: Connection, thread: str) -> tuple[Settings, Thread, list[Thread]]:
+    here = _thread(connection.execute(select(threads).where(threads.c.id == thread)).one())
+    open_threads = (threads.c.id != main) & (threads.c.state == ThreadState.OPEN)
+    sides = connection.execute(select(threads).where(open_threads).order_by(threads.c.started_at))
+    return current(connection), here, [_thread(row) for row in sides]
 
 
 def read_turn(connection: Connection, id_: str) -> Turn | None:

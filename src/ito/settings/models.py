@@ -5,6 +5,7 @@ from zoneinfo import available_timezones
 from pydantic import AfterValidator, Field
 
 from ito.core.models import Model, Moment
+from ito.engine.events import Effort
 
 
 @cache
@@ -35,6 +36,10 @@ class Settings(Model):
 
     lead_name: Annotated[str, Field(min_length=1, max_length=40, examples=["Kumo"])] = "Kumo"
     time_zone: TimeZoneName = "UTC"
+    model: Annotated[str | None, Field(description="Left out, the engine's default model.")] = None
+    # Why: FastAPI validates a body after parsing its JSON, where strict mode refuses the
+    # enum's string.
+    effort: Annotated[Effort | None, Field(strict=False)] = None
 
 
 class SettingsRead(Model):

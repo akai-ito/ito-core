@@ -5,7 +5,13 @@ from fastapi import APIRouter, Query
 from fastapi.sse import EventSourceResponse
 from pydantic import Field, TypeAdapter
 
-from ito.conversation.models import MessageChange, StepChange, ThreadChange, TurnChange
+from ito.conversation.models import (
+    AskChange,
+    MessageChange,
+    StepChange,
+    ThreadChange,
+    TurnChange,
+)
 from ito.core.models import Model
 from ito.http.auth import Authorized
 from ito.http.deps import StoreDep
@@ -30,7 +36,7 @@ class Reset(Model):
 
 
 type Change = Annotated[
-    SettingsChange | ThreadChange | MessageChange | TurnChange | StepChange | Reset,
+    SettingsChange | ThreadChange | MessageChange | TurnChange | StepChange | AskChange | Reset,
     Field(discriminator="kind"),
 ]
 
