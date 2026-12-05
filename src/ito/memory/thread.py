@@ -8,7 +8,8 @@ from ito.core.models import Model
 
 # Why: git on a local folder answers in milliseconds; this only stops a stuck one holding memory.
 git_deadline = 30.0
-version_length = 10
+# Why: whole commit ids; a shortened one can read as a word to a spell checker, and is ambiguous.
+version_length = 40
 
 
 class Version(Model):
