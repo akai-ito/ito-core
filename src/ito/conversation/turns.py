@@ -223,13 +223,15 @@ class Conversation:
         if lane is None or lane.turn is None:
             raise ConflictError("Kumo isn't working in this thread.")
         ask_id = self.ids.new("a")
-        opened = await self.store.write(store.open_ask, ask_id, lane.turn, question, options)
-        for listener in self.asked:
-            await listener(opened)
-        await self.store.write(store.set_status, lane.turn, "Waiting for you")
+        # Why: the turn waits before the question is out, so an answer that comes back at once,
+        # before the notification is even sent, is the answer and not a word in the middle.
         waiting: asyncio.Future[str | None] = asyncio.get_running_loop().create_future()
         lane.ask = (ask_id, waiting)
         try:
+            opened = await self.store.write(store.open_ask, ask_id, lane.turn, question, options)
+            for listener in self.asked:
+                await listener(opened)
+            await self.store.write(store.set_status, lane.turn, "Waiting for you")
             return await waiting
         finally:
             lane.ask = None
