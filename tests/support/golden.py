@@ -156,13 +156,17 @@ class Transcript:
         self._about = about
         self._spec = spec
         self._clock = clock
-        self._placeholders = placeholders
+        self._placeholders = dict(placeholders)
         self._start = clock()
         self._steps: list[Step] = []
         self._asked: tuple[str, str, Json] | None = None
 
     def _at(self) -> int:
         return self._clock() - self._start
+
+    def hide(self, value: str, placeholder: str) -> None:
+        """Record a value that changes each run, such as a fake server's address, as a name."""
+        self._placeholders[value] = placeholder
 
     def given(self, event: Json) -> None:
         """Record an event already in the log before the scenario starts."""

@@ -53,7 +53,8 @@
           "outcome": null,
           "attachments": [],
           "quotes": null,
-          "done": null
+          "done": null,
+          "share": null
         }
       }
     },
@@ -77,7 +78,8 @@
           "outcome": null,
           "attachments": [],
           "quotes": null,
-          "done": null
+          "done": null,
+          "share": null
         }
       }
     },
@@ -125,7 +127,8 @@
           "outcome": null,
           "attachments": [],
           "quotes": null,
-          "done": null
+          "done": null,
+          "share": null
         }
       }
     },
@@ -161,7 +164,8 @@
           "outcome": "completed",
           "attachments": [],
           "quotes": null,
-          "done": null
+          "done": null,
+          "share": null
         }
       }
     },
@@ -217,7 +221,8 @@
               "outcome": null,
               "attachments": [],
               "quotes": null,
-              "done": null
+              "done": null,
+              "share": null
             },
             {
               "id": "m_1",
@@ -231,7 +236,8 @@
               "outcome": "completed",
               "attachments": [],
               "quotes": null,
-              "done": null
+              "done": null,
+              "share": null
             }
           ],
           "turns": [
@@ -290,7 +296,8 @@
           "outcome": null,
           "attachments": [],
           "quotes": null,
-          "done": null
+          "done": null,
+          "share": null
         }
       }
     },
@@ -340,7 +347,8 @@
           "outcome": null,
           "attachments": [],
           "quotes": null,
-          "done": null
+          "done": null,
+          "share": null
         }
       }
     },
@@ -388,7 +396,8 @@
           "outcome": null,
           "attachments": [],
           "quotes": null,
-          "done": null
+          "done": null,
+          "share": null
         }
       }
     },
@@ -424,7 +433,8 @@
           "outcome": "completed",
           "attachments": [],
           "quotes": null,
-          "done": null
+          "done": null,
+          "share": null
         }
       }
     },
@@ -540,7 +550,8 @@
               "outcome": null,
               "attachments": [],
               "quotes": null,
-              "done": null
+              "done": null,
+              "share": null
             },
             {
               "id": "m_2",
@@ -554,7 +565,8 @@
               "outcome": "completed",
               "attachments": [],
               "quotes": null,
-              "done": null
+              "done": null,
+              "share": null
             }
           ],
           "turns": [
@@ -616,7 +628,8 @@
             "message": "m_2",
             "text": "Noodles, laab and skewers, about £47 for two."
           },
-          "done": null
+          "done": null,
+          "share": null
         }
       }
     },
@@ -669,7 +682,8 @@
             "message": "m_2",
             "text": "Noodles, laab and skewers, about £47 for two."
           },
-          "done": null
+          "done": null,
+          "share": null
         }
       }
     },
@@ -717,7 +731,8 @@
           "outcome": null,
           "attachments": [],
           "quotes": null,
-          "done": null
+          "done": null,
+          "share": null
         }
       }
     },
@@ -753,7 +768,8 @@
           "outcome": "completed",
           "attachments": [],
           "quotes": null,
-          "done": null
+          "done": null,
+          "share": null
         }
       }
     },
@@ -845,7 +861,8 @@
           "outcome": null,
           "attachments": [],
           "quotes": null,
-          "done": null
+          "done": null,
+          "share": null
         }
       }
     },
@@ -895,7 +912,8 @@
           "outcome": null,
           "attachments": [],
           "quotes": null,
-          "done": null
+          "done": null,
+          "share": null
         }
       }
     },
@@ -943,7 +961,8 @@
           "outcome": null,
           "attachments": [],
           "quotes": null,
-          "done": null
+          "done": null,
+          "share": null
         }
       }
     },
@@ -979,7 +998,8 @@
           "outcome": "completed",
           "attachments": [],
           "quotes": null,
-          "done": null
+          "done": null,
+          "share": null
         }
       }
     },

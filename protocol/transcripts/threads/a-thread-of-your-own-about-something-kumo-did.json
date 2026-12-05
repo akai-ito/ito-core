@@ -55,7 +55,8 @@
           "outcome": null,
           "attachments": [],
           "quotes": null,
-          "done": "d_1"
+          "done": "d_1",
+          "share": null
         }
       }
     },
@@ -130,7 +131,8 @@
           "outcome": null,
           "attachments": [],
           "quotes": null,
-          "done": "d_1"
+          "done": "d_1",
+          "share": null
         }
       }
     },
@@ -178,7 +180,8 @@
           "outcome": null,
           "attachments": [],
           "quotes": null,
-          "done": null
+          "done": null,
+          "share": null
         }
       }
     },
@@ -214,7 +217,8 @@
           "outcome": "completed",
           "attachments": [],
           "quotes": null,
-          "done": null
+          "done": null,
+          "share": null
         }
       }
     },
@@ -311,7 +315,8 @@
             "message": "msg-1",
             "text": "Please keep those newsletters"
           },
-          "done": "d_1"
+          "done": "d_1",
+          "share": null
         }
       }
     },
@@ -364,7 +369,8 @@
             "message": "msg-1",
             "text": "Please keep those newsletters"
           },
-          "done": "d_1"
+          "done": "d_1",
+          "share": null
         }
       }
     },
@@ -412,7 +418,8 @@
           "outcome": null,
           "attachments": [],
           "quotes": null,
-          "done": null
+          "done": null,
+          "share": null
         }
       }
     },
@@ -448,7 +455,8 @@
           "outcome": "completed",
           "attachments": [],
           "quotes": null,
-          "done": null
+          "done": null,
+          "share": null
         }
       }
     },

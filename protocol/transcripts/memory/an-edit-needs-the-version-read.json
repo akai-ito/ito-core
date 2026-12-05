@@ -53,7 +53,8 @@
           "outcome": null,
           "attachments": [],
           "quotes": null,
-          "done": null
+          "done": null,
+          "share": null
         }
       }
     },
@@ -94,7 +95,8 @@
           "outcome": null,
           "attachments": [],
           "quotes": null,
-          "done": null
+          "done": null,
+          "share": null
         }
       }
     },
@@ -173,7 +175,8 @@
           "outcome": null,
           "attachments": [],
           "quotes": null,
-          "done": null
+          "done": null,
+          "share": null
         }
       }
     },
@@ -209,7 +212,8 @@
           "outcome": "completed",
           "attachments": [],
           "quotes": null,
-          "done": null
+          "done": null,
+          "share": null
         }
       }
     },

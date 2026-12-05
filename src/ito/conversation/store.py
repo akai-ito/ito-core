@@ -29,6 +29,7 @@ from ito.conversation.models import (
     Outcome,
     Quote,
     Role,
+    Shared,
     StartedBy,
     Step,
     StepChange,
@@ -111,6 +112,7 @@ def _message(row: Row[tuple[object, ...]]) -> Message:
             else Quote(message=row.quotes_message, text=row.quotes_text)
         ),
         done=row.done,
+        share=None if row.share is None else Shared.model_validate_json(row.share),
     )
 
 
@@ -416,6 +418,7 @@ class Destination(Model):
     starts: bool = False
     anchor: str | None = None
     quotes: Quote | None = None
+    share: Shared | None = None
 
 
 def receive(
@@ -451,6 +454,7 @@ def receive(
             quotes_message=None if quotes is None else quotes.message,
             quotes_text=None if quotes is None else quotes.text,
             done=new.done,
+            share=None if to.share is None else to.share.model_dump_json(),
         )
     )
     files_store.link(tx, new.id, new.attachments)
@@ -702,15 +706,22 @@ def today_lines(connection: Connection, since: datetime, limit: int = 40) -> lis
 def read_inputs(connection: Connection, ids: Sequence[str]) -> list[Input]:
     rows = list(
         connection.execute(
-            select(messages.c.id, messages.c.text, messages.c.quotes_text, messages.c.done).where(
-                messages.c.id.in_(ids)
-            )
+            select(
+                messages.c.id,
+                messages.c.text,
+                messages.c.quotes_text,
+                messages.c.done,
+                messages.c.share,
+            ).where(messages.c.id.in_(ids))
         )
     )
     entries = [row.done for row in rows if row.done is not None]
     found = connection.execute(select(done.c.id, done.c.text).where(done.c.id.in_(entries)))
     done_texts: dict[str, str] = {row.id: row.text for row in found}
-    texts = {row.id: _with_context(row.text, row.quotes_text, row.done, done_texts) for row in rows}
+    texts = {
+        row.id: _with_context(_said(row.text, row.share), row.quotes_text, row.done, done_texts)
+        for row in rows
+    }
     attached = files_store.of_messages(connection, list(texts))
     inputs: list[Input] = []
     for id_ in ids:
@@ -729,6 +740,22 @@ def read_inputs(connection: Connection, ids: Sequence[str]) -> list[Input]:
         text = "\n\n".join(part for part in [texts[id_], *notes] if part)
         inputs.append(Input(message=id_, text=text or "(a photo)", images=images))
     return inputs
+
+
+def _said(text: str, share: str | None) -> str:
+    # Why: a share reaches Kumo whole, link and text and note, as main told it.
+    if share is None:
+        return text
+    shared = Shared.model_validate_json(share)
+    lines = ["(Shared from their phone's share sheet.)"]
+    if (link := shared.link) is not None:
+        lines.append(f"Link: {link.url}")
+        lines += [part for part in (link.site, link.title, link.description) if part]
+    if shared.text is not None:
+        lines += ["Text they shared:", *(f"> {line}" for line in shared.text.splitlines())]
+    if text.strip():
+        lines.append(f"Their note: {text}")
+    return "\n".join(lines)
 
 
 def _with_context(said: str, quotes: str | None, entry: str | None, texts: dict[str, str]) -> str:

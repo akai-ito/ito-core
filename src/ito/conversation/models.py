@@ -130,6 +130,26 @@ class Thread(Model):
     ] = None
 
 
+class SharedLink(Model):
+    """A link you shared, with what the server read from the page, to show as a card."""
+
+    url: str
+    title: str | None = None
+    description: Annotated[
+        str | None, Field(description="The page's summary of itself, for link previews.")
+    ] = None
+    site: Annotated[str | None, Field(description="The site's name, or else its host.")] = None
+
+
+class Shared(Model):
+    """What you shared from the share sheet besides your note and its photos and files."""
+
+    link: SharedLink | None = None
+    text: Annotated[
+        str | None, Field(description="Text you shared from another app, as it came.")
+    ] = None
+
+
 class Quote(Model):
     """The message you replied to inside a thread, and a line of it to show above yours."""
 
@@ -155,6 +175,10 @@ class Message(Model):
     ] = None
     done: Annotated[
         str | None, Field(description="Yours only: the Done entry this message replies to.")
+    ] = None
+    share: Annotated[
+        Shared | None,
+        Field(description="Yours only: on a share, what you shared besides your note (`text`)."),
     ] = None
 
 
@@ -190,7 +214,11 @@ class Step(Model):
 
 # Why: blank as the spec's pattern \S reads it (JSON Schema's whitespace), so text the spec
 # accepts, such as a control character, is never refused as empty.
-_blank = re.compile("[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*")
+_space = r"[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
+_blank = re.compile(f"{_space}*")
+# Why: one to five words, split where JSON Schema's \s would, written out so the spec, Pydantic's
+# regex and Python's read it alike.
+_words = f"^{_space}*[^{_space[1:-1]}]+(?:{_space}+[^{_space[1:-1]}]+){{0,4}}{_space}*$"
 
 
 class NewMessage(Model):
@@ -275,7 +303,7 @@ class ThreadEdit(Model):
         str | None,
         Field(
             max_length=60,
-            pattern=r"^\s*\S+(?:\s+\S+){0,4}\s*$",
+            pattern=_words,
             description="Its new name, one to five words.",
         ),
     ] = None

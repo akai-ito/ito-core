@@ -444,6 +444,7 @@ def upgrade() -> None:
         batch_op.add_column(sa.Column("quotes_message", sa.String(), nullable=True))
         batch_op.add_column(sa.Column("quotes_text", sa.String(), nullable=True))
         batch_op.add_column(sa.Column("done", sa.String(), nullable=True))
+        batch_op.add_column(sa.Column("share", sa.String(), nullable=True))
         batch_op.add_column(sa.Column("moved_from", sa.String(), nullable=True))
         batch_op.create_index(batch_op.f("ix_messages_at"), ["at"], unique=False)
 

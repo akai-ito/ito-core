@@ -10979,6 +10979,17 @@
             ],
             "title": "Done",
             "description": "Yours only: the Done entry this message replies to."
+          },
+          "share": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Shared"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Yours only: on a share, what you shared besides your note (`text`)."
           }
         },
         "type": "object",
@@ -11631,6 +11642,12 @@
             ],
             "title": "Url"
           },
+          "note": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Note",
+            "default": ""
+          },
           "attachments": {
             "items": {
               "type": "string",
@@ -11647,7 +11664,7 @@
           "id"
         ],
         "title": "NewShare",
-        "description": "Something shared from the phone's share sheet: a link, words, photos, or all of them."
+        "description": "Something shared from the phone's share sheet: a link, words, photos, or all of them.\n\n`text` is text shared from another app; `note` is what you added, which becomes the\nmessage's text."
       },
       "NewThread": {
         "properties": {
@@ -13739,6 +13756,84 @@
         ],
         "title": "ShareChange"
       },
+      "Shared": {
+        "properties": {
+          "link": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SharedLink"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text",
+            "description": "Text you shared from another app, as it came."
+          }
+        },
+        "type": "object",
+        "title": "Shared",
+        "description": "What you shared from the share sheet besides your note and its photos and files."
+      },
+      "SharedLink": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "The page's summary of itself, for link previews."
+          },
+          "site": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site",
+            "description": "The site's name, or else its host."
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "SharedLink",
+        "description": "A link you shared, with what the server read from the page, to show as a card."
+      },
       "Shelf": {
         "type": "string",
         "enum": [
@@ -14413,7 +14508,7 @@
               {
                 "type": "string",
                 "maxLength": 60,
-                "pattern": "^\\s*\\S+(?:\\s+\\S+){0,4}\\s*$"
+                "pattern": "^[\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*[^\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+(?:[\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+[^\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+){0,4}[\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*$"
               },
               {
                 "type": "null"

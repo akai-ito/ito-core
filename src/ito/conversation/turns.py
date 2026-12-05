@@ -10,6 +10,7 @@ from ito.conversation.models import (
     Message,
     NewMessage,
     Outcome,
+    Shared,
     StartedBy,
     Thread,
     Turn,
@@ -169,14 +170,15 @@ class Conversation:
                 with contextlib.suppress(asyncio.CancelledError):
                     await lane.task
 
-    async def _destination(self, new: NewMessage) -> store.Destination:
+    async def _destination(self, new: NewMessage, share: Shared | None) -> store.Destination:
         placed = await self.store.read(store.place, new)
         if placed.thread is not None:
-            return store.Destination(thread=placed.thread, quotes=placed.quotes)
-        return store.Destination(thread=self.ids.new("th"), starts=True, anchor=placed.anchor)
+            return store.Destination(thread=placed.thread, quotes=placed.quotes, share=share)
+        thread = self.ids.new("th")
+        return store.Destination(thread=thread, starts=True, anchor=placed.anchor, share=share)
 
-    async def send(self, new: NewMessage) -> Message:
-        to = await self._destination(new)
+    async def send(self, new: NewMessage, share: Shared | None = None) -> Message:
+        to = await self._destination(new, share)
         lane = self._lanes.setdefault(to.thread, _Lane())
         if lane.ask is not None and lane.turn is not None:
             return await self._answer(lane, lane.turn, lane.ask, new, to)

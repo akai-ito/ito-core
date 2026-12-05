@@ -52,6 +52,7 @@ messages = Table(
     Column("quotes_message", String, nullable=True),
     Column("quotes_text", String, nullable=True),
     Column("done", String, nullable=True),
+    Column("share", String, nullable=True),
     # Why: a message moved in from elsewhere is told to Kumo with its next turn in the thread.
     Column("moved_from", String, nullable=True),
     Index(None, "thread", "position"),
