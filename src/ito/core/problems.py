@@ -9,6 +9,8 @@ class ProblemCode(StrEnum):
 
     TOKEN_MISSING = "token_missing"
     TOKEN_REJECTED = "token_rejected"
+    PAIRING_CODE_REJECTED = "pairing_code_rejected"
+    SLOW_DOWN = "slow_down"
     NOT_FOUND = "not_found"
     METHOD_NOT_ALLOWED = "method_not_allowed"
     CONFLICT = "conflict"
@@ -56,6 +58,16 @@ class RejectedTokenError(ItoError):
 class NotFoundError(ItoError):
     status = 404
     code = ProblemCode.NOT_FOUND
+
+
+class PairingCodeRejectedError(ItoError):
+    status = 401
+    code = ProblemCode.PAIRING_CODE_REJECTED
+
+
+class SlowDownError(ItoError):
+    status = 429
+    code = ProblemCode.SLOW_DOWN
 
 
 class ConflictError(ItoError):

@@ -119,6 +119,78 @@
         }
       }
     },
+    "/v1/pair": {
+      "post": {
+        "tags": [
+          "connecting"
+        ],
+        "summary": "Pair",
+        "description": "Exchange a pairing code for this device's token.\n\nThe code comes from the QR code `ito pair` shows, which holds `ito://pair?address=…&code=…`.\nA code works once, for five minutes. The token is this device's alone. A wrong, used or\nexpired code is refused, and repeated wrong codes are slowed down.",
+        "operationId": "pair_v1_pair_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Pair"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't readable JSON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many wrong tries: wait a minute.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/settings": {
       "get": {
         "tags": [
@@ -11535,6 +11607,42 @@
         ],
         "title": "PagesRead"
       },
+      "Pair": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[2-9A-HJ-NP-Za-hj-np-z]{4}-?[2-9A-HJ-NP-Za-hj-np-z]{4}$",
+            "title": "Code"
+          },
+          "device_name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Device Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "device_name"
+        ],
+        "title": "Pair",
+        "description": "A pairing code from `ito pair`, and what to call this device."
+      },
+      "PairResult": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "PairResult",
+        "description": "This device's own token: keep it, as the server keeps only its hash."
+      },
       "Pause": {
         "properties": {
           "since": {
@@ -12335,6 +12443,8 @@
         "enum": [
           "token_missing",
           "token_rejected",
+          "pairing_code_rejected",
+          "slow_down",
           "not_found",
           "method_not_allowed",
           "conflict",

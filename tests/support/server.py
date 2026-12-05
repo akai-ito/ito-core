@@ -125,6 +125,9 @@ async def running(
             await asyncio.sleep(0.005)
         port = server.servers[0].sockets[0].getsockname()[1]
         kumo: Kumo = app.state.kumo
+        # Why: tokens a phone pairs for are the same every run, so transcripts are.
+        minted = iter(f"ito_paired_{n}" for n in range(1, 1000))
+        app.state.new_token = lambda: next(minted)
         # Why: the tools' address carries the port, known only once the server is up.
         kumo.config = config.model_copy(update={"port": port})
         await store.write(auth.add, token, "phone")

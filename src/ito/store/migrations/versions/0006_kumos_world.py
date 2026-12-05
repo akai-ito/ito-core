@@ -442,6 +442,13 @@ def upgrade() -> None:
         batch_op.create_index(batch_op.f("ix_messages_at"), ["at"], unique=False)
 
     op.create_table(
+        "pairing_codes",
+        sa.Column("hash", sa.String(), nullable=False),
+        sa.Column("expires_at", ito.core.sqltypes.UtcDateTime(), nullable=False),
+        sa.Column("device_name", sa.String(), nullable=True),
+        sa.PrimaryKeyConstraint("hash", name=op.f("pk_pairing_codes")),
+    )
+    op.create_table(
         "onboarding",
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("shown", sa.String(), nullable=False),

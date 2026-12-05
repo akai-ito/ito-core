@@ -16,6 +16,7 @@ _reasons = {
     409: "That can't happen now: the detail says why.",
     413: "That's larger than Ito keeps.",
     422: "The request didn't match what this operation takes.",
+    429: "Too many wrong tries: wait a minute.",
     502: "Something Ito relies on didn't answer.",
     503: "The server can't do this right now.",
 }

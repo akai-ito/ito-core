@@ -1,7 +1,14 @@
 import asyncio
+import io
+import json
+import shutil
+import subprocess
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import quote
 
+import segno
 import typer
 import uvicorn
 
@@ -16,7 +23,7 @@ from ito.demo import DemoEngine
 from ito.demo import seed as seed_demo
 from ito.engine.codex import CodexEngine
 from ito.health.issues import Issues
-from ito.http import auth
+from ito.http import auth, pairing
 from ito.http.app import create_app
 from ito.memory.backup import Backups
 from ito.memory.thread import Thread
@@ -162,6 +169,71 @@ def memory_pull() -> None:
             await store.close()
 
     typer.echo(asyncio.run(go()))
+
+
+def _tailnet_address() -> str | None:
+    tailscale = shutil.which("tailscale")
+    if tailscale is None:
+        return None
+    try:
+        found = subprocess.run(
+            [tailscale, "status", "--json"], capture_output=True, text=True, timeout=5, check=True
+        )
+        name = json.loads(found.stdout).get("Self", {}).get("DNSName", "")
+    except OSError, subprocess.SubprocessError, ValueError:
+        return None
+    return f"https://{str(name).rstrip('.')}:8443" if name else None
+
+
+@app.command("pair")
+def pair_app(
+    address: Annotated[
+        str | None,
+        typer.Option(help="The address the phone reaches the server at; else the tailnet's."),
+    ] = None,
+) -> None:
+    """Show a QR code for Ito on your phone to pair with; it works once, for five minutes."""
+    config = Config()
+    reach = address or _tailnet_address()
+    if reach is None:
+        typer.echo(
+            "Couldn't find this machine's tailnet address. Pass it: "
+            "ito pair --address https://<machine>.<tailnet>.ts.net:8443",
+            err=True,
+        )
+        raise typer.Exit(1)
+    code = pairing.new_code()
+
+    async def wait() -> str | None:
+        store = Store(config.database, SystemClock(), readers=1)
+        await store.open()
+        try:
+            await store.write(pairing.offer, code)
+            link = f"ito://pair?address={quote(reach, safe='')}&code={pairing.shown(code)}"
+            qr = segno.make(link, error="m")
+            text = io.StringIO()
+            qr.terminal(out=text, compact=True)
+            typer.echo(text.getvalue())
+            typer.echo(
+                f"Scan this with Ito, or type the address {reach} and the code "
+                f"{pairing.shown(code)}. The code works once, for five minutes."
+            )
+            while True:
+                found = await store.read(pairing.paired, code)
+                if found is None or found[0] <= datetime.now(UTC):
+                    await store.write(pairing.withdraw, code)
+                    return None
+                if found[1] is not None:
+                    return found[1]
+                await asyncio.sleep(1)
+        finally:
+            await store.close()
+
+    device = asyncio.run(wait())
+    if device is None:
+        typer.echo("The code ran out. Run ito pair again for a new one.", err=True)
+        raise typer.Exit(1)
+    typer.echo(f"Paired {device}.")
 
 
 @token.command("new")

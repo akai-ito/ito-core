@@ -22,6 +22,7 @@ dependencies = [
     "pydantic>=2.14.4",
     "pydantic-settings>=2.10",
     "pyjwt[crypto]>=2.10",
+    "segno>=1.6.6",
     "sqlalchemy>=2.0.40",
     "typer>=0.29.3",
     "uvicorn[standard]>=0.38",
@@ -92,6 +93,9 @@ ignore = [
   "S101",    # assert is how pytest checks
   "S105",    # the tokens in tests are fictional
   "S106",    # ...including where they're passed by name
+]
+"src/ito/cli/__init__.py" = [
+  "S603", # ito pair asks the tailscale found on the PATH for this machine's address, no input
 ]
 "tests/support/github.py" = [
   "S603", # the stand-in runs git itself, as GitHub does

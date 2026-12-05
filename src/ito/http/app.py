@@ -27,7 +27,7 @@ from ito.engine.engine import Engine
 from ito.engine.none import NoEngine
 from ito.files import routes as files_routes
 from ito.health import routes as health_routes
-from ito.http import changes, problems, routes
+from ito.http import auth, changes, pairing, problems, routes
 from ito.http.deps import known_query
 from ito.kumo.services import Kumo
 from ito.life import life
@@ -103,6 +103,8 @@ def _remember(
     app: FastAPI, config: Config, clock: Clock, store: Store, engine: Engine, kumo: Kumo
 ) -> None:
     app.state.config = config
+    app.state.pairing = pairing.Gate(clock)
+    app.state.new_token = auth.new_token
     app.state.clock = clock
     app.state.store = store
     app.state.kumo = kumo
@@ -188,6 +190,7 @@ def create_app(
     problems.install(app)
     routers = (
         routes.router,
+        pairing.router,
         settings.router,
         conversation_routes.router,
         engine_routes.router,

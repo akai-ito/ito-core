@@ -1,0 +1,267 @@
+{
+  "scenario": {
+    "title": "Your phone pairs with the server",
+    "summary": "ito pair shows a code; the phone sends it with its name and gets its own token, which works at once. The same code again is refused, and so is one that ran out. A few wrong codes in a row and the server asks the phone to wait."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/pair",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "code": "7F3K-92QD",
+          "device_name": "Mira's iPhone"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "token": "ito_paired_1"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/pair",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "code": "7F3K-92QD",
+          "device_name": "Mira's iPhone"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 401,
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "body": {
+          "type": "about:blank",
+          "title": "That pairing code didn't work: it's wrong, used or expired.",
+          "status": 401,
+          "detail": "Run ito pair on the server for a new code.",
+          "code": "pairing_code_rejected"
+        }
+      }
+    },
+    {
+      "at": 360000,
+      "app": {
+        "method": "POST",
+        "path": "/v1/pair",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "code": "HJKM-4567",
+          "device_name": "iPad"
+        }
+      }
+    },
+    {
+      "at": 360000,
+      "server": {
+        "status": 401,
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "body": {
+          "type": "about:blank",
+          "title": "That pairing code didn't work: it's wrong, used or expired.",
+          "status": 401,
+          "detail": "Run ito pair on the server for a new code.",
+          "code": "pairing_code_rejected"
+        }
+      }
+    },
+    {
+      "at": 360000,
+      "app": {
+        "method": "POST",
+        "path": "/v1/pair",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "code": "2222-2222",
+          "device_name": "Guess"
+        }
+      }
+    },
+    {
+      "at": 360000,
+      "server": {
+        "status": 401,
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "body": {
+          "type": "about:blank",
+          "title": "That pairing code didn't work: it's wrong, used or expired.",
+          "status": 401,
+          "detail": "Run ito pair on the server for a new code.",
+          "code": "pairing_code_rejected"
+        }
+      }
+    },
+    {
+      "at": 360000,
+      "app": {
+        "method": "POST",
+        "path": "/v1/pair",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "code": "2222-2222",
+          "device_name": "Guess"
+        }
+      }
+    },
+    {
+      "at": 360000,
+      "server": {
+        "status": 401,
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "body": {
+          "type": "about:blank",
+          "title": "That pairing code didn't work: it's wrong, used or expired.",
+          "status": 401,
+          "detail": "Run ito pair on the server for a new code.",
+          "code": "pairing_code_rejected"
+        }
+      }
+    },
+    {
+      "at": 360000,
+      "app": {
+        "method": "POST",
+        "path": "/v1/pair",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "code": "2222-2222",
+          "device_name": "Guess"
+        }
+      }
+    },
+    {
+      "at": 360000,
+      "server": {
+        "status": 401,
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "body": {
+          "type": "about:blank",
+          "title": "That pairing code didn't work: it's wrong, used or expired.",
+          "status": 401,
+          "detail": "Run ito pair on the server for a new code.",
+          "code": "pairing_code_rejected"
+        }
+      }
+    },
+    {
+      "at": 360000,
+      "app": {
+        "method": "POST",
+        "path": "/v1/pair",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "code": "2222-2222",
+          "device_name": "Guess"
+        }
+      }
+    },
+    {
+      "at": 360000,
+      "server": {
+        "status": 401,
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "body": {
+          "type": "about:blank",
+          "title": "That pairing code didn't work: it's wrong, used or expired.",
+          "status": 401,
+          "detail": "Run ito pair on the server for a new code.",
+          "code": "pairing_code_rejected"
+        }
+      }
+    },
+    {
+      "at": 360000,
+      "app": {
+        "method": "POST",
+        "path": "/v1/pair",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "code": "2222-2222",
+          "device_name": "Guess"
+        }
+      }
+    },
+    {
+      "at": 360000,
+      "server": {
+        "status": 429,
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "body": {
+          "type": "about:blank",
+          "title": "Too many wrong codes: wait a minute, then run ito pair for a new one.",
+          "status": 429,
+          "code": "slow_down"
+        }
+      }
+    },
+    {
+      "at": 360000,
+      "app": {
+        "method": "GET",
+        "path": "/v1/server",
+        "headers": {
+          "Authorization": "Bearer ito_paired_1"
+        }
+      }
+    },
+    {
+      "at": 360000,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "name": "studio",
+          "version": "{version}",
+          "protocol": "{protocol}"
+        }
+      }
+    }
+  ]
+}
