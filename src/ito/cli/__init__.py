@@ -12,6 +12,8 @@ from ito.core import logs
 from ito.core.clock import SystemClock
 from ito.core.config import Config
 from ito.core.ids import RandomIds
+from ito.demo import DemoEngine
+from ito.demo import seed as seed_demo
 from ito.engine.codex import CodexEngine
 from ito.http import auth
 from ito.http.app import create_app
@@ -39,15 +41,23 @@ def version() -> None:
 
 
 @app.command()
-def serve() -> None:
+def serve(
+    engine: Annotated[
+        str, typer.Option(help="codex, or demo for scripted replies (the app's screenshots).")
+    ] = "codex",
+    seed: Annotated[
+        str | None, typer.Option(help="fictional fills an empty server with made-up data.")
+    ] = None,
+) -> None:
     """Run the server, on ITO_HOST:ITO_PORT with its data in ITO_HOME."""
     config = Config()
     listener = logs.start(config.logs)
     clock = SystemClock()
     try:
         store = Store(config.database, clock)
-        engine = CodexEngine(config.home, store)
-        server = create_app(config, clock, store, engine, RandomIds())
+        chosen = DemoEngine() if engine == "demo" else CodexEngine(config.home, store)
+        opened = seed_demo if seed == "fictional" else None
+        server = create_app(config, clock, store, chosen, RandomIds(), opened=opened)
         uvicorn.run(server, host=config.host, port=config.port, log_config=None)
     finally:
         listener.stop()

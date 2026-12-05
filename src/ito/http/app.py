@@ -3,7 +3,7 @@ import contextlib
 import json
 import logging
 import time
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import AsyncGenerator, Callable, Coroutine
 from contextlib import asynccontextmanager
 from datetime import timedelta
 from pathlib import Path
@@ -71,6 +71,30 @@ async def _watch_the_loop() -> None:
             log.warning("The event loop was held for %.0f ms", late)
 
 
+async def _beside(work: Coroutine[object, object, None]) -> None:
+    try:
+        await work
+    except Exception:
+        log.exception("What runs beside the server failed")
+
+
+def _forever(
+    kumo: Kumo, store: Store, clock: Clock, group: asyncio.TaskGroup
+) -> list[asyncio.Task[None]]:
+    return [
+        group.create_task(_prune_forever(store, clock)),
+        group.create_task(_watch_the_loop()),
+        group.create_task(kumo.wake_ups.schedule_forever()),
+        group.create_task(kumo.desk.retire_forever()),
+        group.create_task(kumo.issues.watch()),
+        group.create_task(kumo.dreams.schedule_forever()),
+        group.create_task(kumo.mails.watch_forever()),
+        group.create_task(kumo.mails.send_forever()),
+        group.create_task(kumo.contacts.refresh_forever()),
+        group.create_task(kumo.watch_places_forever()),
+    ]
+
+
 def create_app(
     config: Config,
     clock: Clock,
@@ -81,6 +105,8 @@ def create_app(
     embedder: Embedder | None = None,
     mailbox: Callable[[Servers], Mailbox] = ImapMailbox,
     dav: Callable[[str, str, str, DavKind], Dav] = make_dav,
+    *,
+    opened: Callable[[Kumo], Coroutine[object, object, None]] | None = None,
 ) -> FastAPI:
     kumo = Kumo(config, store, clock, engine, ids, apns, embedder, mailbox, dav)
     chat_tools = build_chat(kumo)
@@ -100,18 +126,10 @@ def create_app(
             cli_tools.session_manager.run(),
             asyncio.TaskGroup() as group,
         ):
-            tasks = [
-                group.create_task(_prune_forever(store, clock)),
-                group.create_task(_watch_the_loop()),
-                group.create_task(kumo.wake_ups.schedule_forever()),
-                group.create_task(kumo.desk.retire_forever()),
-                group.create_task(kumo.issues.watch()),
-                group.create_task(kumo.dreams.schedule_forever()),
-                group.create_task(kumo.mails.watch_forever()),
-                group.create_task(kumo.mails.send_forever()),
-                group.create_task(kumo.contacts.refresh_forever()),
-                group.create_task(kumo.watch_places_forever()),
-            ]
+            tasks = _forever(kumo, store, clock, group)
+            if opened is not None:
+                # Why: what runs once the server is up, such as the demo's data, runs beside it.
+                tasks.append(group.create_task(_beside(opened(kumo))))
             try:
                 yield
             finally:
