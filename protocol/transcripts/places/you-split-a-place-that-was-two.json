@@ -177,7 +177,9 @@
               "accuracy": 20.0
             }
           ],
-          "line": null
+          "line": null,
+          "companions": [],
+          "moment": null
         }
       }
     },
@@ -389,7 +391,9 @@
               "accuracy": 20.0
             }
           ],
-          "line": null
+          "line": null,
+          "companions": [],
+          "moment": null
         }
       }
     }

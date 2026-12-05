@@ -132,12 +132,45 @@ class PlacesRead(Model):
     cursor: int
 
 
+class CompanionNext(Model):
+    """The next time you're on the calendar there together."""
+
+    day: dt.date
+    at: Moment | None = None
+
+
+class PlaceCompanion(Model):
+    """Someone you went there with, from what's written and the calendar, never from tracking."""
+
+    person: Annotated[str, Field(description="Their People page.")]
+    name: str
+    photo: Annotated[str | None, Field(description="Their card, for the photo route.")] = None
+    visits: Annotated[int, Field(description="The days you were there together.")]
+    last: dt.date | None = None
+    next: CompanionNext | None = None
+
+
+class PlaceMoment(Model):
+    """The newest line in the journal, on a day you were there, that names the place."""
+
+    day: dt.date
+    text: str
+    journal: str
+
+
 class PlacePage(Model):
-    """A place with its latest visits, and Kumo's line on what it is to you, once written."""
+    """A place with its latest visits, and Kumo's line on what it is to you, once written.
+
+    `companions`: who you went with, most days together first, at most six: someone named beside
+    the place in the journal on a day you were there, the one it's named after (Leo's), or on the
+    calendar there with you in the next two weeks (`next`).
+    """
 
     place: Place
     visits: tuple[Visit, ...]
     line: str | None = None
+    companions: tuple[PlaceCompanion, ...] = ()
+    moment: PlaceMoment | None = None
 
 
 class PlaceEdit(Model):
@@ -207,16 +240,32 @@ class HeatCell(Model):
     longitude: float
     hours: float
     glow: float
+    south: float = 0
+    west: float = 0
+    north: float = 0
+    east: float = 0
 
 
 class Heat(Model):
     start: dt.date
     end: dt.date
     precision: int
+    full: Annotated[float, Field(description="The hours at which a cell is fully lit.")] = 0
     cells: tuple[HeatCell, ...]
 
 
+class TripBounds(Model):
+    """The box around the time spent away, to fit the trip's map to; at least 2 km across."""
+
+    south: float
+    west: float
+    north: float
+    east: float
+
+
 class Trip(Model):
+    """A stretch away from home, for the year's globe and its trip cards."""
+
     id: dt.date
     start: dt.date
     end: dt.date
@@ -224,6 +273,9 @@ class Trip(Model):
     countries: tuple[str, ...]
     cities: tuple[str, ...]
     kilometres: int
+    latitude: Annotated[float, Field(description="Where most of the time went.")] = 0
+    longitude: float = 0
+    bounds: TripBounds | None = None
 
 
 class TripsRead(Model):

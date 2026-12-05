@@ -119,7 +119,7 @@ def _add_note(tx: Tx, id_: str, day: dt.date, text: str, *, yours: bool) -> None
     )
 
 
-def _notes_since(connection: Connection, since: datetime) -> list[tuple[str, str, bool]]:
+def notes_since(connection: Connection, since: datetime) -> list[tuple[str, str, bool]]:
     rows = connection.execute(
         select(day_notes).where(day_notes.c.at >= since).order_by(day_notes.c.at)
     )
@@ -216,7 +216,7 @@ class Dreams:
         def gather(
             connection: Connection,
         ) -> tuple[list[tuple[str, str, bool]], list[str], list[str]]:
-            notes = _notes_since(connection, since)
+            notes = notes_since(connection, since)
             said = [
                 f"{times.short_when(m.at, now, zone)} {'they' if m.role is Role.YOU else 'you'}: "
                 f"{' '.join(m.text.split())[:300]}"

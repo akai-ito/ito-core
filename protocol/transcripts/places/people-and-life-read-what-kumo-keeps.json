@@ -66,7 +66,15 @@
             "changed_at": "2026-12-04T09:00:00.000Z"
           },
           "markdown": "Leo runs.\n",
-          "card": null
+          "card": null,
+          "moments": [],
+          "coming_up": [],
+          "places": [],
+          "together": {
+            "since": "2026-09-05",
+            "days": 0,
+            "hours": 0.0
+          }
         }
       }
     },
@@ -109,7 +117,8 @@
           "Content-Type": "application/json"
         },
         "body": {
-          "things": []
+          "things": [],
+          "threads": []
         }
       }
     }

@@ -28,10 +28,20 @@ from ito.places.models import (
     Trail,
     TrailPoint,
     Trip,
+    TripBounds,
     Visit,
     VisitEdit,
 )
 from ito.store.database import Store
+
+# Why: a trip's map is at least about 2 km across, so a single spot isn't drawn at street level.
+min_span_degrees = 0.02
+
+
+def _hours(visit: Visit) -> float:
+    left = visit.departed_at or visit.arrived_at
+    return (left - visit.arrived_at).total_seconds() / 3600
+
 
 # Why: no batch for this long, after some came, means the phone stopped sending (#225).
 quiet_too_long = timedelta(hours=24)
@@ -209,6 +219,7 @@ class Places:
                 key = (round(lat, precision), round(lon, precision))
                 hours[key] = hours.get(key, 0) + 0.25
         most = max(hours.values(), default=1) or 1
+        half = 0.5 * 10**-precision
         cells = [
             HeatCell(
                 cell=f"{lat},{lon}",
@@ -216,10 +227,15 @@ class Places:
                 longitude=lon,
                 hours=round(h, 2),
                 glow=round(h / most, 3),
+                south=round(lat - half, precision + 1),
+                west=round(lon - half, precision + 1),
+                north=round(lat + half, precision + 1),
+                east=round(lon + half, precision + 1),
             )
             for (lat, lon), h in sorted(hours.items())
         ]
-        return Heat(start=start, end=end, precision=precision, cells=tuple(cells))
+        full = round(most, 2)
+        return Heat(start=start, end=end, precision=precision, full=full, cells=tuple(cells))
 
     async def trips(self, start: dt.date, end: dt.date) -> list[Trip]:
         home = await self._store.read(store.home_place)
@@ -244,6 +260,15 @@ class Places:
             far = max(
                 metres(home.latitude, home.longitude, v.latitude, v.longitude) for v in visits
             )
+            longest = max(visits, key=_hours)
+            lats, lons = [v.latitude for v in visits], [v.longitude for v in visits]
+            pad = min_span_degrees / 2
+            bounds = TripBounds(
+                south=min(lats) - pad,
+                west=min(lons) - pad,
+                north=max(lats) + pad,
+                east=max(lons) + pad,
+            )
             found.append(
                 Trip(
                     id=run[0],
@@ -253,6 +278,9 @@ class Places:
                     countries=tuple(countries),
                     cities=tuple(cities),
                     kilometres=int(far // 1000),
+                    latitude=longest.latitude,
+                    longitude=longest.longitude,
+                    bounds=bounds,
                 )
             )
         return found

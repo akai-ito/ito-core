@@ -7,11 +7,12 @@ from ito.calendar.calendar import Calendars
 from ito.core.problems import UpstreamError
 from ito.desk import store
 from ito.desk.desk import Desk
-from ito.desk.models import Card, CardAnswer, DeskRead, DoneDay, DoneEntry, Wrong
+from ito.desk.models import Card, CardAnswer, DeskRead, DoneDay, DoneEntry, KumoWork, Wrong
 from ito.http.auth import Authorized
 from ito.http.deps import ClockDep, StoreDep
 from ito.http.params import parse_day
 from ito.http.problems import problems
+from ito.understanding.understanding import read as read_understanding
 
 router = APIRouter(prefix="/v1", tags=["desk"], dependencies=[Authorized])
 
@@ -46,6 +47,30 @@ async def read_done(
 ) -> DoneDay:
     """Read what Kumo did on a day, newest first."""
     return await db.read(store.read_day, _day(day), clock.now())
+
+
+@router.get("/work", responses=problems(401, 422))
+async def read_work(
+    db: StoreDep,
+    clock: ClockDep,
+    day: Annotated[
+        str | None,
+        Query(
+            description="A day on your local clock, YYYY-MM-DD; left out, today.",
+            json_schema_extra={"format": "date"},
+        ),
+    ] = None,
+) -> KumoWork:
+    """Read Kumo's work for a day: what it handled and cleared, and the areas it's learning."""
+    found = await db.read(store.read_day, _day(day), clock.now())
+    tracks = (await db.read(read_understanding)).tracks
+    return KumoWork(
+        day=found.day,
+        handled=tuple(e for e in found.entries if not e.quiet),
+        cleared=tuple(e for e in found.entries if e.quiet),
+        tracks=tracks,
+        cursor=found.cursor,
+    )
 
 
 def _day(given: str | None) -> dt.date | None:

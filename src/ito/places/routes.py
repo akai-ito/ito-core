@@ -7,7 +7,7 @@ from ito.http.deps import StoreDep
 from ito.http.params import DayPath, DayText, parse_day
 from ito.http.problems import problems
 from ito.kumo.services import Kumo
-from ito.life.life import place_line
+from ito.life.life import place_details
 from ito.places.models import (
     Batch,
     BatchResult,
@@ -101,7 +101,7 @@ async def place_page(place: str, request: Request) -> PlacePage:
     """
     page = await _places(request).page(place)
     kumo: Kumo = request.app.state.kumo
-    return page.model_copy(update={"line": await place_line(kumo, page)})
+    return await place_details(kumo, page)
 
 
 @router.patch("/places/{place}", responses=problems(400, 401, 404, 422))

@@ -124,6 +124,7 @@ class WakeUps:
         self.is_motion: Callable[[str], Awaitable[bool]] | None = None
         self._changed = asyncio.Event()
         self._running: set[str] = set()
+        self._working: dict[str, str] = {}
         self._tasks: set[asyncio.Task[None]] = set()
         self._overdue: list[WakeUp] = []
 
@@ -369,7 +370,12 @@ class WakeUps:
             last=last,
         )
 
+    def working_on(self) -> set[str]:
+        return set(self._working.values())
+
     async def _run(self, due: WakeUp) -> None:
+        if due.motion:
+            self._working[due.id] = due.motion
         try:
             zone = await self._zone()
             try:
@@ -390,6 +396,7 @@ class WakeUps:
             await self._record(due, done.run, done.text, posted=done.posted)
         finally:
             self._running.discard(due.id)
+            self._working.pop(due.id, None)
             self._changed.set()
 
     async def _record(

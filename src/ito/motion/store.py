@@ -163,6 +163,15 @@ def version_of(connection: Connection, id_: str, version: int) -> tuple[str, Fie
     return None if row is None else (row.kind, json.loads(row.card), json.loads(row.content))
 
 
+def notes_since(connection: Connection, id_: str, since: datetime) -> list[tuple[datetime, str]]:
+    rows = connection.execute(
+        select(motion_versions.c.at, motion_versions.c.note)
+        .where((motion_versions.c.motion == id_) & (motion_versions.c.at >= since))
+        .order_by(motion_versions.c.version)
+    )
+    return [(row.at, row.note) for row in rows]
+
+
 def recent_notes(
     connection: Connection, id_: str, limit: int = 5
 ) -> list[tuple[int, datetime, str]]:

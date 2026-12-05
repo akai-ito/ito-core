@@ -490,7 +490,13 @@
               "accuracy": 20.0
             }
           ],
-          "line": "You come back for the fig thing."
+          "line": "You come back for the fig thing.",
+          "companions": [],
+          "moment": {
+            "day": "2026-11-27",
+            "text": "Dinner at Orrin's with Leo. The fig thing.",
+            "journal": "memory:journal/2026-11-27"
+          }
         }
       }
     },
@@ -534,7 +540,17 @@
             }
           ],
           "people": [],
-          "going_on": []
+          "going_on": [],
+          "days": [
+            {
+              "day": "2026-11-27",
+              "gist": "Dinner at Orrin's with Leo",
+              "journal": "memory:journal/2026-11-27",
+              "excerpt": "Dinner at Orrin's with Leo. The fig thing."
+            }
+          ],
+          "made": [],
+          "messages": []
         }
       }
     },

@@ -699,6 +699,20 @@ def read_thread(connection: Connection, id_: str) -> Thread | None:
     return None if row is None else _thread(row)
 
 
+def find_messages(connection: Connection, query: str, limit: int) -> list[Message]:
+    terms = [w for w in "".join(c if c.isalnum() else " " for c in query).split() if len(w) > 1]
+    if not terms:
+        return []
+    rows = connection.execute(
+        text(
+            "SELECT m.* FROM message_search s JOIN messages m ON m.rowid = s.rowid "
+            "WHERE message_search MATCH :match ORDER BY rank LIMIT :limit"
+        ),
+        {"match": " AND ".join(f'"{w}"' for w in terms), "limit": limit},
+    )
+    return [_message(row) for row in rows]
+
+
 def lines_since(connection: Connection, since: datetime, limit: int = 200) -> list[Message]:
     query = (
         select(messages)

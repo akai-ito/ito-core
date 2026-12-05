@@ -6,6 +6,7 @@ from pydantic import Field, JsonValue
 
 from ito.calendar.models import CalendarItem
 from ito.core.models import Model, Moment
+from ito.understanding.models import Track
 from ito.wakeups.models import WakeUp
 
 
@@ -191,6 +192,20 @@ class DeskRead(Model):
     coming_up: Annotated[
         tuple[CalendarItem, ...], Field(description="The next day on your calendars.")
     ] = ()
+    cursor: int
+
+
+class KumoWork(Model):
+    """Kumo's work for a day: what it handled, and the mail it read and cleared, newest first.
+
+    With the areas it's learning, for "47 in: 3 need you, 6 handled, 38 cleared". What needs you
+    is the Desk's `waiting`.
+    """
+
+    day: dt.date
+    handled: tuple[DoneEntry, ...]
+    cleared: tuple[DoneEntry, ...]
+    tracks: tuple[Track, ...]
     cursor: int
 
 

@@ -1,7 +1,9 @@
+import datetime as dt
 import json
-from typing import Literal
+from typing import Annotated, Literal
 
 import httpx
+from pydantic import Field
 from sqlalchemy import Connection, select
 from sqlalchemy.dialects.sqlite import insert
 
@@ -48,10 +50,55 @@ class ContactCard(Model):
     work: str | None
 
 
+class PersonMoment(Model):
+    """A line from a journal day or a day note that mentions them."""
+
+    day: dt.date
+    text: str
+    source: Literal["journal", "day_note"]
+    page: Annotated[str | None, Field(description="The journal day it's from.")] = None
+
+
+class ComingUp(Model):
+    """Something coming up with them: their birthday, an event, or one of Kumo's wake-ups."""
+
+    kind: Literal["birthday", "event", "wake_up"]
+    day: dt.date
+    at: Moment | None = None
+    title: str
+    event: str | None = None
+    wake_up: str | None = None
+
+
+class TimeTogether(Model):
+    """Time together since `since` (the last 90 days), from the journal, notes and calendar."""
+
+    since: dt.date
+    days: int
+    hours: Annotated[float, Field(description="From timed events with them, to the half hour.")]
+
+
+class SharedPlace(Model):
+    """A place page in memory that names them."""
+
+    place: str
+    title: str
+
+
 class PersonPage(Model):
+    """Someone's page, with lines that mention them, what's coming up and time together."""
+
     person: PersonSummary
     markdown: str
     card: ContactCard | None
+    moments: Annotated[
+        tuple[PersonMoment, ...], Field(description="Newest first, ten at most.")
+    ] = ()
+    coming_up: Annotated[
+        tuple[ComingUp, ...], Field(description="Soonest first, five at most.")
+    ] = ()
+    places: tuple[SharedPlace, ...] = ()
+    together: TimeTogether | None = None
 
 
 class CircleOrder(Model):

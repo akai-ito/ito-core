@@ -1170,6 +1170,74 @@
         }
       }
     },
+    "/v1/work": {
+      "get": {
+        "tags": [
+          "desk"
+        ],
+        "summary": "Read Work",
+        "description": "Read Kumo's work for a day: what it handled and cleared, and the areas it's learning.",
+        "operationId": "read_work",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "day",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A day on your local clock, YYYY-MM-DD; left out, today.",
+              "format": "date",
+              "title": "Day"
+            },
+            "description": "A day on your local clock, YYYY-MM-DD; left out, today."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KumoWork"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/done/{entry}/undo": {
       "post": {
         "tags": [
@@ -5996,7 +6064,7 @@
           "people"
         ],
         "summary": "Read Person",
-        "description": "Read someone's People page, with their card in Contacts when it's linked.",
+        "description": "Read someone's People page, with their card in Contacts when it's linked.\n\nWith lines from the journal and day notes that mention them, what's coming up with them\n(their birthday, events, Kumo's wake-ups), place pages that name them, and time together in\nthe last 90 days.",
         "operationId": "read_person",
         "security": [
           {
@@ -6149,7 +6217,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 200,
-              "pattern": "\\S",
+              "pattern": "[^\\t\\n\\v\\f\\r \\x1c-\\x1f\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
               "title": "Query"
             }
           }
@@ -6194,7 +6262,7 @@
           "life"
         ],
         "summary": "Going On",
-        "description": "List what's in motion in your life now, loudest first.",
+        "description": "List what's in motion in your life now, loudest first, and as threads beside time.\n\nThreads are things in motion, and pages on the projects and goals shelves changed in the\nlast 90 days; a page that names a thing in motion, or has its title, is one thread with it.",
         "operationId": "going_on",
         "responses": {
           "200": {
@@ -8802,6 +8870,68 @@
         "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
         "description": "HH:MM on your local clock."
       },
+      "ComingUp": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "birthday",
+              "event",
+              "wake_up"
+            ],
+            "title": "Kind"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "event": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event"
+          },
+          "wake_up": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wake Up"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "day",
+          "title"
+        ],
+        "title": "ComingUp",
+        "description": "Something coming up with them: their birthday, an event, or one of Kumo's wake-ups."
+      },
       "Compaction": {
         "properties": {
           "allowed": {
@@ -8827,6 +8957,31 @@
         "type": "object",
         "title": "Compaction",
         "description": "Whether Kumo may compact a long conversation, and from how many tokens it must."
+      },
+      "CompanionNext": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "day"
+        ],
+        "title": "CompanionNext",
+        "description": "The next time you're on the calendar there together."
       },
       "ContactCard": {
         "properties": {
@@ -9999,6 +10154,14 @@
             },
             "type": "array",
             "title": "Things"
+          },
+          "threads": {
+            "items": {
+              "$ref": "#/components/schemas/GoingOnThread"
+            },
+            "type": "array",
+            "title": "Threads",
+            "default": []
           }
         },
         "type": "object",
@@ -10006,7 +10169,243 @@
           "things"
         ],
         "title": "GoingOn",
-        "description": "What's in motion in your life now, loudest first."
+        "description": "What's in motion in your life now, loudest first, and the same as threads beside time."
+      },
+      "GoingOnGroup": {
+        "type": "string",
+        "enum": [
+          "matters",
+          "projects",
+          "goals"
+        ],
+        "title": "GoingOnGroup",
+        "description": "Matters, projects (and trips), or goals (training, learning); unknown ones are matters."
+      },
+      "GoingOnMark": {
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/Moment"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "note"
+        ],
+        "title": "GoingOnMark"
+      },
+      "GoingOnNext": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At",
+            "description": "Local time or a day, if it has one."
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "at"
+        ],
+        "title": "GoingOnNext"
+      },
+      "GoingOnStep": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "doing",
+              "planned"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "status"
+        ],
+        "title": "GoingOnStep"
+      },
+      "GoingOnThread": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "motion:<id>, or else the page's address."
+          },
+          "group": {
+            "$ref": "#/components/schemas/GoingOnGroup"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status",
+            "description": "Where it stands, short."
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line",
+            "description": "Kumo's line on it, from its page."
+          },
+          "began": {
+            "type": "string",
+            "format": "date",
+            "title": "Began"
+          },
+          "ends": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends",
+            "description": "A goal's end or a trip's last day."
+          },
+          "marks": {
+            "items": {
+              "$ref": "#/components/schemas/GoingOnMark"
+            },
+            "type": "array",
+            "title": "Marks",
+            "description": "Its changes of the last 120 days, oldest first."
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/GoingOnStep"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GoingOnNext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "working": {
+            "type": "boolean",
+            "title": "Working",
+            "description": "Kumo is working on it right now."
+          },
+          "motion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motion"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "salience": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salience"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page",
+            "description": "Its page on the projects or goals shelf."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "group",
+          "title",
+          "status",
+          "line",
+          "began",
+          "ends",
+          "marks",
+          "steps",
+          "next",
+          "working",
+          "motion",
+          "kind",
+          "salience",
+          "page"
+        ],
+        "title": "GoingOnThread",
+        "description": "Something going on, as a thread beside time: a thing in motion, its page, or both."
       },
       "Guess": {
         "properties": {
@@ -10140,6 +10539,12 @@
             "type": "integer",
             "title": "Precision"
           },
+          "full": {
+            "type": "number",
+            "title": "Full",
+            "description": "The hours at which a cell is fully lit.",
+            "default": 0
+          },
           "cells": {
             "items": {
               "$ref": "#/components/schemas/HeatCell"
@@ -10178,6 +10583,26 @@
           "glow": {
             "type": "number",
             "title": "Glow"
+          },
+          "south": {
+            "type": "number",
+            "title": "South",
+            "default": 0
+          },
+          "west": {
+            "type": "number",
+            "title": "West",
+            "default": 0
+          },
+          "north": {
+            "type": "number",
+            "title": "North",
+            "default": 0
+          },
+          "east": {
+            "type": "number",
+            "title": "East",
+            "default": 0
           }
         },
         "type": "object",
@@ -10456,6 +10881,50 @@
         "title": "IssuesRead"
       },
       "JsonValue": {},
+      "KumoWork": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "handled": {
+            "items": {
+              "$ref": "#/components/schemas/DoneEntry"
+            },
+            "type": "array",
+            "title": "Handled"
+          },
+          "cleared": {
+            "items": {
+              "$ref": "#/components/schemas/DoneEntry"
+            },
+            "type": "array",
+            "title": "Cleared"
+          },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/Track"
+            },
+            "type": "array",
+            "title": "Tracks"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "handled",
+          "cleared",
+          "tracks",
+          "cursor"
+        ],
+        "title": "KumoWork",
+        "description": "Kumo's work for a day: what it handled, and the mail it read and cleared, newest first.\n\nWith the areas it's learning, for \"47 in: 3 need you, 6 handled, 38 cleared\". What needs you\nis the Desk's `waiting`."
+      },
       "Learnt": {
         "properties": {
           "id": {
@@ -10685,6 +11154,30 @@
             },
             "type": "array",
             "title": "Going On"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/SearchDay"
+            },
+            "type": "array",
+            "title": "Days",
+            "default": []
+          },
+          "made": {
+            "items": {
+              "$ref": "#/components/schemas/Made"
+            },
+            "type": "array",
+            "title": "Made",
+            "default": []
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/SearchMessage"
+            },
+            "type": "array",
+            "title": "Messages",
+            "default": []
           }
         },
         "type": "object",
@@ -10697,7 +11190,7 @@
           "going_on"
         ],
         "title": "LifeSearch",
-        "description": "What your life holds about something.\n\nKumo's answer first, then Kumo's memory and past chat, places, people and what's going on."
+        "description": "What your life holds about something.\n\nKumo's answer first, then Kumo's memory and past chat, places, people and what's going on,\nwith the days, pages Kumo made and messages that say it, at most five each."
       },
       "LifeWeek": {
         "properties": {
@@ -12408,6 +12901,47 @@
         ],
         "title": "PeopleRead"
       },
+      "PersonMoment": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "journal",
+              "day_note"
+            ],
+            "title": "Source"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page",
+            "description": "The journal day it's from."
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "text",
+          "source"
+        ],
+        "title": "PersonMoment",
+        "description": "A line from a journal day or a day note that mentions them."
+      },
       "PersonPage": {
         "properties": {
           "person": {
@@ -12426,6 +12960,42 @@
                 "type": "null"
               }
             ]
+          },
+          "moments": {
+            "items": {
+              "$ref": "#/components/schemas/PersonMoment"
+            },
+            "type": "array",
+            "title": "Moments",
+            "description": "Newest first, ten at most.",
+            "default": []
+          },
+          "coming_up": {
+            "items": {
+              "$ref": "#/components/schemas/ComingUp"
+            },
+            "type": "array",
+            "title": "Coming Up",
+            "description": "Soonest first, five at most.",
+            "default": []
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/SharedPlace"
+            },
+            "type": "array",
+            "title": "Places",
+            "default": []
+          },
+          "together": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimeTogether"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -12434,7 +13004,8 @@
           "markdown",
           "card"
         ],
-        "title": "PersonPage"
+        "title": "PersonPage",
+        "description": "Someone's page, with lines that mention them, what's coming up and time together."
       },
       "PersonSummary": {
         "properties": {
@@ -12747,6 +13318,66 @@
         "title": "Place",
         "description": "Somewhere your visits gathered: named by you or Kumo, or by the phone's map until then."
       },
+      "PlaceCompanion": {
+        "properties": {
+          "person": {
+            "type": "string",
+            "title": "Person",
+            "description": "Their People page."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo",
+            "description": "Their card, for the photo route."
+          },
+          "visits": {
+            "type": "integer",
+            "title": "Visits",
+            "description": "The days you were there together."
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CompanionNext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "person",
+          "name",
+          "visits"
+        ],
+        "title": "PlaceCompanion",
+        "description": "Someone you went there with, from what's written and the calendar, never from tracking."
+      },
       "PlaceEdit": {
         "properties": {
           "name": {
@@ -12858,6 +13489,31 @@
         "title": "PlaceKind",
         "description": "What a place is to you. Home is set apart: there's only ever one, and you choose it."
       },
+      "PlaceMoment": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "journal": {
+            "type": "string",
+            "title": "Journal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "text",
+          "journal"
+        ],
+        "title": "PlaceMoment",
+        "description": "The newest line in the journal, on a day you were there, that names the place."
+      },
       "PlacePage": {
         "properties": {
           "place": {
@@ -12880,6 +13536,24 @@
               }
             ],
             "title": "Line"
+          },
+          "companions": {
+            "items": {
+              "$ref": "#/components/schemas/PlaceCompanion"
+            },
+            "type": "array",
+            "title": "Companions",
+            "default": []
+          },
+          "moment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlaceMoment"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -12888,7 +13562,7 @@
           "visits"
         ],
         "title": "PlacePage",
-        "description": "A place with its latest visits, and Kumo's line on what it is to you, once written."
+        "description": "A place with its latest visits, and Kumo's line on what it is to you, once written.\n\n`companions`: who you went with, most days together first, at most six: someone named beside\nthe place in the journal on a day you were there, the one it's named after (Leo's), or on the\ncalendar there with you in the next two weeks (`next`)."
       },
       "PlacePut": {
         "properties": {
@@ -13731,6 +14405,90 @@
         ],
         "title": "Sample"
       },
+      "SearchDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "gist": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gist"
+          },
+          "journal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journal"
+          },
+          "excerpt": {
+            "type": "string",
+            "title": "Excerpt",
+            "description": "What it says that matched."
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "gist",
+          "journal",
+          "excerpt"
+        ],
+        "title": "SearchDay",
+        "description": "A day the search found, to open in Days: from its journal page or a note about it."
+      },
+      "SearchMessage": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "thread": {
+            "type": "string",
+            "title": "Thread"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment"
+          },
+          "yours": {
+            "type": "boolean",
+            "title": "Yours"
+          },
+          "excerpt": {
+            "type": "string",
+            "title": "Excerpt",
+            "description": "Its words, up to 240 characters."
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "thread",
+          "position",
+          "at",
+          "yours",
+          "excerpt"
+        ],
+        "title": "SearchMessage",
+        "description": "A message the search found; open it at its position in its thread."
+      },
       "ServerInfo": {
         "properties": {
           "name": {
@@ -14103,6 +14861,25 @@
         ],
         "title": "SharedLink",
         "description": "A link you shared, with what the server read from the page, to show as a card."
+      },
+      "SharedPlace": {
+        "properties": {
+          "place": {
+            "type": "string",
+            "title": "Place"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "place",
+          "title"
+        ],
+        "title": "SharedPlace",
+        "description": "A place page in memory that names them."
       },
       "Shelf": {
         "type": "string",
@@ -14852,6 +15629,32 @@
         "title": "ThreadsRead",
         "description": "Every open thread, then done ones newest first, a page at a time."
       },
+      "TimeTogether": {
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date",
+            "title": "Since"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "hours": {
+            "type": "number",
+            "title": "Hours",
+            "description": "From timed events with them, to the half hour."
+          }
+        },
+        "type": "object",
+        "required": [
+          "since",
+          "days",
+          "hours"
+        ],
+        "title": "TimeTogether",
+        "description": "Time together since `since` (the last 90 days), from the journal, notes and calendar."
+      },
       "TimeZoneName": {
         "type": "string",
         "format": "iana-time-zone",
@@ -15046,6 +15849,27 @@
           "kilometres": {
             "type": "integer",
             "title": "Kilometres"
+          },
+          "latitude": {
+            "type": "number",
+            "title": "Latitude",
+            "description": "Where most of the time went.",
+            "default": 0
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude",
+            "default": 0
+          },
+          "bounds": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TripBounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -15058,7 +15882,37 @@
           "cities",
           "kilometres"
         ],
-        "title": "Trip"
+        "title": "Trip",
+        "description": "A stretch away from home, for the year's globe and its trip cards."
+      },
+      "TripBounds": {
+        "properties": {
+          "south": {
+            "type": "number",
+            "title": "South"
+          },
+          "west": {
+            "type": "number",
+            "title": "West"
+          },
+          "north": {
+            "type": "number",
+            "title": "North"
+          },
+          "east": {
+            "type": "number",
+            "title": "East"
+          }
+        },
+        "type": "object",
+        "required": [
+          "south",
+          "west",
+          "north",
+          "east"
+        ],
+        "title": "TripBounds",
+        "description": "The box around the time spent away, to fit the trip's map to; at least 2 km across."
       },
       "TripsRead": {
         "properties": {
