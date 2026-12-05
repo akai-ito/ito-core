@@ -1,7 +1,7 @@
 from enum import StrEnum
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from ito.core.models import Model, Moment
 
@@ -63,6 +63,41 @@ class EventEdit(Model):
     start: Moment | None = None
     end: Moment | None = None
     location: Annotated[str | None, Field(max_length=200)] = None
+
+
+class GuessAnswer(Model):
+    """Your answer to one of Kumo's guesses at your day: right, the activity, or your words."""
+
+    model_config = Model.model_config | {
+        "json_schema_extra": {
+            "oneOf": [
+                {"required": ["right"], "properties": {"right": {"const": True}}},
+                {"required": ["activity"], "properties": {"activity": {"not": {"type": "null"}}}},
+                {"required": ["text"], "properties": {"text": {"type": "string"}}},
+            ]
+        }
+    }
+
+    right: Annotated[Literal[True] | None, Field(description="The guess was right.")] = None
+    # Why: FastAPI validates a body after parsing its JSON, where strict mode wants an enum member.
+    activity: Annotated[
+        Activity | None, Field(strict=False, description="What it really was, from Not right?")
+    ] = None
+    text: Annotated[
+        str | None,
+        Field(
+            min_length=1,
+            max_length=60,
+            description="Something else, in a few words, which becomes its title.",
+        ),
+    ] = None
+
+    @model_validator(mode="after")
+    def _one(self) -> Self:
+        if sum(given is not None for given in (self.right, self.activity, self.text)) != 1:
+            message = "Answer with one of right, activity or text."
+            raise ValueError(message)
+        return self
 
 
 class CalendarChange(Model):

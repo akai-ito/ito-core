@@ -4,7 +4,7 @@ from typing import Annotated, cast
 from fastapi import APIRouter, Query, Request, status
 
 from ito.calendar.calendar import Calendars
-from ito.calendar.models import CalendarItem, EventEdit, EventsRead
+from ito.calendar.models import CalendarItem, EventEdit, EventsRead, GuessAnswer
 from ito.http.auth import Authorized
 from ito.http.problems import problems
 
@@ -29,6 +29,15 @@ async def list_events(
 async def change_event(uid: str, edit: EventEdit, request: Request) -> CalendarItem:
     """Move or rename an event by its uid, on any day (#224)."""
     return await _calendars(request).change(uid, edit)
+
+
+@router.post("/events/{uid}/guess", responses=problems(400, 401, 404, 409, 422, 502))
+async def answer_guess(uid: str, answer: GuessAnswer, request: Request) -> CalendarItem:
+    """Answer one of Kumo's guesses at your day: right, what it really was, or your words.
+
+    It becomes yours rather than a guess, and Kumo's next guesses learn from it.
+    """
+    return await _calendars(request).correct(uid, answer.activity, answer.text)
 
 
 @router.delete(
