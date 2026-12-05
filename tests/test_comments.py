@@ -1,8 +1,9 @@
 """The comment rule for src/: a comment gives a reason or isn't there.
 
 Every # comment starts with "Why:" (lines right below it continue it). Docstrings appear only
-where they become documentation someone reads elsewhere: protocol models and enums (the spec's
-descriptions), routes (the spec's operations) and CLI commands (--help).
+where they become documentation read elsewhere: protocol models and enums (the spec's
+descriptions), routes (its operations), CLI commands (--help) and Kumo's tools (what the model
+reads to choose them).
 """
 
 import ast
@@ -14,7 +15,7 @@ import pytest
 
 source = Path(__file__).parents[1] / "src" / "ito"
 documented_bases = {"Model", "BaseModel", "StrEnum"}
-documented_decorators = {"get", "put", "post", "delete", "patch", "command", "callback"}
+documented_decorators = {"get", "put", "post", "delete", "patch", "command", "callback", "tool"}
 
 
 def files() -> list[Path]:

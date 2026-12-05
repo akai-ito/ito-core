@@ -21,7 +21,9 @@
         "body": {
           "settings": {
             "lead_name": "Kumo",
-            "time_zone": "UTC"
+            "time_zone": "UTC",
+            "model": null,
+            "effort": null
           },
           "cursor": 0
         }
@@ -67,7 +69,9 @@
         },
         "body": {
           "lead_name": "Mira",
-          "time_zone": "Europe/London"
+          "time_zone": "Europe/London",
+          "model": null,
+          "effort": null
         }
       }
     },
@@ -81,7 +85,9 @@
         "key": "settings",
         "value": {
           "lead_name": "Mira",
-          "time_zone": "Europe/London"
+          "time_zone": "Europe/London",
+          "model": null,
+          "effort": null
         }
       }
     }
