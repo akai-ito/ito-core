@@ -1071,7 +1071,7 @@
                 "schema": {
                   "anyOf": [
                     {
-                      "$ref": "#/components/schemas/ito__desk__models__Card"
+                      "$ref": "#/components/schemas/Card"
                     },
                     {
                       "type": "null"
@@ -5958,7 +5958,7 @@
           "changed_at": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Output"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -5986,7 +5986,7 @@
           "since": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Output"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -6008,7 +6008,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -6101,7 +6101,7 @@
             "default": false
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           }
         },
         "type": "object",
@@ -6150,7 +6150,7 @@
             "title": "Answer"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           }
         },
         "type": "object",
@@ -6174,7 +6174,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -6236,7 +6236,7 @@
             "title": "Size"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           }
         },
         "type": "object",
@@ -6275,7 +6275,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -6319,7 +6319,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -6378,7 +6378,7 @@
           "pushed_at": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Output"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -6564,7 +6564,7 @@
           "at": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Output"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -6586,7 +6586,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -6632,10 +6632,10 @@
             "title": "Title"
           },
           "start": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "end": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "all_day": {
             "type": "boolean",
@@ -6793,7 +6793,7 @@
           "since": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Output"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -6821,7 +6821,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -6861,6 +6861,146 @@
         ],
         "title": "CapabilityState",
         "description": "Off, working, or needing you (a password that stopped working, say)."
+      },
+      "Card": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CardKind"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "It leaves by itself then."
+          },
+          "changed_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/CardOption"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "allows_text": {
+            "type": "boolean",
+            "title": "Allows Text"
+          },
+          "state": {
+            "$ref": "#/components/schemas/CardState"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "motion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motion"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text",
+            "description": "question and offer: what Kumo asks or offers."
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose",
+            "description": "times: what the times are for."
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/Slot"
+            },
+            "type": "array",
+            "title": "Slots"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail",
+            "description": "draft, invite and commit: what the card is about, by kind."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "at",
+          "until",
+          "changed_at",
+          "title",
+          "options",
+          "allows_text",
+          "state",
+          "answer",
+          "motion",
+          "text",
+          "purpose",
+          "slots",
+          "detail"
+        ],
+        "title": "Card",
+        "description": "Something waiting on you on your Desk: a draft, an invite, times, a question or an offer."
       },
       "CardAnswer": {
         "properties": {
@@ -6931,7 +7071,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -6999,7 +7139,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -7018,7 +7158,7 @@
             "title": "Key"
           },
           "value": {
-            "$ref": "#/components/schemas/ito__desk__models__Card"
+            "$ref": "#/components/schemas/Card"
           }
         },
         "type": "object",
@@ -7212,7 +7352,7 @@
           "changed_at": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Output"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -7292,7 +7432,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -7371,6 +7511,67 @@
         "title": "Compaction",
         "description": "Whether Kumo may compact a long conversation, and from how many tokens it must."
       },
+      "ContactCard": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "emails": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Emails"
+          },
+          "phones": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Phones"
+          },
+          "addresses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Addresses"
+          },
+          "birthday": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birthday"
+          },
+          "work": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "emails",
+          "phones",
+          "addresses",
+          "birthday",
+          "work"
+        ],
+        "title": "ContactCard"
+      },
       "Day": {
         "type": "string",
         "format": "date"
@@ -7448,7 +7649,7 @@
             "title": "Mood"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           }
         },
         "type": "object",
@@ -7467,7 +7668,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -7527,7 +7728,7 @@
           },
           "waiting": {
             "items": {
-              "$ref": "#/components/schemas/ito__desk__models__Card"
+              "$ref": "#/components/schemas/Card"
             },
             "type": "array",
             "title": "Waiting"
@@ -7571,7 +7772,7 @@
             "$ref": "#/components/schemas/Environment"
           },
           "registered_at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           }
         },
         "type": "object",
@@ -7607,7 +7808,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -7641,7 +7842,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -7721,7 +7922,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -7787,7 +7988,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "text": {
             "type": "string",
@@ -7815,7 +8016,7 @@
           "undone_at": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Output"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -7825,7 +8026,7 @@
           "wrong_at": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Output"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -7963,12 +8164,12 @@
             "$ref": "#/components/schemas/Trigger"
           },
           "started_at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "ended_at": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Output"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -8014,7 +8215,7 @@
           "seen_at": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Output"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -8045,7 +8246,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -8165,7 +8366,7 @@
       "DreamStep": {
         "properties": {
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "group": {
             "$ref": "#/components/schemas/StepGroup"
@@ -8225,7 +8426,7 @@
           "start": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Input"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -8235,7 +8436,7 @@
           "end": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Input"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -8278,7 +8479,7 @@
       "Evidence": {
         "properties": {
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "$ref": "#/components/schemas/EvidenceKind"
@@ -8339,7 +8540,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -8387,7 +8588,7 @@
             "title": "Note"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           }
         },
         "type": "object",
@@ -8614,7 +8815,7 @@
           "uploaded_at": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Output"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -8624,7 +8825,7 @@
           "last_point_at": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Output"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -8709,7 +8910,7 @@
             "title": "Fix"
           },
           "since": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           }
         },
         "type": "object",
@@ -8748,7 +8949,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -8782,7 +8983,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -8842,7 +9043,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "text": {
             "type": "string",
@@ -9063,10 +9264,10 @@
             "title": "Version"
           },
           "made_at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "changed_at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "note": {
             "anyOf": [
@@ -9132,7 +9333,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -9199,7 +9400,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -9286,7 +9487,7 @@
             "title": "Title"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "what": {
             "type": "string",
@@ -9390,7 +9591,7 @@
           "changed_at": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Output"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -9470,7 +9671,7 @@
             "title": "Text"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "position": {
             "type": "integer",
@@ -9517,7 +9718,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -9588,7 +9789,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -9728,12 +9929,9 @@
         ],
         "title": "ModelsRead"
       },
-      "Moment-Input": {
+      "Moment": {
         "type": "string",
         "format": "date-time"
-      },
-      "Moment-Output": {
-        "type": "string"
       },
       "Motion": {
         "properties": {
@@ -9768,15 +9966,15 @@
             "title": "Version"
           },
           "started_at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "changed_at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "done_at": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Output"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -9848,7 +10046,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -9929,7 +10127,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -10232,7 +10430,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -10266,7 +10464,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -10327,7 +10525,7 @@
           "changed_at": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Output"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -10370,10 +10568,10 @@
       "Pause": {
         "properties": {
           "since": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "until": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "known": {
             "type": "boolean",
@@ -10396,7 +10594,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -10478,7 +10676,7 @@
           "card": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ito__people__people__Card"
+                "$ref": "#/components/schemas/ContactCard"
               },
               {
                 "type": "null"
@@ -10544,7 +10742,7 @@
           "changed_at": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Output"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -10568,7 +10766,7 @@
       "PhotoPoint": {
         "properties": {
           "at": {
-            "$ref": "#/components/schemas/Moment-Input"
+            "$ref": "#/components/schemas/Moment"
           },
           "latitude": {
             "type": "number",
@@ -10722,7 +10920,7 @@
           "first_visit": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Output"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -10732,7 +10930,7 @@
           "last_visit": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Output"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -10889,7 +11087,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -11230,15 +11428,15 @@
             "title": "Options"
           },
           "asked_at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "changed_at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "later_at": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Output"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -11344,7 +11542,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -11404,7 +11602,7 @@
             "title": "Version"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "what": {
             "type": "string",
@@ -11566,7 +11764,7 @@
       "Sample": {
         "properties": {
           "at": {
-            "$ref": "#/components/schemas/Moment-Input"
+            "$ref": "#/components/schemas/Moment"
           },
           "latitude": {
             "type": "number",
@@ -11715,7 +11913,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -11839,7 +12037,7 @@
             "title": "State"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "thread": {
             "anyOf": [
@@ -11870,7 +12068,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -11975,7 +12173,7 @@
             "title": "Versions"
           },
           "changed_at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           }
         },
         "type": "object",
@@ -12011,10 +12209,10 @@
       "Slot": {
         "properties": {
           "start": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "end": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "note": {
             "anyOf": [
@@ -12137,7 +12335,7 @@
             "title": "Position"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           }
         },
         "type": "object",
@@ -12163,7 +12361,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -12297,7 +12495,7 @@
             "$ref": "#/components/schemas/ThreadState"
           },
           "started_at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           }
         },
         "type": "object",
@@ -12317,7 +12515,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -12412,7 +12610,7 @@
             "$ref": "#/components/schemas/Stage"
           },
           "since": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "note": {
             "anyOf": [
@@ -12462,7 +12660,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -12518,7 +12716,7 @@
       "TrailPoint": {
         "properties": {
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "latitude": {
             "type": "number",
@@ -12669,12 +12867,12 @@
             "title": "Error"
           },
           "started_at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "ended_at": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Output"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -12705,7 +12903,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -12804,7 +13002,7 @@
             "$ref": "#/components/schemas/UploadState"
           },
           "expires_at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "attachment": {
             "anyOf": [
@@ -12920,12 +13118,12 @@
             "title": "Candidates"
           },
           "arrived_at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "departed_at": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Output"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -12993,12 +13191,12 @@
       "VisitIn": {
         "properties": {
           "arrived_at": {
-            "$ref": "#/components/schemas/Moment-Input"
+            "$ref": "#/components/schemas/Moment"
           },
           "departed_at": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Input"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -13049,7 +13247,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -13087,7 +13285,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "title": {
             "type": "string",
@@ -13129,7 +13327,7 @@
             "title": "Motion"
           },
           "set_at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           }
         },
         "type": "object",
@@ -13172,7 +13370,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -13204,7 +13402,7 @@
           "at": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Moment-Input"
+                "$ref": "#/components/schemas/Moment"
               },
               {
                 "type": "null"
@@ -13272,7 +13470,7 @@
             "title": "Id"
           },
           "at": {
-            "$ref": "#/components/schemas/Moment-Output"
+            "$ref": "#/components/schemas/Moment"
           },
           "kind": {
             "type": "string",
@@ -13409,207 +13607,6 @@
         },
         "type": "object",
         "title": "Wrong"
-      },
-      "ito__desk__models__Card": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/CardKind"
-          },
-          "at": {
-            "$ref": "#/components/schemas/Moment-Output"
-          },
-          "until": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Moment-Output"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "It leaves by itself then."
-          },
-          "changed_at": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Moment-Output"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "options": {
-            "items": {
-              "$ref": "#/components/schemas/CardOption"
-            },
-            "type": "array",
-            "title": "Options"
-          },
-          "allows_text": {
-            "type": "boolean",
-            "title": "Allows Text"
-          },
-          "state": {
-            "$ref": "#/components/schemas/CardState"
-          },
-          "answer": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/CardAnswer"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "motion": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Motion"
-          },
-          "text": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Text",
-            "description": "question and offer: what Kumo asks or offers."
-          },
-          "purpose": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Purpose",
-            "description": "times: what the times are for."
-          },
-          "slots": {
-            "items": {
-              "$ref": "#/components/schemas/Slot"
-            },
-            "type": "array",
-            "title": "Slots"
-          },
-          "detail": {
-            "anyOf": [
-              {
-                "additionalProperties": {
-                  "$ref": "#/components/schemas/JsonValue"
-                },
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Detail",
-            "description": "draft, invite and commit: what the card is about, by kind."
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "kind",
-          "at",
-          "until",
-          "changed_at",
-          "title",
-          "options",
-          "allows_text",
-          "state",
-          "answer",
-          "motion",
-          "text",
-          "purpose",
-          "slots",
-          "detail"
-        ],
-        "title": "Card",
-        "description": "Something waiting on you on your Desk: a draft, an invite, times, a question or an offer."
-      },
-      "ito__people__people__Card": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "emails": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Emails"
-          },
-          "phones": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Phones"
-          },
-          "addresses": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Addresses"
-          },
-          "birthday": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Birthday"
-          },
-          "work": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Work"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "emails",
-          "phones",
-          "addresses",
-          "birthday",
-          "work"
-        ],
-        "title": "Card"
       }
     },
     "securitySchemes": {

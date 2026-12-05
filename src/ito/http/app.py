@@ -169,6 +169,8 @@ def create_app(
 
     app = FastAPI(
         title="Ito",
+        # Why: one schema per model, read and written alike, so apps generate one type for each.
+        separate_input_output_schemas=False,
         version=__version__,
         summary="Commands in, one resumable stream of changes out.",
         lifespan=lifespan,

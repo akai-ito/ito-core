@@ -39,7 +39,7 @@ class PeopleRead(Model):
     cursor: int
 
 
-class Card(Model):
+class ContactCard(Model):
     name: str
     emails: tuple[str, ...]
     phones: tuple[str, ...]
@@ -51,7 +51,7 @@ class Card(Model):
 class PersonPage(Model):
     person: PersonSummary
     markdown: str
-    card: Card | None
+    card: ContactCard | None
 
 
 class CircleOrder(Model):
@@ -141,7 +141,7 @@ class People:
         card = None
         if facts is not None:
             work = " · ".join(x for x in (facts.job_title, facts.organisation) if x) or None
-            card = Card(
+            card = ContactCard(
                 name=facts.name,
                 emails=tuple(e.value for e in facts.emails),
                 phones=tuple(p.value for p in facts.phones),
