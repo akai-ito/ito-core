@@ -92,7 +92,7 @@ async def test_kumo_writes_its_lines_in_life(scenario: Scenario) -> None:
     assert "Dinner at Orrin's with Leo" in engine.lined[0]
 
 
-async def test_lifes_screens_read_who_what_and_when(scenario: Scenario) -> None:
+async def test_life_reads_who_what_and_when(scenario: Scenario) -> None:
     """Life's screens read who, what and when.
 
     With a journal day at Orrin's with Leo, a note about him, a project in motion, a page Kumo
