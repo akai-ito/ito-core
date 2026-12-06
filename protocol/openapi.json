@@ -10325,6 +10325,11 @@
       },
       "FileVersion": {
         "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "description": "Its number, counting the first shown as 1."
+          },
           "attachment": {
             "$ref": "#/components/schemas/Attachment"
           },
@@ -10345,6 +10350,7 @@
         },
         "type": "object",
         "required": [
+          "version",
           "attachment",
           "note",
           "at"
@@ -11572,6 +11578,18 @@
               }
             ],
             "title": "Thread"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position",
+            "description": "The main-chat message Kumo was answering when it made the page."
           }
         },
         "type": "object",
@@ -11585,7 +11603,8 @@
           "made_at",
           "changed_at",
           "note",
-          "thread"
+          "thread",
+          "position"
         ],
         "title": "Made",
         "description": "A page Kumo made for a rich, lasting answer: a gallery guide, a menu pick, a day's plan.\n\nIts content follows `made.schema.json`: sections that fold, things to tick, pictures."
@@ -11660,6 +11679,14 @@
             "type": "object",
             "title": "Ticks"
           },
+          "ticked_at": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Moment"
+            },
+            "type": "object",
+            "title": "Ticked At",
+            "description": "When you ticked each item ticked now, by its id."
+          },
           "cursor": {
             "type": "integer",
             "title": "Cursor"
@@ -11670,6 +11697,7 @@
           "made",
           "content",
           "ticks",
+          "ticked_at",
           "cursor"
         ],
         "title": "MadeDetail"
@@ -12424,6 +12452,18 @@
               }
             ],
             "title": "Merged Into"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position",
+            "description": "The main-chat message Kumo was answering when it started it."
           }
         },
         "type": "object",
@@ -12440,7 +12480,8 @@
           "changed_at",
           "done_at",
           "outcome",
-          "merged_into"
+          "merged_into",
+          "position"
         ],
         "title": "Motion",
         "description": "Something unfolding over weeks that you come back to: a role, training, a trip, a project.\n\nIts content, by kind, follows the motion schema (`motion.schema.json`); your taps are its\nstate. Active ones are pinned above the chat."
@@ -12515,6 +12556,14 @@
             "type": "object",
             "title": "State"
           },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/WhatChanged"
+            },
+            "type": "array",
+            "title": "Changes",
+            "description": "The 20 newest changes, newest first."
+          },
           "cursor": {
             "type": "integer",
             "title": "Cursor"
@@ -12525,6 +12574,7 @@
           "motion",
           "content",
           "state",
+          "changes",
           "cursor"
         ],
         "title": "MotionDetail"
@@ -13496,15 +13546,9 @@
             "title": "Alt"
           },
           "source_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Url"
+            "type": "string",
+            "title": "Source Url",
+            "description": "The page it came from, as keep_image gave it."
           },
           "credit": {
             "anyOf": [
@@ -13521,7 +13565,8 @@
         "type": "object",
         "required": [
           "attachment",
-          "alt"
+          "alt",
+          "source_url"
         ],
         "title": "Picture",
         "description": "A picture Ito keeps, with where it came from."
@@ -17058,6 +17103,45 @@
           "sun"
         ],
         "title": "Weekday"
+      },
+      "WhatChanged": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Moment"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "examples": [
+              "Booked the Uffizi, 8:15 Saturday"
+            ]
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position",
+            "description": "The main-chat message Kumo was answering when it made the change."
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "at",
+          "note",
+          "position"
+        ],
+        "title": "WhatChanged",
+        "description": "One entry of a thing's \"What changed\": a version, with Kumo's note on it."
       },
       "Whereabouts": {
         "properties": {

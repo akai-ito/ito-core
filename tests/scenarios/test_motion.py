@@ -22,7 +22,9 @@ async def test_kumo_keeps_an_errand_in_motion(scenario: Scenario) -> None:
     """Kumo keeps an errand in motion.
 
     You ask Kumo to find a scuba centre for the weekend. It starts a thing in motion with what's
-    to do; you tick one item off on your phone, and Kumo later marks the booking done.
+    to do; you tick one item off on your phone, and Kumo later marks the booking done. The thing
+    points back at the message that started it, and What changed lists both changes, newest
+    first, each with the message Kumo was answering.
     """
     engine = scenario.server.engine
     engine.next_turn(
@@ -61,14 +63,23 @@ async def test_kumo_keeps_an_errand_in_motion(scenario: Scenario) -> None:
         await phone.post("/v1/messages", json={"id": "msg-2", "text": "Halcyon replied, book it"})
         await changes.until(turn_ended)
         detail: dict[str, Any] = (await phone.get(f"/v1/motion/{thing}")).json()
+        chat = (await phone.get("/v1/threads/main/messages")).json()["messages"]
     assert detail["content"]["todo"][1]["done"] is True
     assert detail["state"] == {"todo": {"t1": {"done": True}}}
+    said = {m["id"]: m["position"] for m in chat}
+    assert detail["motion"]["position"] == said["msg-1"]
+    assert [(c["version"], c["note"], c["position"]) for c in detail["changes"]] == [
+        (2, "Booked Halcyon Divers", said["msg-2"]),
+        (1, "They asked me to find a centre", said["msg-1"]),
+    ]
 
 
 async def test_kumo_makes_a_page_you_tick(scenario: Scenario) -> None:
     """Kumo makes a page you come back to.
 
-    Kumo makes a gallery guide as a Made page; you tick off a room as you go.
+    Kumo makes a gallery guide as a Made page, from the message that asked for it. A cover
+    without where it came from is refused. You tick off a room as you go, and the page keeps when
+    you ticked it.
     """
     content: dict[str, JsonValue] = {
         "intro": "Two hours at the Northwind Gallery.",
@@ -80,11 +91,13 @@ async def test_kumo_makes_a_page_you_tick(scenario: Scenario) -> None:
             }
         ],
     }
-    scenario.server.engine.next_turn(
-        Call(
-            tool="make_made_page",
-            arguments={"title": "Gallery guide", "summary": "Two hours", "content": content},
-        ),
+    engine = scenario.server.engine
+    guide: dict[str, JsonValue] = {"title": "Gallery guide", "summary": "Two hours"}
+    guide["content"] = content
+    nameless: dict[str, JsonValue] = {**guide, "cover": {"attachment": "a_1", "alt": "A room"}}
+    engine.next_turn(
+        Call(tool="make_made_page", arguments=nameless),
+        Call(tool="make_made_page", arguments=guide),
         *reply("Here's your guide."),
     )
     async with scenario.follow(after=0) as changes, scenario.client() as phone:
@@ -93,4 +106,9 @@ async def test_kumo_makes_a_page_you_tick(scenario: Scenario) -> None:
         await changes.until(turn_ended)
         page = made[-1]["key"]
         await phone.put(f"/v1/made/{page}/state", json={"item": "i1", "done": True})
-        assert (await phone.get(f"/v1/made/{page}")).json()["ticks"] == {"i1": True}
+        detail = (await phone.get(f"/v1/made/{page}")).json()
+        chat = (await phone.get("/v1/threads/main/messages")).json()["messages"]
+    assert "source_url" in engine.called[0][1]
+    assert detail["ticks"] == {"i1": True}
+    assert detail["ticked_at"] == {"i1": "2026-12-04T09:00:00.000Z"}
+    assert detail["made"]["position"] == next(m["position"] for m in chat if m["id"] == "msg-1")

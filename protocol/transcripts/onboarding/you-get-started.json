@@ -217,7 +217,8 @@
           "changed_at": "2026-12-04T09:00:00.000Z",
           "done_at": null,
           "outcome": null,
-          "merged_into": null
+          "merged_into": null,
+          "position": null
         }
       }
     },

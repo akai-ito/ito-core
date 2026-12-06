@@ -460,7 +460,9 @@ def build_chat(kumo: Kumo) -> MCPServer:
         return await conversation.ask(_thread(kumo, context), question, options)
 
     memory_tools.register(tools, kumo.memory, ask_in_chat)
-    motion_tools.register(tools, kumo.motions, ask_in_chat)
+    motion_tools.register(
+        tools, kumo.motions, ask_in_chat, lambda context: _caller(kumo, context).thread
+    )
     made_tools.register(
         tools, kumo.made, ask_in_chat, lambda context: _caller(kumo, context).thread
     )
@@ -577,7 +579,7 @@ def build_work(kumo: Kumo) -> MCPServer:
     _shared(kumo, tools, work=True)
     onboarding_tools.register(tools, kumo.getting_started)
     memory_tools.register(tools, kumo.memory, None)
-    motion_tools.register(tools, kumo.motions, None)
+    motion_tools.register(tools, kumo.motions, None, lambda c: _caller(kumo, c).thread)
     made_tools.register(tools, kumo.made, None, lambda c: _caller(kumo, c).thread)
 
     @tools.tool()

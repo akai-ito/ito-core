@@ -113,7 +113,8 @@
           "changed_at": "2026-12-04T09:00:00.000Z",
           "done_at": null,
           "outcome": null,
-          "merged_into": null
+          "merged_into": null,
+          "position": null
         }
       }
     },
@@ -135,7 +136,8 @@
           "made_at": "2026-12-04T09:00:00.000Z",
           "changed_at": "2026-12-04T09:00:00.000Z",
           "note": null,
-          "thread": null
+          "thread": null,
+          "position": null
         }
       }
     },
@@ -594,7 +596,8 @@
               "changed_at": "2026-12-04T09:00:00.000Z",
               "done_at": null,
               "outcome": null,
-              "merged_into": null
+              "merged_into": null,
+              "position": null
             }
           ],
           "threads": [
@@ -676,7 +679,8 @@
               "made_at": "2026-12-04T09:00:00.000Z",
               "changed_at": "2026-12-04T09:00:00.000Z",
               "note": null,
-              "thread": null
+              "thread": null,
+              "position": null
             }
           ],
           "messages": [

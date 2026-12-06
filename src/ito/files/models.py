@@ -66,6 +66,7 @@ class FinishUpload(Model):
 
 
 class FileVersion(Model):
+    version: Annotated[int, Field(description="Its number, counting the first shown as 1.")]
     attachment: Attachment
     note: str | None
     at: Moment

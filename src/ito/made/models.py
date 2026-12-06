@@ -10,7 +10,7 @@ class Picture(Model):
 
     attachment: str
     alt: str
-    source_url: str | None = None
+    source_url: Annotated[str, Field(description="The page it came from, as keep_image gave it.")]
     credit: str | None = None
 
 
@@ -30,12 +30,19 @@ class Made(Model):
     changed_at: Moment
     note: Annotated[str | None, Field(description="What changed last, shown on the page.")]
     thread: str | None
+    position: Annotated[
+        int | None,
+        Field(description="The main-chat message Kumo was answering when it made the page."),
+    ]
 
 
 class MadeDetail(Model):
     made: Made
     content: dict[str, JsonValue]
     ticks: dict[str, bool]
+    ticked_at: Annotated[
+        dict[str, Moment], Field(description="When you ticked each item ticked now, by its id.")
+    ]
     cursor: int
 
 

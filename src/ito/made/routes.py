@@ -25,8 +25,14 @@ async def list_made(request: Request, db: StoreDep) -> MadeRead:
 @router.get("/{made}", responses=problems(401, 404))
 async def read_made(made: str, request: Request, db: StoreDep) -> MadeDetail:
     """Read one page Kumo made, with what you've ticked."""
-    page, content, ticks = await _pages(request).detail(made)
-    return MadeDetail(made=page, content=content, ticks=ticks, cursor=await db.read(cursor))
+    found = await _pages(request).detail(made)
+    return MadeDetail(
+        made=found.made,
+        content=found.content,
+        ticks=found.ticks,
+        ticked_at=found.ticked_at,
+        cursor=await db.read(cursor),
+    )
 
 
 @router.put("/{made}/state", responses=problems(400, 401, 404, 422))

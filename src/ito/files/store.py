@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy import Connection, Row, delete, insert, select, update
+from sqlalchemy import Connection, Row, delete, insert, literal_column, select, update
 
 from ito.files.models import (
     Attachment,
@@ -178,13 +178,14 @@ def _shown(connection: Connection, id_: str) -> ShownFile:
         select(file_versions.c.note, file_versions.c.at, attachments)
         .join(attachments, attachments.c.id == file_versions.c.attachment)
         .where(file_versions.c.file == id_)
-        .order_by(file_versions.c.at)
+        .order_by(file_versions.c.at, literal_column("file_versions.rowid"))
     )
     return ShownFile(
         id=row.id,
         name=row.name,
         versions=tuple(
-            FileVersion(attachment=_attachment(v), note=v.note, at=v.at) for v in versions
+            FileVersion(version=n, attachment=_attachment(v), note=v.note, at=v.at)
+            for n, v in enumerate(versions, start=1)
         ),
         changed_at=row.changed_at,
     )

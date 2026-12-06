@@ -282,6 +282,23 @@ def _latest_in_main(tx: Tx) -> int:
     return max(int(tx.execute(taken).scalar_one_or_none() or 1) - 1, 0)
 
 
+def came_from(connection: Connection, thread: str | None) -> int | None:
+    # Why: what Kumo makes points back at the main-chat message it answered: from the main chat,
+    # the last thing you said there; from a side thread, the thread's line; from work, nothing.
+    if thread is None:
+        return None
+    if thread != main:
+        found = select(threads.c.position).where(threads.c.id == thread)
+        return connection.execute(found).scalar_one_or_none()
+    said = (
+        select(messages.c.position)
+        .where((messages.c.thread == main) & (messages.c.role == Role.YOU))
+        .order_by(messages.c.position.desc())
+        .limit(1)
+    )
+    return connection.execute(said).scalar_one_or_none()
+
+
 def _counts(row: Row[tuple[object, ...]]) -> bool:
     return row.role == Role.YOU or row.kind != MessageKind.NOTE
 

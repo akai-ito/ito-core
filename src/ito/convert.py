@@ -83,6 +83,9 @@ class Converter:
         self._old_home = old_home
         self._new_home = new_home
         self.carried: dict[str, int] = {}
+        # Why: the old server numbered every message in one sequence; what Kumo made points at
+        # one, so each message's new thread and position is kept, by its old position.
+        self._positions: dict[int, tuple[str, int]] = {}
         self.skipped: dict[str, list[str]] = {}
         self._settings = {str(r["key"]): str(r["value"]) for r in _rows(old, "settings", "key")}
 
@@ -205,6 +208,7 @@ class Converter:
             if isinstance(turn, str):
                 turn_threads.setdefault(turn, where)
                 first_at.setdefault(turn, at)
+            self._positions[int(cast("int", row["position"]))] = (where, position)
             kumo = row["role"] != "user"
             kind = None
             if kumo:
@@ -501,6 +505,7 @@ class Converter:
             "done_at": None if not body.get("done_at") else _when(body["done_at"]),
             "outcome": body.get("outcome"),
             "merged_into": body.get("merged_into"),
+            "position": self._main_position(body.get("position")),
         }
         tx.execute(insert(motions).values(**values))
         tx.execute(
@@ -523,26 +528,29 @@ class Converter:
         ]
         states = [r for r in _rows(self._old, "made_states") if r.get("made") == id_]
         card = {k: body.get(k) for k in ("title", "summary", "cover", "for_day")}
-        ticks: dict[str, bool] = {}
-        if states:
-            state = json.loads(str(states[0]["state"]))
-            if isinstance(state, dict):
-                ticks = {
-                    str(k): bool(v.get("done") if isinstance(v, dict) else v)
-                    for k, v in cast("Body", state).items()
-                }
+        # Why: the old server kept each tick as when you ticked it, as {"ticks": {item: time}}.
+        state: object = json.loads(str(states[0]["state"])) if states else {}
+        old_ticks = cast("Body", state).get("ticks") if isinstance(state, dict) else None
+        ticked = cast("Body", old_ticks) if isinstance(old_ticks, dict) else {}
+        ticked_at = {str(k): _when(v).isoformat() for k, v in ticked.items() if isinstance(v, str)}
         tx.execute(
             insert(made).values(
                 id=id_,
                 card=json.dumps(card),
                 content=str(contents[0]["content"]) if contents else '{"sections": []}',
-                ticks=json.dumps(ticks),
+                ticks=json.dumps(dict.fromkeys(ticked_at, True)),
+                ticked_at=json.dumps(ticked_at),
                 version=int(cast("int", body.get("version") or 1)),
                 made_at=_when(body.get("made_at") or row["changed_at"]),
                 changed_at=_when(row["changed_at"]),
                 thread=body.get("thread"),
+                position=self._main_position(body.get("position")),
             )
         )
+
+    def _main_position(self, old: object) -> int | None:
+        where, position = self._positions.get(old, ("", 0)) if isinstance(old, int) else ("", 0)
+        return position if where == main else None
 
     def _places(self, tx: Tx) -> None:
         def place(row: Row) -> None:

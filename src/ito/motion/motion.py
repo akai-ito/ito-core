@@ -11,7 +11,7 @@ from ito.core.problems import ConflictError, InvalidError, NotFoundError
 from ito.core.schemas import problems
 from ito.motion import store
 from ito.motion.changes import ChangeError, apply, lists_of
-from ito.motion.models import Motion, MotionOutcome, MotionStatus, Salience, Tap
+from ito.motion.models import Motion, MotionOutcome, MotionStatus, Salience, Tap, WhatChanged
 from ito.store.database import Store
 
 type Fields = dict[str, JsonValue]
@@ -61,7 +61,15 @@ class Motions:
         return await self._store.read(store.find, id_) is not None
 
     async def start(
-        self, kind: str, title: str, summary: str, salience: Salience, content: Fields, note: str
+        self,
+        kind: str,
+        title: str,
+        summary: str,
+        salience: Salience,
+        content: Fields,
+        note: str,
+        *,
+        thread: str | None,
     ) -> Motion:
         if kind not in kinds:
             message = f"Start things in one of {', '.join(kinds)}."
@@ -71,10 +79,17 @@ class Motions:
             message = f"{title} isn't made properly yet: it needs {'; '.join(needs)}."
             raise InvalidError(message)
         card: Fields = {"title": title, "summary": summary, "pinned": True, "salience": salience}
-        return await self._store.write(store.start, self._ids.new("mo"), kind, card, content, note)
+        id_ = self._ids.new("mo")
+        return await self._store.write(store.start, id_, kind, card, content, note, thread)
 
     async def change(
-        self, id_: str, version: int, changes: Sequence[Mapping[str, JsonValue]], note: str
+        self,
+        id_: str,
+        version: int,
+        changes: Sequence[Mapping[str, JsonValue]],
+        note: str,
+        *,
+        thread: str | None,
     ) -> Motion:
         found = await self._found(id_)
         if version != found.motion.version:
@@ -87,11 +102,19 @@ class Motions:
         check_content(found.motion.kind, content)
         state = _without_ticks(found.state, changes)
         return await self._store.write(
-            store.save, id_, found.motion.kind, card, content, state, note
+            store.save, id_, found.motion.kind, card, content, state, note, thread
         )
 
     async def reshape(
-        self, id_: str, version: int, kind: str, content: Fields, card: Fields, note: str
+        self,
+        id_: str,
+        version: int,
+        kind: str,
+        content: Fields,
+        card: Fields,
+        note: str,
+        *,
+        thread: str | None,
     ) -> Motion:
         found = await self._found(id_)
         if version != found.motion.version:
@@ -99,17 +122,20 @@ class Motions:
             raise ConflictError(message)
         check_content(kind, content)
         merged = found.card | {k: v for k, v in card.items() if v is not None}
-        return await self._store.write(store.save, id_, kind, merged, content, found.state, note)
+        return await self._store.write(
+            store.save, id_, kind, merged, content, found.state, note, thread
+        )
 
-    async def restore(self, id_: str, version: int, note: str) -> Motion:
+    async def restore(self, id_: str, version: int, note: str, *, thread: str | None) -> Motion:
         found = await self._found(id_)
         old = await self._store.read(store.version_of, id_, version)
         if old is None:
             message = f"{found.motion.title} has no version {version}."
             raise NotFoundError(message)
         kind, card, content = old
+        restored = f"Restored {version}: {note}"
         return await self._store.write(
-            store.save, id_, kind, card, content, found.state, f"Restored {version}: {note}"
+            store.save, id_, kind, card, content, found.state, restored, thread
         )
 
     async def finish(
@@ -120,6 +146,8 @@ class Motions:
         summary: str | None,
         story: Fields | None,
         note: str,
+        *,
+        thread: str | None,
     ) -> Motion:
         found = await self._found(id_)
         if outcome is MotionOutcome.MERGED and not merged_into:
@@ -130,9 +158,9 @@ class Motions:
             content: Fields = {**found.content, "story": story}
             check_content(found.motion.kind, content)
             await self._store.write(
-                store.save, id_, found.motion.kind, card, content, found.state, note
+                store.save, id_, found.motion.kind, card, content, found.state, note, thread
             )
-        return await self._store.write(store.finish, id_, outcome, merged_into, card, note)
+        return await self._store.write(store.finish, id_, outcome, merged_into, card, note, thread)
 
     async def forget(self, id_: str) -> None:
         if not await self._store.write(store.forget, id_):
@@ -188,6 +216,9 @@ class Motions:
 
     async def detail(self, id_: str) -> store.Saved:
         return await self._found(id_)
+
+    async def changes(self, id_: str) -> list[WhatChanged]:
+        return await self._store.read(store.changes, id_)
 
 
 def _without_ticks(state: Fields, changes: Sequence[Mapping[str, JsonValue]]) -> Fields:

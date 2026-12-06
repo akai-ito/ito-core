@@ -10,6 +10,7 @@ from ito.motion.models import MotionOutcome, Salience
 from ito.motion.motion import Motions
 
 type Ask = Callable[[Context, str, list[str]], Awaitable[str | None]]
+type Here = Callable[[Context], str | None]
 
 
 async def _run[T](work: Awaitable[T]) -> T:
@@ -19,7 +20,7 @@ async def _run[T](work: Awaitable[T]) -> T:
         raise ToolError(failed.title) from failed
 
 
-def register(tools: MCPServer, motions: Motions, ask: Ask | None) -> None:
+def register(tools: MCPServer, motions: Motions, ask: Ask | None, here: Here) -> None:
     @tools.tool()
     async def start_motion(
         kind: Literal["career", "body", "trip", "project", "learning", "other"],
@@ -31,6 +32,7 @@ def register(tools: MCPServer, motions: Motions, ask: Ask | None) -> None:
             Field(description="Its whole content, in its kind's shape, an id on every item."),
         ],
         note: Annotated[str, Field(description="Why you're starting it, in a few words.")],
+        context: Context,
     ) -> str:
         """Start something that unfolds over weeks and that they'll come back to.
 
@@ -41,7 +43,11 @@ def register(tools: MCPServer, motions: Motions, ask: Ask | None) -> None:
         notes in its notes, never in the summary. A trip needs a cover and a photo for every
         place. It's pinned above their chat until it's done.
         """
-        started = await _run(motions.start(kind, title, summary, Salience(salience), content, note))
+        started = await _run(
+            motions.start(
+                kind, title, summary, Salience(salience), content, note, thread=here(context)
+            )
+        )
         return f"Started {started.id}, version {started.version}."
 
     @tools.tool()
@@ -57,6 +63,7 @@ def register(tools: MCPServer, motions: Motions, ask: Ask | None) -> None:
             ),
         ],
         note: Annotated[str, Field(description="What changed, in a few words.")],
+        context: Context,
     ) -> str:
         """Change a thing you've read, item by item, citing the version read_motion gave you.
 
@@ -64,7 +71,7 @@ def register(tools: MCPServer, motions: Motions, ask: Ask | None) -> None:
         something that ticks an item, such as “booked the Uffizi”, change it here: setting done
         is newer than a tick of theirs, so it wins.
         """
-        changed = await _run(motions.change(thing, version, changes, note))
+        changed = await _run(motions.change(thing, version, changes, note, thread=here(context)))
         return f"Changed {changed.title}: version {changed.version}."
 
     @tools.tool()
@@ -85,6 +92,7 @@ def register(tools: MCPServer, motions: Motions, ask: Ask | None) -> None:
             "achieved", "not_met", "let_go", "merged", "duplicate", "test", "elsewhere"
         ],
         note: str,
+        context: Context,
         merged_into: str | None = None,
         summary: str | None = None,
         story: Annotated[
@@ -97,7 +105,15 @@ def register(tools: MCPServer, motions: Motions, ask: Ask | None) -> None:
         It moves to History with its outcome and story, and stops being pinned.
         """
         done = await _run(
-            motions.finish(thing, MotionOutcome(outcome), merged_into, summary, story, note)
+            motions.finish(
+                thing,
+                MotionOutcome(outcome),
+                merged_into,
+                summary,
+                story,
+                note,
+                thread=here(context),
+            )
         )
         return f"{done.title} is done: {outcome}."
 
@@ -108,6 +124,7 @@ def register(tools: MCPServer, motions: Motions, ask: Ask | None) -> None:
         kind: Literal["career", "body", "trip", "project", "learning", "other"],
         content: dict[str, JsonValue],
         note: str,
+        context: Context,
         title: str | None = None,
         summary: str | None = None,
     ) -> str:
@@ -117,13 +134,15 @@ def register(tools: MCPServer, motions: Motions, ask: Ask | None) -> None:
         It keeps its id and its history.
         """
         card: dict[str, JsonValue] = {"title": title, "summary": summary}
-        shaped = await _run(motions.reshape(thing, version, kind, content, card, note))
+        shaped = await _run(
+            motions.reshape(thing, version, kind, content, card, note, thread=here(context))
+        )
         return f"{shaped.title} is a {shaped.kind} now: version {shaped.version}."
 
     @tools.tool()
-    async def restore_motion(thing: str, version: int, note: str) -> str:
+    async def restore_motion(thing: str, version: int, note: str, context: Context) -> str:
         """Bring a thing back as it was at an earlier version, as a new change."""
-        back = await _run(motions.restore(thing, version, note))
+        back = await _run(motions.restore(thing, version, note, thread=here(context)))
         return f"{back.title} is as it was at version {version}, now version {back.version}."
 
     if ask is None:

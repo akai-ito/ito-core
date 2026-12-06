@@ -26,9 +26,14 @@ async def list_motion(request: Request, db: StoreDep) -> MotionsRead:
 @router.get("/{motion}", responses=problems(401, 404))
 async def read_motion(motion: str, request: Request, db: StoreDep) -> MotionDetail:
     """Read one thing in motion: its content and your taps."""
-    found = await _motions(request).detail(motion)
+    motions = _motions(request)
+    found = await motions.detail(motion)
     return MotionDetail(
-        motion=found.motion, content=found.content, state=found.state, cursor=await db.read(cursor)
+        motion=found.motion,
+        content=found.content,
+        state=found.state,
+        changes=tuple(await motions.changes(motion)),
+        cursor=await db.read(cursor),
     )
 
 

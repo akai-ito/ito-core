@@ -1,7 +1,7 @@
 {
   "scenario": {
     "title": "Kumo keeps an errand in motion",
-    "summary": "You ask Kumo to find a scuba centre for the weekend. It starts a thing in motion with what's to do; you tick one item off on your phone, and Kumo later marks the booking done."
+    "summary": "You ask Kumo to find a scuba centre for the weekend. It starts a thing in motion with what's to do; you tick one item off on your phone, and Kumo later marks the booking done. The thing points back at the message that started it, and What changed lists both changes, newest first, each with the message Kumo was answering."
   },
   "steps": [
     {
@@ -182,7 +182,8 @@
           "changed_at": "2026-12-04T09:00:00.000Z",
           "done_at": null,
           "outcome": null,
-          "merged_into": null
+          "merged_into": null,
+          "position": 1
         }
       }
     },
@@ -361,7 +362,8 @@
           "changed_at": "2026-12-04T09:00:00.000Z",
           "done_at": null,
           "outcome": null,
-          "merged_into": null
+          "merged_into": null,
+          "position": 1
         }
       }
     },
@@ -424,7 +426,8 @@
           "changed_at": "2026-12-04T09:00:00.000Z",
           "done_at": null,
           "outcome": null,
-          "merged_into": null
+          "merged_into": null,
+          "position": 1
         }
       }
     },
@@ -535,7 +538,8 @@
           "changed_at": "2026-12-04T09:00:00.000Z",
           "done_at": null,
           "outcome": null,
-          "merged_into": null
+          "merged_into": null,
+          "position": 1
         }
       }
     },
@@ -690,7 +694,8 @@
             "changed_at": "2026-12-04T09:00:00.000Z",
             "done_at": null,
             "outcome": null,
-            "merged_into": null
+            "merged_into": null,
+            "position": 1
           },
           "content": {
             "about": "Find a scuba centre for this weekend",
@@ -722,6 +727,205 @@
               }
             }
           },
+          "changes": [
+            {
+              "version": 2,
+              "at": "2026-12-04T09:00:00.000Z",
+              "note": "Booked Halcyon Divers",
+              "position": 4
+            },
+            {
+              "version": 1,
+              "at": "2026-12-04T09:00:00.000Z",
+              "note": "They asked me to find a centre",
+              "position": 1
+            }
+          ],
+          "cursor": 19
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/threads/main/messages"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "messages": [
+            {
+              "id": "msg-1",
+              "thread": "main",
+              "turn": "t_1",
+              "role": "you",
+              "kind": null,
+              "text": "Find me scuba this weekend",
+              "at": "2026-12-04T09:00:00.000Z",
+              "position": 1,
+              "outcome": null,
+              "attachments": [],
+              "quotes": null,
+              "done": null,
+              "share": null
+            },
+            {
+              "id": "m_1",
+              "thread": "main",
+              "turn": "t_1",
+              "role": "kumo",
+              "kind": "reply",
+              "text": "I've asked four centres.",
+              "at": "2026-12-04T09:00:00.000Z",
+              "position": 3,
+              "outcome": "completed",
+              "attachments": [],
+              "quotes": null,
+              "done": null,
+              "share": null
+            },
+            {
+              "id": "msg-2",
+              "thread": "main",
+              "turn": "t_2",
+              "role": "you",
+              "kind": null,
+              "text": "Halcyon replied, book it",
+              "at": "2026-12-04T09:00:00.000Z",
+              "position": 4,
+              "outcome": null,
+              "attachments": [],
+              "quotes": null,
+              "done": null,
+              "share": null
+            },
+            {
+              "id": "m_2",
+              "thread": "main",
+              "turn": "t_2",
+              "role": "kumo",
+              "kind": "reply",
+              "text": "Booked Halcyon Divers for Saturday.",
+              "at": "2026-12-04T09:00:00.000Z",
+              "position": 6,
+              "outcome": "completed",
+              "attachments": [],
+              "quotes": null,
+              "done": null,
+              "share": null
+            }
+          ],
+          "turns": [
+            {
+              "id": "t_1",
+              "thread": "main",
+              "started_by": "you",
+              "inputs": [
+                "msg-1"
+              ],
+              "state": "ended",
+              "status": null,
+              "outcome": "completed",
+              "error": null,
+              "started_at": "2026-12-04T09:00:00.000Z",
+              "ended_at": "2026-12-04T09:00:00.000Z"
+            },
+            {
+              "id": "t_2",
+              "thread": "main",
+              "started_by": "you",
+              "inputs": [
+                "msg-2"
+              ],
+              "state": "ended",
+              "status": null,
+              "outcome": "completed",
+              "error": null,
+              "started_at": "2026-12-04T09:00:00.000Z",
+              "ended_at": "2026-12-04T09:00:00.000Z"
+            }
+          ],
+          "steps": [
+            {
+              "id": "s_1",
+              "thread": "main",
+              "turn": "t_1",
+              "kind": "tool",
+              "title": "start_motion",
+              "detail": null,
+              "facts": {
+                "tool": "start_motion",
+                "arguments": {
+                  "kind": "other",
+                  "title": "Scuba this weekend",
+                  "summary": "Asked four centres; waiting to hear back",
+                  "salience": "normal",
+                  "content": {
+                    "about": "Find a scuba centre for this weekend",
+                    "status": "Asked four centres",
+                    "timeline": [
+                      {
+                        "id": "e1",
+                        "at": "2026-12-04",
+                        "text": "Asked four centres"
+                      }
+                    ],
+                    "todo": [
+                      {
+                        "id": "t1",
+                        "text": "Hear back from Halcyon Divers",
+                        "done": false
+                      },
+                      {
+                        "id": "t2",
+                        "text": "Pick one and book",
+                        "done": false
+                      }
+                    ]
+                  },
+                  "note": "They asked me to find a centre"
+                }
+              },
+              "state": "done",
+              "position": 2,
+              "at": "2026-12-04T09:00:00.000Z"
+            },
+            {
+              "id": "s_2",
+              "thread": "main",
+              "turn": "t_2",
+              "kind": "tool",
+              "title": "change_motion",
+              "detail": null,
+              "facts": {
+                "tool": "change_motion",
+                "arguments": {
+                  "thing": "mo_1",
+                  "version": 1,
+                  "changes": [
+                    {
+                      "set": "t2",
+                      "fields": {
+                        "done": true
+                      }
+                    }
+                  ],
+                  "note": "Booked Halcyon Divers"
+                }
+              },
+              "state": "done",
+              "position": 5,
+              "at": "2026-12-04T09:00:00.000Z"
+            }
+          ],
+          "more": false,
           "cursor": 19
         }
       }

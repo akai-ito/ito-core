@@ -4,7 +4,16 @@ from datetime import datetime
 from pydantic import JsonValue
 from sqlalchemy import Connection, Row, delete, insert, select, update
 
-from ito.motion.models import Motion, MotionDelete, MotionOutcome, MotionPut, MotionStatus, Salience
+from ito.conversation.store import came_from
+from ito.motion.models import (
+    Motion,
+    MotionDelete,
+    MotionOutcome,
+    MotionPut,
+    MotionStatus,
+    Salience,
+    WhatChanged,
+)
 from ito.motion.tables import motion_versions, motions
 from ito.store.database import Tx
 
@@ -27,6 +36,7 @@ def _motion(row: Row[tuple[object, ...]]) -> Motion:
         done_at=row.done_at,
         outcome=None if row.outcome is None else MotionOutcome(row.outcome),
         merged_into=row.merged_into,
+        position=row.position,
     )
 
 
@@ -63,7 +73,7 @@ def _put(tx: Tx, id_: str) -> Motion:
     return motion
 
 
-def _version(tx: Tx, id_: str, version: int, note: str) -> None:
+def _version(tx: Tx, id_: str, version: int, note: str, thread: str | None) -> None:
     row = tx.execute(select(motions).where(motions.c.id == id_)).one()
     tx.execute(
         insert(motion_versions).values(
@@ -74,11 +84,14 @@ def _version(tx: Tx, id_: str, version: int, note: str) -> None:
             kind=row.kind,
             card=row.card,
             content=row.content,
+            position=came_from(tx.connection, thread),
         )
     )
 
 
-def start(tx: Tx, id_: str, kind: str, card: Fields, content: Fields, note: str) -> Motion:
+def start(
+    tx: Tx, id_: str, kind: str, card: Fields, content: Fields, note: str, thread: str | None
+) -> Motion:
     tx.execute(
         insert(motions).values(
             id=id_,
@@ -90,14 +103,22 @@ def start(tx: Tx, id_: str, kind: str, card: Fields, content: Fields, note: str)
             version=1,
             started_at=tx.now,
             changed_at=tx.now,
+            position=came_from(tx.connection, thread),
         )
     )
-    _version(tx, id_, 1, note)
+    _version(tx, id_, 1, note, thread)
     return _put(tx, id_)
 
 
 def save(
-    tx: Tx, id_: str, kind: str, card: Fields, content: Fields, state: Fields, note: str
+    tx: Tx,
+    id_: str,
+    kind: str,
+    card: Fields,
+    content: Fields,
+    state: Fields,
+    note: str,
+    thread: str | None,
 ) -> Motion:
     version = int(tx.execute(select(motions.c.version).where(motions.c.id == id_)).scalar_one()) + 1
     tx.execute(
@@ -112,7 +133,7 @@ def save(
             changed_at=tx.now,
         )
     )
-    _version(tx, id_, version, note)
+    _version(tx, id_, version, note, thread)
     return _put(tx, id_)
 
 
@@ -126,7 +147,13 @@ def tap(tx: Tx, id_: str, state: Fields) -> Motion:
 
 
 def finish(
-    tx: Tx, id_: str, outcome: MotionOutcome, merged_into: str | None, card: Fields, note: str
+    tx: Tx,
+    id_: str,
+    outcome: MotionOutcome,
+    merged_into: str | None,
+    card: Fields,
+    note: str,
+    thread: str | None,
 ) -> Motion:
     tx.execute(
         update(motions)
@@ -142,7 +169,7 @@ def finish(
     )
     version = int(tx.execute(select(motions.c.version).where(motions.c.id == id_)).scalar_one())
     tx.execute(update(motions).where(motions.c.id == id_).values(version=version + 1))
-    _version(tx, id_, version + 1, note)
+    _version(tx, id_, version + 1, note, thread)
     return _put(tx, id_)
 
 
@@ -182,3 +209,18 @@ def recent_notes(
         .limit(limit)
     )
     return [(row.version, row.at, row.note) for row in rows]
+
+
+def changes(connection: Connection, id_: str, limit: int = 20) -> list[WhatChanged]:
+    rows = connection.execute(
+        select(
+            motion_versions.c.version,
+            motion_versions.c.at,
+            motion_versions.c.note,
+            motion_versions.c.position,
+        )
+        .where(motion_versions.c.motion == id_)
+        .order_by(motion_versions.c.version.desc())
+        .limit(limit)
+    )
+    return [WhatChanged(version=r.version, at=r.at, note=r.note, position=r.position) for r in rows]

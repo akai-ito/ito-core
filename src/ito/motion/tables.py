@@ -18,6 +18,8 @@ motions = Table(
     Column("done_at", UtcDateTime, nullable=True),
     Column("outcome", String, nullable=True),
     Column("merged_into", String, nullable=True),
+    # Why: the main-chat message Kumo was answering when it started the thing, to scroll back to.
+    Column("position", Integer, nullable=True),
     Index(None, "status", "changed_at"),
 )
 
@@ -32,4 +34,5 @@ motion_versions = Table(
     Column("kind", String, nullable=False),
     Column("card", String, nullable=False),
     Column("content", String, nullable=False),
+    Column("position", Integer, nullable=True),
 )

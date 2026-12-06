@@ -51,12 +51,31 @@ class Motion(Model):
     done_at: Moment | None
     outcome: MotionOutcome | None
     merged_into: str | None
+    position: Annotated[
+        int | None,
+        Field(description="The main-chat message Kumo was answering when it started it."),
+    ]
+
+
+class WhatChanged(Model):
+    """One entry of a thing's "What changed": a version, with Kumo's note on it."""
+
+    version: int
+    at: Moment
+    note: Annotated[str, Field(examples=["Booked the Uffizi, 8:15 Saturday"])]
+    position: Annotated[
+        int | None,
+        Field(description="The main-chat message Kumo was answering when it made the change."),
+    ]
 
 
 class MotionDetail(Model):
     motion: Motion
     content: dict[str, JsonValue]
     state: dict[str, JsonValue]
+    changes: Annotated[
+        tuple[WhatChanged, ...], Field(description="The 20 newest changes, newest first.")
+    ]
     cursor: int
 
 

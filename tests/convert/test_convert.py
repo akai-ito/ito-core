@@ -182,6 +182,33 @@ def old_database(home: Path) -> Path:
         ("INSERT INTO settings VALUES (?, ?)", ("memory_pushed_at", "2025-12-04T09:00:00Z")),
         ("INSERT INTO settings VALUES (?, ?)", ("onboarding", json.dumps({"state": "done"}))),
         ("INSERT INTO settings VALUES (?, ?)", ("onboarding_read", json.dumps(["icloud"]))),
+        (
+            "INSERT INTO made VALUES (?, ?, ?, ?)",
+            (
+                "fig-guide",
+                9,
+                "2026-11-20T09:10:00.000Z",
+                json.dumps(
+                    {
+                        "id": "fig-guide",
+                        "title": "Fig guide",
+                        "summary": "Where the figs are",
+                        "version": 1,
+                        "made_at": "2026-11-20T09:01:00.000Z",
+                        "changed_at": "2026-11-20T09:01:00.000Z",
+                        "position": 1,
+                    }
+                ),
+            ),
+        ),
+        (
+            "INSERT INTO made_contents VALUES (?, ?, ?)",
+            ("fig-guide", 1, json.dumps({"sections": [{"id": "s1", "title": "Orrin's"}]})),
+        ),
+        (
+            "INSERT INTO made_states VALUES (?, ?)",
+            ("fig-guide", json.dumps({"ticks": {"i1": "2026-11-20T09:10:00.000Z"}})),
+        ),
     ]
     for statement, values in rows:
         old.execute(statement, values)
@@ -227,6 +254,10 @@ async def test_everything_comes_across(tmp_path: Path) -> None:
             assert backup["repository"] == "octo-person/ito-thread"
             assert backup["pushed_at"] == "2025-12-04T09:00:00.000Z"
             assert (await app.get("/v1/onboarding")).json()["state"] == "done"
+            made = (await app.get("/v1/made/fig-guide")).json()
+            assert made["made"]["position"] == 1
+            assert made["ticks"] == {"i1": True}
+            assert made["ticked_at"] == {"i1": "2026-11-20T09:10:00.000Z"}
         old_token = {"Authorization": "Bearer ito_old_phone"}
         async with httpx.AsyncClient(base_url=server.url, headers=old_token) as old_phone:
             assert (await old_phone.get("/v1/server")).status_code == 200

@@ -132,7 +132,9 @@ async def test_life_reads_who_what_and_when(scenario: Scenario) -> None:
         "next": {"text": "The desk comes", "at": "2026-12-10T09:00"},
     }
     normal = Salience.NORMAL
-    await kumo.motions.start("project", "Kitchen", "1 of 2 done", normal, content, "Started")
+    await kumo.motions.start(
+        "project", "Kitchen", "1 of 2 done", normal, content, "Started", thread=None
+    )
     guide: dict[str, JsonValue] = {
         "intro": "Figs at Orrin's.",
         "sections": [{"id": "s1", "title": "Orrin's", "items": [{"id": "i1", "title": "Fig"}]}],
