@@ -225,7 +225,16 @@ class Step(Model):
     kind: StepKind
     title: str
     detail: str | None
-    facts: dict[str, JsonValue]
+    facts: Annotated[
+        dict[str, JsonValue],
+        Field(
+            description="What it did, in main's Step names where the engine says: command "
+            "(command, cwd, actions, exit_code, output, duration_ms), tool (tool, arguments, "
+            "capability, operation, url, duration_ms), web_search (query, queries, url, pattern, "
+            "results), file_change (files), thinking (summary, heading), plan (explanation, "
+            "items), image_view (path)."
+        ),
+    ]
     state: StepState
     position: int
     at: Moment
