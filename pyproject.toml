@@ -171,6 +171,9 @@ ignore = [
 "tests/support/server.py" = [
   "ASYNC110", # uvicorn only says it has started with a flag, so it's polled
 ]
+"tests/capabilities/test_browser.py" = [
+  "ASYNC110", # a real Chromium in another process says nothing to wait on, so the server is polled
+]
 "tools/**" = [
   "INP001", # scripts run by path, not imported as a package
   "S603",   # developer scripts run fixed commands (ruff) with paths they made themselves

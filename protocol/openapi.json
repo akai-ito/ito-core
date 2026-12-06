@@ -6569,6 +6569,73 @@
         ]
       }
     },
+    "/v1/capabilities/browser/task": {
+      "delete": {
+        "tags": [
+          "capabilities"
+        ],
+        "summary": "Stop Browser Task",
+        "description": "Stop Kumo's browsing task: a step it's in, finishes; a takeover ends without waking Kumo.\n\nThe page stays as it is, unpressed. Stopping with no task changes nothing.",
+        "operationId": "stop_browser_task",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowserState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "That can't happen now: the detail says why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something Ito relies on didn't answer.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/shares": {
       "post": {
         "tags": [

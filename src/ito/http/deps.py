@@ -3,6 +3,7 @@ from typing import Annotated, cast
 from fastapi import Depends, Request
 from fastapi.dependencies.models import Dependant
 from fastapi.routing import APIRoute
+from starlette.requests import HTTPConnection
 
 from ito.core.clock import Clock
 from ito.core.problems import InvalidError
@@ -28,11 +29,12 @@ def _flat(dependant: Dependant) -> set[str]:
     return names
 
 
-def known_query(request: Request) -> None:
+def known_query(connection: HTTPConnection) -> None:
     # Why: a query parameter no route knows is the app's mistake, so it's refused, not ignored.
-    route = request.scope.get("route")
+    # It takes the connection, not a request, so a WebSocket route can open at all.
+    route = connection.scope.get("route")
     if not isinstance(route, APIRoute):
         return
-    unknown = set(request.query_params.keys()) - _flat(route.dependant)
+    unknown = set(connection.query_params.keys()) - _flat(route.dependant)
     if unknown:
         raise InvalidError(f"Unknown query parameters: {', '.join(sorted(unknown)) or '(empty)'}.")

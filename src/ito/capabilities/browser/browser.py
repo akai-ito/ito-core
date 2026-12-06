@@ -2,7 +2,7 @@ import asyncio
 import contextlib
 import os
 import re
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable, Coroutine
 from pathlib import Path
 from typing import Annotated, Literal, Protocol, cast
 
@@ -83,11 +83,20 @@ class SettleInput(Model):
 
 
 class Tap(Model):
-    kind: Literal["tap", "type", "key", "scroll"]
+    type: str | None = None
+    kind: str | None = None
+    phase: str | None = None
     x: float = 0
     y: float = 0
-    text: str | None = None
+    dx: float = 0
     dy: float = 0
+    text: str | None = None
+    key: str | None = None
+    url: str | None = None
+    action: str | None = None
+    width: float | None = None
+    height: float | None = None
+    keyboard: float = 0
 
 
 class Nothing(Model):
@@ -95,6 +104,41 @@ class Nothing(Model):
 
 
 _element = re.compile(r'- (\w+)(?: "([^"]*)")?.*\[ref=(e\d+)\]')
+_touches = {
+    "start": "touchStart",
+    "began": "touchStart",
+    "move": "touchMove",
+    "moved": "touchMove",
+    "end": "touchEnd",
+    "ended": "touchEnd",
+    "cancel": "touchCancel",
+    "cancelled": "touchCancel",
+}
+# Why: the field with the focus, so the phone shows the keyboard it wants; never its value.
+_focus_script = """(() => {
+  if (window.__itoFocusWatched) return;
+  window.__itoFocusWatched = true;
+  const kinds = ["email", "number", "tel", "url", "search", "password"];
+  const send = () => {
+    const el = document.activeElement;
+    const editable = el && (el.isContentEditable
+      || ["INPUT", "TEXTAREA"].includes(el.tagName) && el.type !== "hidden");
+    if (!editable) { window.__itoFocus(null); return; }
+    const box = el.getBoundingClientRect();
+    const type = (el.getAttribute("type") || "text").toLowerCase();
+    const code = (el.getAttribute("autocomplete") || "").toLowerCase() === "one-time-code";
+    const label = (el.labels && el.labels[0] && el.labels[0].innerText)
+      || el.getAttribute("aria-label") || el.getAttribute("placeholder") || "";
+    window.__itoFocus({
+      kind: code ? "code" : kinds.includes(type) ? type : "text",
+      label: label.trim().slice(0, 80),
+      box: {x: box.x, y: box.y, width: box.width, height: box.height},
+      length: (el.value ?? el.innerText ?? "").length,
+    });
+  };
+  document.addEventListener("focusin", send, true);
+  document.addEventListener("focusout", () => setTimeout(send, 0), true);
+})();"""
 
 
 def _named(lines: list[str]) -> dict[str, str]:
@@ -121,6 +165,12 @@ def _guard(action: str, described: str) -> None:
         raise RpcError(message)
 
 
+class _Exposes(Protocol):
+    async def expose_function(
+        self, name: str, callback: Callable[[JsonValue], Awaitable[None]]
+    ) -> object: ...
+
+
 class _Cdp(Protocol):
     async def send(self, method: str, params: dict[str, JsonValue] | None = None) -> object: ...
 
@@ -138,6 +188,9 @@ class Browser:
         self._ctx: Context | None = None
         self._lock = asyncio.Lock()
         self._cdp: _Cdp | None = None
+        self._streaming: Page | None = None
+        self._hooked: list[Page] = []
+        self._watching = False
         self._frames: set[asyncio.Task[None]] = set()
         self._unsettled: str | None = None
         self._refs: dict[str, str] = {}
@@ -162,6 +215,8 @@ class Browser:
                 "(KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
             ),
         )
+        await cast("_Exposes", self._context).expose_function("__itoFocus", self._focused)
+        await self._context.add_init_script(_focus_script)
         pages = self._context.pages
         self._page = pages[0] if pages else await self._context.new_page()
 
@@ -229,7 +284,6 @@ class Browser:
         return found if found is not None and found == self._refs.get(ref) else None
 
     async def open(self, given: OpenInput, context: CallContext) -> CallResult:
-        del context
         async with self._lock:
             if self._context is None:
                 message = "The browser hasn't started."
@@ -259,7 +313,8 @@ class Browser:
                 except PlaywrightError as failed:
                     message = f"The page didn't open: {failed.message.splitlines()[0]}"
                     raise RpcError(message) from None
-            await self._publish("working", step=given.step, site=page.url)
+            await self._publish("working", step=given.step, site=page.url, thread=context.thread)
+            await self._restream()
             return await self._read(ReadInput())
 
     async def read(self, given: ReadInput, context: CallContext) -> CallResult:
@@ -268,7 +323,6 @@ class Browser:
             return await self._read(given)
 
     async def act(self, given: ActInput, context: CallContext) -> CallResult:
-        del context
         async with self._lock:
             page = self._here()
             if self._unsettled is not None:
@@ -300,7 +354,7 @@ class Browser:
             except PlaywrightError as failed:
                 message = f"That didn't work: {failed.message.splitlines()[0]}"
                 raise RpcError(message) from None
-            await self._publish("working", step=given.step, site=page.url)
+            await self._publish("working", step=given.step, site=page.url, thread=context.thread)
             return await self._read(ReadInput())
 
     async def takeover(self, given: TakeoverInput, context: CallContext) -> CallResult:
@@ -356,23 +410,68 @@ class Browser:
         ref = f" ({given.reference})" if given.reference else ""
         return CallResult(text=f"Settled: {given.outcome.replace('_', ' ')}{ref}.")
 
-    async def take(self, given: Nothing, context: Context) -> JsonValue:
-        del given
-        page = self._here()
-        if self._context is None:
-            return {}
+    def _later(self, job: Coroutine[object, object, None]) -> None:
+        task = asyncio.ensure_future(job)
+        self._frames.add(task)
+        task.add_done_callback(self._frames.discard)
+
+    async def _restream(self) -> None:
+        # Why: the page streams while anyone watches or holds it, and follows Kumo to a new tab.
+        wanted = self._watching or self.state.get("state") == "taken"
+        page = self._page if wanted and self._page is not None else None
+        if page is self._streaming:
+            return
+        if self._cdp is not None:
+            with contextlib.suppress(PlaywrightError):
+                await self._cdp.send("Page.stopScreencast")
+                await self._cdp.detach()
+            self._cdp = None
+        self._streaming = None
+        if page is None or page.is_closed() or self._context is None:
+            return
         self._cdp = cast("_Cdp", await self._context.new_cdp_session(page))
-
-        def frame(event: dict[str, JsonValue]) -> None:
-            task = asyncio.ensure_future(self._frame(event))
-            self._frames.add(task)
-            task.add_done_callback(self._frames.discard)
-
-        self._cdp.on("Page.screencastFrame", frame)
+        self._cdp.on("Page.screencastFrame", lambda event: self._later(self._frame(event)))
+        if page not in self._hooked:
+            self._hooked.append(page)
+            page.on("framenavigated", lambda frame: self._later(self._navigated(page, frame)))
         await self._cdp.send(
             "Page.startScreencast", {"format": "jpeg", "quality": 60, "everyNthFrame": 1}
         )
-        await self._publish("taken", site=page.url)
+        self._streaming = page
+        await self._view(page)
+
+    async def _navigated(self, page: Page, frame: object) -> None:
+        if page is self._streaming and frame is page.main_frame:
+            await self._view(page)
+
+    async def _view(self, page: Page) -> None:
+        size = page.viewport_size or viewport
+        if self._ctx is not None:
+            shown: dict[str, JsonValue] = {"url": page.url, "width": size["width"]}
+            await self._ctx.publish("view", shown | {"height": size["height"]})
+
+    async def _focused(self, field: JsonValue) -> None:
+        if self._ctx is not None and self.state.get("state") == "taken":
+            await self._ctx.publish("focus", {"field": field})
+
+    async def watch(self, given: Nothing, context: Context) -> JsonValue:
+        del given, context
+        self._watching = True
+        await self._restream()
+        return {}
+
+    async def unwatch(self, given: Nothing, context: Context) -> JsonValue:
+        del given, context
+        self._watching = False
+        await self._restream()
+        return {}
+
+    async def take(self, given: Nothing, context: Context) -> JsonValue:
+        del given
+        page = self._here()
+        kept = {k: v for k, v in self.state.items() if k in ("need", "why", "thread")}
+        await self._publish("taken", site=page.url, **kept)
+        await self._restream()
         await context.publish("state", self.state)
         return {"taken": True}
 
@@ -387,28 +486,81 @@ class Browser:
 
     async def tap(self, given: Tap, context: Context) -> JsonValue:
         del context
+        if self.state.get("state") != "taken":
+            return {"refused": "Take over the page first: until then it's Kumo's."}
         page = self._here()
-        match given.kind:
-            case "tap":
-                await page.mouse.click(given.x, given.y)
-            case "type":
-                await page.keyboard.type(given.text or "")
-            case "key":
-                await page.keyboard.press(given.text or "Enter")
-            case "scroll":
-                await page.mouse.wheel(0, given.dy)
+        try:
+            await self._input(page, given)
+        except (PlaywrightError, RpcError) as failed:
+            return {"refused": failed.message.splitlines()[0]}
         return {}
+
+    async def _input(self, page: Page, given: Tap) -> None:
+        match given.type or given.kind:
+            case "tap":
+                await page.touchscreen.tap(given.x, given.y)
+            case "touch":
+                await self._touch(given)
+            case "scroll":
+                await page.mouse.move(given.x, given.y)
+                await page.mouse.wheel(given.dx, given.dy)
+            case "text" | "type":
+                await page.keyboard.type(given.text or "")
+            case "fill":
+                await page.locator(":focus").fill(given.text or "", timeout=2_000)
+            case "key":
+                await page.keyboard.press(given.key or given.text or "Enter")
+            case "navigate":
+                await self._navigate(page, given)
+            case "viewport" if given.width and given.height:
+                room = max(given.height - given.keyboard, 100)
+                await page.set_viewport_size({"width": int(given.width), "height": int(room)})
+                await self._view(page)
+            case other:
+                message = f"The page doesn't take {other or 'that'}."
+                raise RpcError(message)
+
+    async def _touch(self, given: Tap) -> None:
+        kind = _touches.get(given.phase or "")
+        if kind is None or self._cdp is None:
+            message = "A touch needs its phase: start, move, end or cancel."
+            raise RpcError(message)
+        ending = kind in {"touchEnd", "touchCancel"}
+        points: list[JsonValue] = [] if ending else [{"x": given.x, "y": given.y}]
+        await self._cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
+
+    async def _navigate(self, page: Page, given: Tap) -> None:
+        if given.url:
+            url = given.url if "://" in given.url else f"https://{given.url}"
+            await page.goto(url, timeout=30_000)
+            return
+        match given.action:
+            case "reload":
+                await page.reload(timeout=30_000)
+            case "back":
+                await page.go_back(timeout=30_000)
+            case "forward":
+                await page.go_forward(timeout=30_000)
+            case _:
+                message = "Navigate to a url, or reload, back or forward."
+                raise RpcError(message)
 
     async def hand_back(self, given: Nothing, context: Context) -> JsonValue:
         del given, context
-        if self._cdp is not None:
-            with contextlib.suppress(PlaywrightError):
-                await self._cdp.send("Page.stopScreencast")
-                await self._cdp.detach()
-            self._cdp = None
         thread = self.state.get("thread")
         await self._publish("idle")
+        await self._restream()
         return {"thread": thread}
+
+    async def stop_task(self, given: Nothing, context: Context) -> JsonValue:
+        del given, context
+        # Why: a step Kumo is in the middle of finishes first; then the task is over, the page
+        # is left as it is, and nobody is woken.
+        async with self._lock:
+            self._unsettled = None
+            await self._publish("idle")
+            await self._restream()
+        return {}
 
 
 _browser = Browser()
@@ -461,6 +613,9 @@ capability = Capability(
         Control("take", Nothing, _browser.take),
         Control("input", Tap, _browser.tap),
         Control("hand_back", Nothing, _browser.hand_back),
+        Control("stop", Nothing, _browser.stop_task),
+        Control("watch", Nothing, _browser.watch),
+        Control("unwatch", Nothing, _browser.unwatch),
     ],
     start=_browser.start,
     stop=_browser.stop,

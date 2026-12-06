@@ -1,5 +1,8 @@
 import asyncio
+import base64
+import binascii
 import contextlib
+import json
 from collections.abc import AsyncGenerator
 from typing import Literal
 
@@ -11,13 +14,17 @@ from ito.conversation.turns import Conversation
 from ito.core.clock import Clock
 from ito.core.ids import Ids
 from ito.core.models import Model, Moment
+from ito.core.problems import ItoError
 from ito.core.text import first_line
 from ito.push.models import Push, PushKind
 from ito.push.notifier import Notifier
 from ito.store.database import Store, Tx
 
-# Why: a watcher that falls behind skips frames rather than queueing a stale picture.
+# Why: a watcher that falls behind skips pictures rather than queueing a stale one.
 backlog = 2
+
+# Why: a picture goes down as bytes and everything else as JSON text, as main's stream did.
+type Frame = bytes | str
 
 
 class BrowserState(Model):
@@ -64,9 +71,12 @@ class BrowserHand:
         self._ids = ids
         self.state = BrowserState(state="off")
         self.store = db
-        self._watchers: set[asyncio.Queue[str]] = set()
+        self._watchers: set[asyncio.Queue[Frame]] = set()
+        self._watching = asyncio.Lock()
         host.topics["browser:state"] = [self._changed]
         host.topics["browser:frame"] = [self._frame]
+        host.topics["browser:view"] = [self._said]
+        host.topics["browser:focus"] = [self._said]
 
     async def _changed(self, topic: str, data: JsonValue) -> None:
         del topic
@@ -88,16 +98,32 @@ class BrowserHand:
         frame = data.get("data") if isinstance(data, dict) else None
         if not isinstance(frame, str):
             return
+        try:
+            picture = base64.b64decode(frame, validate=True)
+        except binascii.Error:
+            return
         for queue in list(self._watchers):
             if queue.qsize() < backlog:
-                queue.put_nowait(frame)
+                queue.put_nowait(picture)
+
+    async def _said(self, topic: str, data: JsonValue) -> None:
+        given = data if isinstance(data, dict) else {}
+        text = json.dumps({"type": topic.removeprefix("browser:"), **given})
+        for queue in list(self._watchers):
+            queue.put_nowait(text)
 
     async def take(self) -> BrowserState:
         await self._host.control("browser", "take", {})
         return self.state
 
-    async def tap(self, given: dict[str, JsonValue]) -> None:
-        await self._host.control("browser", "input", given)
+    async def tap(self, given: dict[str, JsonValue]) -> str | None:
+        answered = await self._host.control("browser", "input", given)
+        refused = answered.get("refused") if isinstance(answered, dict) else None
+        return refused if isinstance(refused, str) else None
+
+    async def stop(self) -> BrowserState:
+        await self._host.control("browser", "stop", {})
+        return self.state
 
     async def hand_back(self) -> BrowserState:
         answered = await self._host.control("browser", "hand_back", {})
@@ -114,10 +140,17 @@ class BrowserHand:
         return self.state
 
     @contextlib.asynccontextmanager
-    async def watch(self) -> AsyncGenerator[asyncio.Queue[str]]:
-        queue: asyncio.Queue[str] = asyncio.Queue()
-        self._watchers.add(queue)
+    async def watch(self) -> AsyncGenerator[asyncio.Queue[Frame]]:
+        queue: asyncio.Queue[Frame] = asyncio.Queue()
+        async with self._watching:
+            if not self._watchers:
+                await self._host.control("browser", "watch", {})
+            self._watchers.add(queue)
         try:
             yield queue
         finally:
-            self._watchers.discard(queue)
+            async with self._watching:
+                self._watchers.discard(queue)
+                if not self._watchers:
+                    with contextlib.suppress(ItoError):
+                        await self._host.control("browser", "unwatch", {})
