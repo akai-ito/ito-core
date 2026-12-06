@@ -519,12 +519,16 @@ async def _journal_line(kumo: Kumo, day: dt.date, names: re.Pattern[str]) -> str
 async def _found_days(kumo: Kumo, query: str) -> list[SearchDay]:
     # Why: the journal is the record of days; git grep finds the words in it without reading
     # every page.
-    hits = await kumo.memory.thread.grep([query])
+    # Why: git takes the words as an argument, which can't hold a control character.
+    said = " ".join("".join(c if c.isprintable() else " " for c in query).split())
+    if not said:
+        return []
+    hits = await kumo.memory.thread.grep([said])
     gists = {ref.address: ref.gist for ref in await kumo.memory.shelf(Shelf.JOURNAL)}
     named = sorted({d for path, _, _ in hits if (d := _journal_day(path)) is not None})
     found: dict[dt.date, SearchDay] = {}
     for day in reversed(named[-found_most:]):
-        line = await _journal_line(kumo, day, mentions([query]))
+        line = await _journal_line(kumo, day, mentions([said]))
         address = f"memory:journal/{day.isoformat()}"
         excerpt = (line or gists.get(address) or "")[:excerpt_chars]
         found[day] = SearchDay(day=day, gist=gists.get(address), journal=address, excerpt=excerpt)
