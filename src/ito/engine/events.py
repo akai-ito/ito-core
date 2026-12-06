@@ -41,6 +41,23 @@ class Effort(StrEnum):
     ULTRA = "ultra"
 
 
+class AgentAccount(Model):
+    """How the engine is signed in: a ChatGPT plan, an API key, or another provider."""
+
+    kind: Literal["chatgpt", "api_key", "other"]
+    plan: Annotated[str | None, Field(examples=["plus"])]
+    email_domain: Annotated[
+        str | None, Field(description="Only the domain of the account's email address.")
+    ]
+
+
+class AgentAbout(Model):
+    """The model Kumo last ran on, and how its engine is signed in, as of its last session."""
+
+    model: Annotated[str | None, Field(description="Absent until Kumo has run once.")]
+    account: AgentAccount | None
+
+
 class ModelOption(Model):
     """A model the engine can run, with the efforts it supports."""
 

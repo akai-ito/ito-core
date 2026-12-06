@@ -1,0 +1,41 @@
+{
+  "scenario": {
+    "title": "The server says what runs Kumo and what's set up",
+    "summary": "Kumo's engine is signed in to a ChatGPT plan. The server says which model Kumo last ran on, the plan and only the domain of the account's email; that it can notify you; and that memory isn't backed up yet."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/server"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "name": "studio",
+          "version": "{version}",
+          "protocol": "{protocol}",
+          "agent": {
+            "model": "kestrel-1",
+            "account": {
+              "kind": "chatgpt",
+              "plan": "plus",
+              "email_domain": "northwind.example"
+            }
+          },
+          "setup": {
+            "notifications": true,
+            "memory_backup": false
+          }
+        }
+      }
+    }
+  ]
+}

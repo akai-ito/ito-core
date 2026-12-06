@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import os
 import shutil
 from collections.abc import AsyncIterator, Callable, Sequence
@@ -10,7 +11,10 @@ from typing import cast
 from openai_codex.async_client import AsyncCodexClient
 from openai_codex.client import CodexConfig
 from openai_codex.generated.v2_all import (
+    ApiKeyAccount,
+    ChatgptAccount,
     ChatgptDeviceCodeLoginAccountResponse,
+    GetAccountParams,
     GetAccountRateLimitsResponse,
     ThreadInjectItemsResponse,
 )
@@ -21,6 +25,8 @@ from ito.core.problems import UpstreamError
 from ito.engine import store as engine_store
 from ito.engine.codex_events import CodexTranslator
 from ito.engine.events import (
+    AgentAbout,
+    AgentAccount,
     Effort,
     EngineEvent,
     Failed,
@@ -32,7 +38,11 @@ from ito.engine.events import (
 )
 from ito.store.database import Store
 
+log = logging.getLogger(__name__)
+
 skills = Path(__file__).parents[1] / "skills"
+# Why: Codex answers from its own files in milliseconds; this only stops a stuck one holding it up.
+account_deadline = 10.0
 # Why: the quick model, thinking least, for a short line; their own model when there is none.
 quick_model = "luna"
 
@@ -53,7 +63,9 @@ class CodexEngine:
         self._client: AsyncCodexClient | None = None
         self._opening = asyncio.Lock()
         self._threads: dict[str, str] = {}
+        self._thread_models: dict[str, str] = {}
         self._turns: dict[str, tuple[str, str]] = {}
+        self._about = AgentAbout(model=None, account=None)
 
     @property
     def workspace(self) -> Path:
@@ -79,7 +91,30 @@ class CodexEngine:
                 await client.start()
                 await client.initialize()
                 self._client = client
+                self._about = self._about.model_copy(update={"account": await self._account()})
             return self._client
+
+    async def _account(self) -> AgentAccount | None:
+        if self._client is None:
+            return None
+        try:
+            async with asyncio.timeout(account_deadline):
+                read = await self._client.account_read(GetAccountParams())
+        except Exception:
+            # Why: Kumo runs without knowing its plan; Settings shows the account as unknown.
+            log.warning("Codex didn't say how it's signed in", exc_info=True)
+            return None
+        found = None if read.account is None else read.account.root
+        if isinstance(found, ChatgptAccount):
+            email = found.email or ""
+            domain = email.rpartition("@")[2] if "@" in email else None
+            return AgentAccount(kind="chatgpt", plan=found.plan_type.value, email_domain=domain)
+        if isinstance(found, ApiKeyAccount):
+            return AgentAccount(kind="api_key", plan=None, email_domain=None)
+        return None if found is None else AgentAccount(kind="other", plan=None, email_domain=None)
+
+    def about(self) -> AgentAbout:
+        return self._about
 
     def _thread_params(self, context: TurnContext) -> JsonObject:
         config: JsonObject = {"sandbox_workspace_write": {"network_access": True}}
@@ -152,10 +187,12 @@ class CodexEngine:
         if known is None:
             started = await codex.thread_start(params)
             engine_thread = started.thread.id
+            self._thread_models[thread] = started.model
             await self._store.write(engine_store.remember, thread, engine_thread)
         else:
             engine_thread = known[0]
-            await codex.thread_resume(engine_thread, params)
+            resumed = await codex.thread_resume(engine_thread, params)
+            self._thread_models[thread] = resumed.model
         self._threads[thread] = engine_thread
         return engine_thread
 
@@ -164,6 +201,8 @@ class CodexEngine:
     ) -> AsyncIterator[EngineEvent]:
         codex = await self._codex()
         engine_thread = await self._thread(codex, thread, context)
+        model = context.model or self._thread_models.get(thread)
+        self._about = self._about.model_copy(update={"model": model})
         known = await self._store.read(engine_store.find, thread)
         items: list[JsonValue] = []
         if known is None or known[1] != context.in_mind:

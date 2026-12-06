@@ -3,7 +3,7 @@ from typing import Protocol
 
 from pydantic import JsonValue
 
-from ito.engine.events import EngineEvent, Input, ModelOption, TurnContext
+from ito.engine.events import AgentAbout, EngineEvent, Input, ModelOption, TurnContext
 
 
 # Why: Ito speaks its own vocabulary to every engine, so Codex is one adapter and a local model on
@@ -24,6 +24,8 @@ class Engine(Protocol):
     async def compact(self, thread: str) -> bool: ...
 
     async def models(self) -> Sequence[ModelOption]: ...
+
+    def about(self) -> AgentAbout: ...
 
     # Why: a short line, such as Life's, is one quick answer in the shape asked for, on the quick
     # model, with no tools and nothing remembered after.

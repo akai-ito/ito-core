@@ -52,6 +52,10 @@ class Notifier:
         self._asking: set[str] = set()
         self._worker: asyncio.Task[None] | None = None
 
+    @property
+    def configured(self) -> bool:
+        return self._apns.key is not None
+
     async def open(self) -> None:
         self._worker = asyncio.create_task(self._deliver_forever())
         if self._apns.key is None and await self._store.read(store.tokens):

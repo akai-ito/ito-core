@@ -11,6 +11,7 @@ from pydantic import JsonValue
 from ito.core.models import Model
 from ito.core.problems import UpstreamError
 from ito.engine.events import (
+    AgentAbout,
     EngineEvent,
     Input,
     MessageKind,
@@ -70,6 +71,7 @@ class ScriptedEngine:
         self.working = asyncio.Event()
         self.compacted: list[str] = []
         self.called: list[tuple[str, str]] = []
+        self.signed_in = AgentAbout(model=None, account=None)
 
     def next_turn(self, *plays: Play) -> None:
         self._scripts.append(list(plays))
@@ -157,6 +159,9 @@ class ScriptedEngine:
 
     async def models(self) -> Sequence[ModelOption]:
         return ()
+
+    def about(self) -> AgentAbout:
+        return self.signed_in
 
     async def interrupt(self, turn: str) -> None:
         self._stopped.add(turn)

@@ -259,7 +259,15 @@
         "body": {
           "name": "studio",
           "version": "{version}",
-          "protocol": "{protocol}"
+          "protocol": "{protocol}",
+          "agent": {
+            "model": null,
+            "account": null
+          },
+          "setup": {
+            "notifications": true,
+            "memory_backup": false
+          }
         }
       }
     }

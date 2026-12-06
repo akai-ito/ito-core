@@ -26,8 +26,9 @@ def a_mail(sender: str, subject: str, text: str, to: str = "mira@icloud.example"
 async def test_kumo_files_new_mail_and_you_undo_it(scenario: Scenario) -> None:
     """Kumo files new mail, and you undo it.
 
-    You connect iCloud. A newsletter arrives; Kumo reads it in the background and files it in
-    Newsletters, which Done records with Undo. You tap Undo, and it's back in the inbox.
+    You connect iCloud: its fields say what's saved, never the password itself. A newsletter
+    arrives; Kumo reads it in the background and files it in Newsletters, which Done records with
+    Undo. You tap Undo, and it's back in the inbox.
     """
     server = scenario.server
     server.engine.next_work(
@@ -43,9 +44,13 @@ async def test_kumo_files_new_mail_and_you_undo_it(scenario: Scenario) -> None:
         *reply("Filed one newsletter."),
     )
     async with scenario.follow(after=0) as changes, scenario.client() as phone:
-        assert (
-            await phone.put("/v1/capabilities/icloud", json={"values": icloud})
-        ).status_code == 200
+        connected = await phone.put("/v1/capabilities/icloud", json={"values": icloud})
+        fields = {f["key"]: f for f in connected.json()["fields"]}
+        assert (fields["apple_id"]["value"], fields["apple_id"]["set"]) == (
+            icloud["apple_id"],
+            True,
+        )
+        assert (fields["app_password"]["value"], fields["app_password"]["set"]) == (None, True)
         server.mail.deliver(a_mail("Kestrel <news@kestrel.example>", "Kestrel weekly", "Hi!"))
         server.clock.advance(timedelta(minutes=1))
         filed = await changes.until(is_kind("done"))

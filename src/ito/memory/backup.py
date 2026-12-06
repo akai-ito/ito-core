@@ -363,6 +363,9 @@ class Backups:
             await self._store.write(_save, values, shown if news else None)
         return shown
 
+    async def is_on(self) -> bool:
+        return (await self._status()).state is BackupState.ON
+
     async def read(self) -> Backup:
         link = self._link
         # Why: coming back from GitHub's page, the app reads this; looking again at once shows

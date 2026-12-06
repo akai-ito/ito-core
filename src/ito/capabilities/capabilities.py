@@ -10,7 +10,9 @@ from ito.capabilities.models import (
     CapabilitiesRead,
     Capability,
     CapabilityChange,
+    CapabilityKind,
     CapabilityState,
+    FieldKind,
     SetupField,
     SignIn,
 )
@@ -23,50 +25,122 @@ from ito.store.database import Store, Tx, cursor
 
 class Kind(Model):
     id: str
+    kind: CapabilityKind = CapabilityKind.DOMAIN
     title: str
     summary: str
+    symbol: str | None = None
     fields: tuple[SetupField, ...]
     signs_in: bool = False
+    hosts: tuple[str, ...] = ()
+    folders: tuple[str, ...] = ()
 
 
 type Connect = Callable[[dict[str, str]], Awaitable[None]]
 type Disconnect = Callable[[], Awaitable[None]]
 
-_password = SetupField(
-    key="app_password",
-    label="App-specific password",
-    secret=True,
-    placeholder="abcd-efgh-ijkl-mnop",
+
+def _secret(key: str, label: str, placeholder: str, steps: tuple[str, ...]) -> SetupField:
+    return SetupField(
+        key=key,
+        label=label,
+        kind=FieldKind.SECRET,
+        secret=True,
+        help="\n".join(steps),
+        placeholder=placeholder,
+    )
+
+
+_name = SetupField(
+    key="name",
+    label="Your name on mail",
+    help="The name your mail goes out under.",
+    optional=True,
+    placeholder="Mira Kestrel",
 )
-_name = SetupField(key="name", label="Your name on mail", optional=True, placeholder="Mira Kestrel")
 kinds = (
     Kind(
         id="icloud",
         title="iCloud",
         summary="Your iCloud mail, calendar and contacts, with an app-specific password.",
-        fields=(SetupField(key="apple_id", label="Apple ID email"), _password, _name),
+        symbol="icloud",
+        fields=(
+            SetupField(
+                key="apple_id",
+                label="Apple ID email",
+                help="The email address you sign in to iCloud with.",
+                placeholder="you@icloud.com",
+            ),
+            _secret(
+                "app_password",
+                "App-specific password",
+                "abcd-efgh-ijkl-mnop",
+                (
+                    "Apple has no sign-in for other apps, so Kumo uses an app-specific password.",
+                    "1. Open Apple Account and sign in.",
+                    "2. In Sign-In and Security, choose App-Specific Passwords.",
+                    "3. Add one called Ito, and paste it here.",
+                    "",
+                    "It stays on your server. One password covers Mail, Calendar and Contacts.",
+                ),
+            ),
+            _name,
+        ),
+        hosts=("caldav.icloud.com", "contacts.icloud.com", "imap.mail.me.com", "smtp.mail.me.com"),
     ),
     Kind(
         id="browser",
+        kind=CapabilityKind.HAND,
         title="Browser",
         summary="Kumo's own browser, to act on the web for you; you take over when it needs you.",
+        symbol="safari",
         fields=(),
+        folders=("capabilities/browser",),
     ),
     Kind(
         id="outlook",
         title="Outlook",
         summary="Your Outlook.com mail, with a Microsoft sign-in.",
+        symbol="envelope",
         fields=(
-            SetupField(key="address", label="Outlook address", placeholder="you@outlook.com"),
+            SetupField(
+                key="address",
+                label="Outlook address",
+                help="The email address you sign in to Outlook.com with.",
+                placeholder="you@outlook.com",
+            ),
             _name,
         ),
         signs_in=True,
+        hosts=("login.microsoftonline.com", "outlook.office365.com", "smtp-mail.outlook.com"),
     ),
     Kind(
         id="gmail",
         title="Gmail",
         summary="Your Gmail, with an app password.",
-        fields=(SetupField(key="address", label="Gmail address"), _password, _name),
+        symbol="envelope",
+        fields=(
+            SetupField(
+                key="address",
+                label="Gmail address",
+                help="The email address you sign in to Gmail with.",
+                placeholder="you@gmail.com",
+            ),
+            _secret(
+                "app_password",
+                "App password",
+                "abcd-efgh-ijkl-mnop",
+                (
+                    "Gmail lets other apps in with an app password, once 2-Step Verification's on.",
+                    "1. Open Google App Passwords and sign in.",
+                    "2. Make one called Ito.",
+                    "3. Paste the 16 letters here.",
+                    "",
+                    "It stays on your server.",
+                ),
+            ),
+            _name,
+        ),
+        hosts=("imap.gmail.com", "smtp.gmail.com"),
     ),
 )
 
@@ -77,15 +151,26 @@ def _read(connection: Connection) -> CapabilitiesRead:
     return CapabilitiesRead(capabilities=tuple(found), cursor=cursor(connection))
 
 
+def _with_values(field: SetupField, values: dict[str, str]) -> SetupField:
+    saved = values.get(field.key) or None
+    shown = None if field.kind is FieldKind.SECRET else saved
+    return field.model_copy(update={"value": shown, "set": saved is not None})
+
+
 def _capability(kind: Kind, row: object) -> Capability:
     state = CapabilityState(getattr(row, "state", CapabilityState.OFF))
+    values: dict[str, str] = json.loads(getattr(row, "values", "{}"))
     return Capability(
         id=kind.id,
+        kind=kind.kind,
         title=kind.title,
         summary=kind.summary,
+        symbol=kind.symbol,
+        hosts=kind.hosts,
+        folders=kind.folders,
         state=state,
         signs_in=kind.signs_in,
-        fields=kind.fields,
+        fields=tuple(_with_values(f, values) for f in kind.fields),
         detail=getattr(row, "detail", None),
         since=getattr(row, "since", None),
     )

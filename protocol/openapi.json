@@ -34,7 +34,7 @@
           "connect"
         ],
         "summary": "Read Server",
-        "description": "Say what this server is: its name, Ito's version and the protocol it speaks.",
+        "description": "Say what this server is: its name, Ito's version, its protocol, Kumo's model and setup.",
         "operationId": "read_server",
         "responses": {
           "200": {
@@ -7179,6 +7179,86 @@
         "title": "Activity",
         "description": "What Kumo guesses you're doing in a block of time."
       },
+      "AgentAbout": {
+        "properties": {
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model",
+            "description": "Absent until Kumo has run once."
+          },
+          "account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentAccount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "account"
+        ],
+        "title": "AgentAbout",
+        "description": "The model Kumo last ran on, and how its engine is signed in, as of its last session."
+      },
+      "AgentAccount": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "chatgpt",
+              "api_key",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan",
+            "examples": [
+              "plus"
+            ]
+          },
+          "email_domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Domain",
+            "description": "Only the domain of the account's email address."
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "plan",
+          "email_domain"
+        ],
+        "title": "AgentAccount",
+        "description": "How the engine is signed in: a ChatGPT plan, an API key, or another provider."
+      },
       "Ambient": {
         "properties": {
           "temperature": {
@@ -8321,6 +8401,9 @@
             "type": "string",
             "title": "Id"
           },
+          "kind": {
+            "$ref": "#/components/schemas/CapabilityKind"
+          },
           "title": {
             "type": "string",
             "title": "Title"
@@ -8328,6 +8411,34 @@
           "summary": {
             "type": "string",
             "title": "Summary"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol",
+            "description": "An SF Symbol name for its row."
+          },
+          "hosts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hosts",
+            "description": "The hosts it reaches."
+          },
+          "folders": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Folders",
+            "description": "The folders it uses, in Ito's home on the server."
           },
           "state": {
             "$ref": "#/components/schemas/CapabilityState"
@@ -8368,8 +8479,12 @@
         "type": "object",
         "required": [
           "id",
+          "kind",
           "title",
           "summary",
+          "symbol",
+          "hosts",
+          "folders",
           "state",
           "signs_in",
           "fields",
@@ -8416,6 +8531,15 @@
           "value"
         ],
         "title": "CapabilityChange"
+      },
+      "CapabilityKind": {
+        "type": "string",
+        "enum": [
+          "domain",
+          "hand"
+        ],
+        "title": "CapabilityKind",
+        "description": "A domain of your life, such as your mail and calendar, or one of Kumo's hands."
       },
       "CapabilityState": {
         "type": "string",
@@ -10284,6 +10408,17 @@
           "answered"
         ],
         "title": "EvidenceKind"
+      },
+      "FieldKind": {
+        "type": "string",
+        "enum": [
+          "text",
+          "secret",
+          "choice",
+          "folder"
+        ],
+        "title": "FieldKind",
+        "description": "How a setup field is filled: typed, typed once and never shown, picked, or a folder."
       },
       "FileChange": {
         "properties": {
@@ -14911,15 +15046,44 @@
           "protocol": {
             "type": "string",
             "title": "Protocol"
+          },
+          "agent": {
+            "$ref": "#/components/schemas/AgentAbout"
+          },
+          "setup": {
+            "$ref": "#/components/schemas/ServerSetup"
           }
         },
         "type": "object",
         "required": [
           "name",
           "version",
-          "protocol"
+          "protocol",
+          "agent",
+          "setup"
         ],
         "title": "ServerInfo"
+      },
+      "ServerSetup": {
+        "properties": {
+          "notifications": {
+            "type": "boolean",
+            "title": "Notifications",
+            "description": "Whether it has an Apple push key."
+          },
+          "memory_backup": {
+            "type": "boolean",
+            "title": "Memory Backup",
+            "description": "Whether memory is backed up now."
+          }
+        },
+        "type": "object",
+        "required": [
+          "notifications",
+          "memory_backup"
+        ],
+        "title": "ServerSetup",
+        "description": "What's set up on the server, so Settings can say what isn't yet."
       },
       "SetBy": {
         "type": "string",
@@ -15087,10 +15251,27 @@
             "type": "string",
             "title": "Label"
           },
+          "kind": {
+            "$ref": "#/components/schemas/FieldKind",
+            "default": "text"
+          },
           "secret": {
             "type": "boolean",
             "title": "Secret",
+            "description": "The same as kind secret.",
             "default": false
+          },
+          "help": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Help",
+            "description": "A line under the field; numbered lines are steps."
           },
           "placeholder": {
             "anyOf": [
@@ -15107,6 +15288,33 @@
             "type": "boolean",
             "title": "Optional",
             "default": false
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/SetupOption"
+            },
+            "type": "array",
+            "title": "Options",
+            "description": "A choice's options.",
+            "default": []
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "The value saved; never a secret's, which isn't sent back."
+          },
+          "set": {
+            "type": "boolean",
+            "title": "Set",
+            "description": "Whether a value is saved, secrets too.",
+            "default": false
           }
         },
         "type": "object",
@@ -15114,7 +15322,26 @@
           "key",
           "label"
         ],
-        "title": "SetupField"
+        "title": "SetupField",
+        "description": "One thing setting up a capability asks for, and whether a value is saved for it."
+      },
+      "SetupOption": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "SetupOption"
       },
       "Share": {
         "properties": {

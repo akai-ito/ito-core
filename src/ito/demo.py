@@ -9,6 +9,7 @@ from ito.conversation import store as conversation_store
 from ito.conversation.models import NewMessage, Role, StartedBy
 from ito.desk.models import CardKind, CardOption, NewCard, NewDone, Slot
 from ito.engine.events import (
+    AgentAbout,
     Effort,
     EngineEvent,
     Input,
@@ -87,6 +88,9 @@ class DemoEngine:
                 default=True,
             ),
         )
+
+    def about(self) -> AgentAbout:
+        return AgentAbout(model="demo", account=None)
 
     async def complete(self, prompt: str, schema: dict[str, JsonValue]) -> JsonValue:
         del prompt

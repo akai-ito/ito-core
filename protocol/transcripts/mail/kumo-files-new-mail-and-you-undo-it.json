@@ -1,7 +1,7 @@
 {
   "scenario": {
     "title": "Kumo files new mail, and you undo it",
-    "summary": "You connect iCloud. A newsletter arrives; Kumo reads it in the background and files it in Newsletters, which Done records with Undo. You tap Undo, and it's back in the inbox."
+    "summary": "You connect iCloud: its fields say what's saved, never the password itself. A newsletter arrives; Kumo reads it in the background and files it in Newsletters, which Done records with Undo. You tap Undo, and it's back in the inbox."
   },
   "steps": [
     {
@@ -46,31 +46,55 @@
         },
         "body": {
           "id": "icloud",
+          "kind": "domain",
           "title": "iCloud",
           "summary": "Your iCloud mail, calendar and contacts, with an app-specific password.",
+          "symbol": "icloud",
+          "hosts": [
+            "caldav.icloud.com",
+            "contacts.icloud.com",
+            "imap.mail.me.com",
+            "smtp.mail.me.com"
+          ],
+          "folders": [],
           "state": "on",
           "signs_in": false,
           "fields": [
             {
               "key": "apple_id",
               "label": "Apple ID email",
+              "kind": "text",
               "secret": false,
-              "placeholder": null,
-              "optional": false
+              "help": "The email address you sign in to iCloud with.",
+              "placeholder": "you@icloud.com",
+              "optional": false,
+              "options": [],
+              "value": "mira@icloud.example",
+              "set": true
             },
             {
               "key": "app_password",
               "label": "App-specific password",
+              "kind": "secret",
               "secret": true,
+              "help": "Apple has no sign-in for other apps, so Kumo uses an app-specific password.\n1. Open Apple Account and sign in.\n2. In Sign-In and Security, choose App-Specific Passwords.\n3. Add one called Ito, and paste it here.\n\nIt stays on your server. One password covers Mail, Calendar and Contacts.",
               "placeholder": "abcd-efgh-ijkl-mnop",
-              "optional": false
+              "optional": false,
+              "options": [],
+              "value": null,
+              "set": true
             },
             {
               "key": "name",
               "label": "Your name on mail",
+              "kind": "text",
               "secret": false,
+              "help": "The name your mail goes out under.",
               "placeholder": "Mira Kestrel",
-              "optional": true
+              "optional": true,
+              "options": [],
+              "value": "Mira",
+              "set": true
             }
           ],
           "detail": null,
@@ -88,31 +112,55 @@
         "key": "icloud",
         "value": {
           "id": "icloud",
+          "kind": "domain",
           "title": "iCloud",
           "summary": "Your iCloud mail, calendar and contacts, with an app-specific password.",
+          "symbol": "icloud",
+          "hosts": [
+            "caldav.icloud.com",
+            "contacts.icloud.com",
+            "imap.mail.me.com",
+            "smtp.mail.me.com"
+          ],
+          "folders": [],
           "state": "on",
           "signs_in": false,
           "fields": [
             {
               "key": "apple_id",
               "label": "Apple ID email",
+              "kind": "text",
               "secret": false,
-              "placeholder": null,
-              "optional": false
+              "help": "The email address you sign in to iCloud with.",
+              "placeholder": "you@icloud.com",
+              "optional": false,
+              "options": [],
+              "value": "mira@icloud.example",
+              "set": true
             },
             {
               "key": "app_password",
               "label": "App-specific password",
+              "kind": "secret",
               "secret": true,
+              "help": "Apple has no sign-in for other apps, so Kumo uses an app-specific password.\n1. Open Apple Account and sign in.\n2. In Sign-In and Security, choose App-Specific Passwords.\n3. Add one called Ito, and paste it here.\n\nIt stays on your server. One password covers Mail, Calendar and Contacts.",
               "placeholder": "abcd-efgh-ijkl-mnop",
-              "optional": false
+              "optional": false,
+              "options": [],
+              "value": null,
+              "set": true
             },
             {
               "key": "name",
               "label": "Your name on mail",
+              "kind": "text",
               "secret": false,
+              "help": "The name your mail goes out under.",
               "placeholder": "Mira Kestrel",
-              "optional": true
+              "optional": true,
+              "options": [],
+              "value": "Mira",
+              "set": true
             }
           ],
           "detail": null,

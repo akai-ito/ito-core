@@ -60,24 +60,42 @@
         "key": "outlook",
         "value": {
           "id": "outlook",
+          "kind": "domain",
           "title": "Outlook",
           "summary": "Your Outlook.com mail, with a Microsoft sign-in.",
+          "symbol": "envelope",
+          "hosts": [
+            "login.microsoftonline.com",
+            "outlook.office365.com",
+            "smtp-mail.outlook.com"
+          ],
+          "folders": [],
           "state": "connecting",
           "signs_in": true,
           "fields": [
             {
               "key": "address",
               "label": "Outlook address",
+              "kind": "text",
               "secret": false,
+              "help": "The email address you sign in to Outlook.com with.",
               "placeholder": "you@outlook.com",
-              "optional": false
+              "optional": false,
+              "options": [],
+              "value": "mira@outlook.example",
+              "set": true
             },
             {
               "key": "name",
               "label": "Your name on mail",
+              "kind": "text",
               "secret": false,
+              "help": "The name your mail goes out under.",
               "placeholder": "Mira Kestrel",
-              "optional": true
+              "optional": true,
+              "options": [],
+              "value": "Mira",
+              "set": true
             }
           ],
           "detail": null,
@@ -95,24 +113,42 @@
         "key": "outlook",
         "value": {
           "id": "outlook",
+          "kind": "domain",
           "title": "Outlook",
           "summary": "Your Outlook.com mail, with a Microsoft sign-in.",
+          "symbol": "envelope",
+          "hosts": [
+            "login.microsoftonline.com",
+            "outlook.office365.com",
+            "smtp-mail.outlook.com"
+          ],
+          "folders": [],
           "state": "on",
           "signs_in": true,
           "fields": [
             {
               "key": "address",
               "label": "Outlook address",
+              "kind": "text",
               "secret": false,
+              "help": "The email address you sign in to Outlook.com with.",
               "placeholder": "you@outlook.com",
-              "optional": false
+              "optional": false,
+              "options": [],
+              "value": "mira@outlook.example",
+              "set": true
             },
             {
               "key": "name",
               "label": "Your name on mail",
+              "kind": "text",
               "secret": false,
+              "help": "The name your mail goes out under.",
               "placeholder": "Mira Kestrel",
-              "optional": true
+              "optional": true,
+              "options": [],
+              "value": "Mira",
+              "set": true
             }
           ],
           "detail": null,
@@ -130,24 +166,42 @@
         "key": "outlook",
         "value": {
           "id": "outlook",
+          "kind": "domain",
           "title": "Outlook",
           "summary": "Your Outlook.com mail, with a Microsoft sign-in.",
+          "symbol": "envelope",
+          "hosts": [
+            "login.microsoftonline.com",
+            "outlook.office365.com",
+            "smtp-mail.outlook.com"
+          ],
+          "folders": [],
           "state": "on",
           "signs_in": true,
           "fields": [
             {
               "key": "address",
               "label": "Outlook address",
+              "kind": "text",
               "secret": false,
+              "help": "The email address you sign in to Outlook.com with.",
               "placeholder": "you@outlook.com",
-              "optional": false
+              "optional": false,
+              "options": [],
+              "value": "mira@outlook.example",
+              "set": true
             },
             {
               "key": "name",
               "label": "Your name on mail",
+              "kind": "text",
               "secret": false,
+              "help": "The name your mail goes out under.",
               "placeholder": "Mira Kestrel",
-              "optional": true
+              "optional": true,
+              "options": [],
+              "value": "Mira",
+              "set": true
             }
           ],
           "detail": null,

@@ -156,6 +156,9 @@ ignore = [
 "src/ito/core/problems.py" = [
   "S105", # problem codes named after tokens (token_missing) aren't secrets
 ]
+"src/ito/capabilities/models.py" = [
+  "S105", # a setup field's kind named secret says how it's drawn; it holds no secret
+]
 "tests/convert/test_convert.py" = [
   "E501", # the old server's rows, written out whole as it kept them
 ]
