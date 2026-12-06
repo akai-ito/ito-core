@@ -2241,6 +2241,74 @@
         }
       }
     },
+    "/v1/memory/photos/{name}": {
+      "get": {
+        "tags": [
+          "memory"
+        ],
+        "summary": "Read Photo",
+        "description": "Download a photo a page keeps. Its name comes from its bytes, which never change.",
+        "operationId": "read_photo",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.[A-Za-z]{3,4}$",
+              "description": "A photo's name, from a page's photos.",
+              "title": "Name"
+            },
+            "description": "A photo's name, from a page's photos."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/*": {}
+            }
+          },
+          "401": {
+            "description": "No token, or one the server didn't accept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing by that name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request didn't match what this operation takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/memory/recent": {
       "get": {
         "tags": [
@@ -8863,6 +8931,17 @@
             ],
             "title": "Ended"
           },
+          "cover": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MemoryPhoto"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The first photo its page shows."
+          },
           "changed_at": {
             "anyOf": [
               {
@@ -8881,6 +8960,7 @@
           "gist",
           "began",
           "ended",
+          "cover",
           "changed_at"
         ],
         "title": "Chapter",
@@ -9774,6 +9854,27 @@
           "message_id"
         ],
         "title": "DoneMail"
+      },
+      "DrawnFrom": {
+        "properties": {
+          "journal_days": {
+            "type": "integer",
+            "title": "Journal Days",
+            "description": "The journal days it links to that exist."
+          },
+          "photos": {
+            "type": "integer",
+            "title": "Photos",
+            "description": "Different photos on it and on those days."
+          }
+        },
+        "type": "object",
+        "required": [
+          "journal_days",
+          "photos"
+        ],
+        "title": "DrawnFrom",
+        "description": "What a chapter drew on, as the server counts it."
       },
       "Dream": {
         "properties": {
@@ -11695,6 +11796,33 @@
         "title": "MemoryChangeDetail",
         "description": "What one change did to a page: the page before and after."
       },
+      "MemoryLink": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Aliases"
+          }
+        },
+        "type": "object",
+        "required": [
+          "address",
+          "title",
+          "aliases"
+        ],
+        "title": "MemoryLink",
+        "description": "A page another links to, as it is now: its name and the other names it goes by."
+      },
       "MemoryPage": {
         "properties": {
           "address": {
@@ -11754,6 +11882,30 @@
             ],
             "title": "Ended"
           },
+          "noticed": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Noticed",
+            "description": "A chapter's: the day Kumo first wrote it."
+          },
+          "drawn_from": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DrawnFrom"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A chapter's; null on other pages."
+          },
           "aliases": {
             "items": {
               "type": "string"
@@ -11763,10 +11915,19 @@
           },
           "links": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/MemoryLink"
             },
             "type": "array",
-            "title": "Links"
+            "title": "Links",
+            "description": "The pages it links to that exist, in order."
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/MemoryPhoto"
+            },
+            "type": "array",
+            "title": "Photos",
+            "description": "The photos it shows from memory, in order."
           },
           "changed_at": {
             "anyOf": [
@@ -11803,14 +11964,62 @@
           "circle",
           "began",
           "ended",
+          "noticed",
+          "drawn_from",
           "aliases",
           "links",
+          "photos",
           "changed_at",
           "version",
           "markdown"
         ],
         "title": "MemoryPage",
         "description": "One page of Kumo's memory: second-person Markdown, with what the server parses."
+      },
+      "MemoryPhoto": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "The image's source, as the Markdown has it."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Its name in memory, for GET /v1/memory/photos/{name}."
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "name",
+          "width",
+          "height"
+        ],
+        "title": "MemoryPhoto",
+        "description": "A photo a page keeps with its story, from memory's media folder; its bytes never change."
       },
       "Message": {
         "properties": {

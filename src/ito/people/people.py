@@ -145,7 +145,7 @@ class People:
         cards = await self._cards()
         found: list[PersonSummary] = []
         for ref in await self._memory.shelf(Shelf.PEOPLE):
-            page = await self._memory.page(ref.address)
+            page = await self._memory.parsed(ref.address)
             uid = await self._memory.contact_of(ref.address)
             card = None if uid is None else cards.get(uid)
             found.append(
@@ -182,7 +182,7 @@ class People:
         if summary is None:
             message = f"There's no one called {name} in their People."
             raise NotFoundError(message)
-        page = await self._memory.page(address)
+        page = await self._memory.parsed(address)
         cards = await self._cards()
         facts = None if summary.contact is None else cards.get(summary.contact)
         card = None

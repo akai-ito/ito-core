@@ -3,6 +3,7 @@ import datetime as dt
 import logging
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
+from pathlib import Path
 
 import numpy as np
 from numpy.typing import NDArray
@@ -11,12 +12,17 @@ from ito.core import prompts
 from ito.core.clock import Clock
 from ito.core.ids import Ids
 from ito.core.problems import ConflictError, InvalidError, NotFoundError
+from ito.core.times import local
+from ito.files.media import dimensions
 from ito.memory import store
 from ito.memory.models import (
     Chapter,
+    DrawnFrom,
     InMindRead,
     MemoryChangeDetail,
+    MemoryLink,
     MemoryPage,
+    MemoryPhoto,
     PageRef,
     RecentChange,
     ShelfCount,
@@ -27,10 +33,15 @@ from ito.memory.pages import (
     Page,
     Shelf,
     address_of,
+    image_sources,
     in_mind,
     in_mind_titles,
     in_mind_words,
     locate,
+    media_folder,
+    media_name,
+    media_name_of,
+    media_type_of,
     number_lines,
     parse,
     render,
@@ -71,13 +82,20 @@ class PageEdit(Page):
 
 class Memory:
     def __init__(
-        self, db: Store, clock: Clock, ids: Ids, thread: Thread, embedder: Embedder
+        self,
+        db: Store,
+        clock: Clock,
+        ids: Ids,
+        thread: Thread,
+        embedder: Embedder,
+        zone: Callable[[], Awaitable[str]],
     ) -> None:
         self._store = db
         self._clock = clock
         self._ids = ids
         self.thread = thread
         self._embedder = embedder
+        self._zone = zone
         self._lock = asyncio.Lock()
         self._index: tuple[list[str], list[str], NDArray[np.float32]] | None = None
         self._indexing: set[asyncio.Task[None]] = set()
@@ -249,6 +267,11 @@ class Memory:
             page = Page(**given.model_dump(exclude={"note", "learnt"}))
             if location.shelf in in_mind:
                 page = page.model_copy(update={"title": in_mind_titles[location.shelf]})
+            if location.shelf is Shelf.CHAPTERS:
+                # Why: the phone says when Kumo noticed a chapter: the day, where you are, it was
+                # first written, kept through every edit after.
+                today = local(self._clock.now(), await self._zone()).date()
+                page = page.model_copy(update={"noticed": today.isoformat()})
             version = await self._saved(location, page, given.note, given.learnt)
         return f"Wrote {address} (version {version})."
 
@@ -324,13 +347,18 @@ class Memory:
             version = await self._saved(location, page, note, learnt)
         return f"Wrote the journal for {day} (version {version})."
 
-    async def page(self, address: str) -> MemoryPage:
-        location = self._locate(address)
-        page = await self._page(location)
+    async def parsed(self, address: str) -> Page:
+        page = await self._page(self._locate(address))
         if page is None:
             message = f"There's no page {address}."
             raise NotFoundError(message)
+        return page
+
+    async def page(self, address: str) -> MemoryPage:
+        location = self._locate(address)
+        page = await self.parsed(address)
         history = await self.thread.history(location.path, 1)
+        chapter = location.shelf is Shelf.CHAPTERS
         return MemoryPage(
             address=address,
             title=page.title,
@@ -339,12 +367,69 @@ class Memory:
             circle=page.circle,
             began=_day(page.began),
             ended=_day(page.ended),
+            noticed=_day(page.noticed) if chapter else None,
+            drawn_from=await self._drawn_from(location, page) if chapter else None,
             aliases=page.aliases,
-            links=page.links,
+            links=tuple(await self._links(page.links)),
+            photos=tuple(await self._photos(location.path, page.markdown)),
             changed_at=history[0].at if history else None,
             version=history[0].version if history else None,
             markdown=page.markdown,
         )
+
+    async def _links(self, addresses: tuple[str, ...]) -> list[MemoryLink]:
+        found: list[MemoryLink] = []
+        for address in addresses:
+            try:
+                location = locate(address)
+            except AddressError:
+                continue
+            page = await self._page(location)
+            if page is not None:
+                found.append(
+                    MemoryLink(address=location.address, title=page.title, aliases=page.aliases)
+                )
+        return found
+
+    def media(self, name: str) -> Path | None:
+        if not media_name.match(name):
+            return None
+        file = self.thread.folder / media_folder / name
+        return file if file.is_file() and not file.is_symlink() else None
+
+    def _photo_names(self, page_path: str, markdown: str) -> dict[str, str]:
+        named = ((s, media_name_of(page_path, s)) for s in image_sources(markdown))
+        kept = {source: name for source, name in named if name is not None}
+        return {source: name for source, name in kept.items() if self.media(name) is not None}
+
+    def _photos_now(self, page_path: str, markdown: str, most: int | None) -> list[MemoryPhoto]:
+        found: list[MemoryPhoto] = []
+        for source, name in list(self._photo_names(page_path, markdown).items())[:most]:
+            file = self.thread.folder / media_folder / name
+            size = dimensions(file, media_type_of(name))
+            width, height = size if size is not None else (None, None)
+            found.append(MemoryPhoto(source=source, name=name, width=width, height=height))
+        return found
+
+    async def _photos(
+        self, page_path: str, markdown: str, most: int | None = None
+    ) -> list[MemoryPhoto]:
+        # Why: a photo's size is read from its file's header, off the event loop.
+        return await asyncio.to_thread(self._photos_now, page_path, markdown, most)
+
+    async def _drawn_from(self, location: Location, page: Page) -> DrawnFrom:
+        names = set(self._photo_names(location.path, page.markdown).values())
+        days = 0
+        for address in dict.fromkeys(page.links):
+            try:
+                day = locate(address)
+            except AddressError:
+                continue
+            journal = await self._page(day) if day.shelf is Shelf.JOURNAL else None
+            if journal is not None:
+                days += 1
+                names |= set(self._photo_names(day.path, journal.markdown).values())
+        return DrawnFrom(journal_days=days, photos=len(names))
 
     async def contact_of(self, address: str) -> str | None:
         page = await self._page(self._locate(address))
@@ -416,6 +501,8 @@ class Memory:
             page = await self._page(locate(ref.address))
             if page is None:
                 continue
+            path = locate(ref.address).path
+            photos = await self._photos(path, page.markdown, most=1)
             found.append(
                 Chapter(
                     address=ref.address,
@@ -423,6 +510,7 @@ class Memory:
                     gist=page.gist,
                     began=_day(page.began),
                     ended=_day(page.ended),
+                    cover=photos[0] if photos else None,
                     changed_at=ref.changed_at,
                 )
             )

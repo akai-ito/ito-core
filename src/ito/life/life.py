@@ -509,7 +509,7 @@ def _journal_day(path: str) -> dt.date | None:
 
 async def _journal_line(kumo: Kumo, day: dt.date, names: re.Pattern[str]) -> str | None:
     try:
-        page = await kumo.memory.page(f"memory:journal/{day.isoformat()}")
+        page = await kumo.memory.parsed(f"memory:journal/{day.isoformat()}")
     except ItoError:
         return None
     line = next((ln for ln in page.markdown.splitlines() if names.search(ln)), None)
@@ -598,7 +598,7 @@ async def going_on_threads(kumo: Kumo, active: list[Motion]) -> list[GoingOnThre
     shelves = ((Shelf.PROJECTS, GoingOnGroup.PROJECTS), (Shelf.GOALS, GoingOnGroup.GOALS))
     for shelf, group in shelves:
         pages += [
-            (ref, (await kumo.memory.page(ref.address)).markdown, group)
+            (ref, (await kumo.memory.parsed(ref.address)).markdown, group)
             for ref in await kumo.memory.shelf(shelf)
         ]
     joined: set[str] = set()
@@ -703,7 +703,7 @@ async def about_you(request: Request) -> AboutYou:
     helping = pages.get(Shelf.HELPING_YOU)
     topics: list[dict[str, str]] = []
     for ref in await kumo.memory.shelf(Shelf.TOPICS):
-        page = await kumo.memory.page(ref.address)
+        page = await kumo.memory.parsed(ref.address)
         text = one_line(f"{ref.gist or ''} {page.markdown}")[:topic_chars]
         topics.append({"address": ref.address, "title": ref.title, "text": text})
     portrait_text = "" if portrait is None else portrait.markdown.strip()
@@ -775,7 +775,7 @@ async def place_details(kumo: Kumo, page: PlacePage) -> PlacePage:
     written: list[tuple[dt.date, str]] = []
     for day in sorted(visit_days, reverse=True):
         try:
-            journal = await kumo.memory.page(f"memory:journal/{day.isoformat()}")
+            journal = await kumo.memory.parsed(f"memory:journal/{day.isoformat()}")
         except ItoError:
             continue
         written += [
@@ -908,7 +908,7 @@ async def person_extras(kumo: Kumo, page: PersonPage) -> PersonPage:
     places = [
         SharedPlace(place=ref.address, title=ref.title)
         for ref in await kumo.memory.shelf(Shelf.PLACES)
-        if names.search((await kumo.memory.page(ref.address)).markdown)
+        if names.search((await kumo.memory.parsed(ref.address)).markdown)
     ]
     return page.model_copy(
         update={

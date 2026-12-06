@@ -91,6 +91,7 @@ class Kumo:
             ids,
             Thread(config.home / "thread", clock),
             embedder or FastEmbedder(config.home / "models"),
+            self.zone,
         )
         self.backups = Backups(
             self.memory.thread, clock, self.issues, db, config, caught_up=self.memory.caught_up

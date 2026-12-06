@@ -1,0 +1,140 @@
+{
+  "scenario": {
+    "title": "A chapter shows its photos, the pages it links to, and what it drew on",
+    "summary": "Memory came from the old server with two photos in its media folder, and a journal day that shows both. Kumo writes a chapter about Florence that opens with one of them. You open it in the Library: its links are named, those to pages that don't exist are left out, its photo has its size, and it says when Kumo noticed it and that it drew on one day and two photos. The Library's row opens with the same photo, and the app fetches its bytes."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/memory/page?address=memory%3Achapters%2Fflorence-with-mira"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "address": "memory:chapters/florence-with-mira",
+          "title": "Florence with Mira",
+          "gist": "Four days in Florence",
+          "shelf": "chapters",
+          "circle": null,
+          "began": "2026-11-06",
+          "ended": "2026-11-09",
+          "noticed": "2026-12-04",
+          "drawn_from": {
+            "journal_days": 1,
+            "photos": 2
+          },
+          "aliases": [],
+          "links": [
+            {
+              "address": "memory:places/florence",
+              "title": "Florence",
+              "aliases": [
+                "Firenze"
+              ]
+            },
+            {
+              "address": "memory:journal/2026-11-07",
+              "title": "Saturday 7 November 2026",
+              "aliases": []
+            }
+          ],
+          "photos": [
+            {
+              "source": "../media/3f9a1c2b4d5e6f70.jpg",
+              "name": "3f9a1c2b4d5e6f70.jpg",
+              "width": 400,
+              "height": 300
+            }
+          ],
+          "changed_at": "2026-12-04T09:00:00.000Z",
+          "version": "5e931f708f732d77a4a70dae0c9c84ad06767f66",
+          "markdown": "![Mira on the bridge](../media/3f9a1c2b4d5e6f70.jpg)\n\nFour days in Florence with Mira. ![A lost one](../media/0000000000000000.jpg)\n\n![From the web](https://example.com/duomo.jpg)\n"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/memory/chapters"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "chapters": [
+            {
+              "address": "memory:chapters/florence-with-mira",
+              "title": "Florence with Mira",
+              "gist": "Four days in Florence",
+              "began": "2026-11-06",
+              "ended": "2026-11-09",
+              "cover": {
+                "source": "../media/3f9a1c2b4d5e6f70.jpg",
+                "name": "3f9a1c2b4d5e6f70.jpg",
+                "width": 400,
+                "height": 300
+              },
+              "changed_at": "2026-12-04T09:00:00.000Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/memory/photos/3f9a1c2b4d5e6f70.jpg"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "image/jpeg"
+        },
+        "body": {
+          "media": "image/jpeg",
+          "size": 17
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/memory/photos/0000000000000000.jpg"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 404,
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "body": {
+          "type": "about:blank",
+          "title": "There's no photo 0000000000000000.jpg in memory.",
+          "status": 404,
+          "code": "not_found"
+        }
+      }
+    }
+  ]
+}

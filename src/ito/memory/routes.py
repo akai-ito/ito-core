@@ -1,7 +1,9 @@
 from typing import Annotated, cast
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Path, Query, Request
+from fastapi.responses import FileResponse
 
+from ito.core.problems import NotFoundError
 from ito.http.auth import Authorized
 from ito.http.deps import StoreDep
 from ito.http.problems import problems
@@ -18,7 +20,7 @@ from ito.memory.models import (
     RecentRead,
     Shelves,
 )
-from ito.memory.pages import Shelf
+from ito.memory.pages import Shelf, media_type_of
 from ito.store.database import cursor
 
 router = APIRouter(prefix="/v1/memory", tags=["memory"], dependencies=[Authorized])
@@ -65,6 +67,31 @@ async def read_page(
 ) -> MemoryPage:
     """One page of Kumo's memory."""
     return await _memory(request).page(address)
+
+
+@router.get(
+    "/photos/{name}",
+    response_class=FileResponse,
+    responses={200: {"content": {"image/*": {}}}, **problems(401, 404, 422)},
+)
+async def read_photo(
+    name: Annotated[
+        str,
+        Path(
+            description="A photo's name, from a page's photos.",
+            max_length=200,
+            pattern=r"^[A-Za-z0-9_-][A-Za-z0-9_.-]*\.[A-Za-z]{3,4}$",
+        ),
+    ],
+    request: Request,
+) -> FileResponse:
+    """Download a photo a page keeps. Its name comes from its bytes, which never change."""
+    found = _memory(request).media(name)
+    if found is None:
+        message = f"There's no photo {name} in memory."
+        raise NotFoundError(message)
+    immutable = {"Cache-Control": "private, max-age=31536000, immutable"}
+    return FileResponse(found, media_type=media_type_of(name), headers=immutable)
 
 
 @router.get("/recent", responses=problems(401))

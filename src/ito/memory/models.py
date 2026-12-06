@@ -17,6 +17,30 @@ class PageRef(Model):
     changed_at: Moment | None
 
 
+class MemoryLink(Model):
+    """A page another links to, as it is now: its name and the other names it goes by."""
+
+    address: str
+    title: str
+    aliases: tuple[str, ...]
+
+
+class MemoryPhoto(Model):
+    """A photo a page keeps with its story, from memory's media folder; its bytes never change."""
+
+    source: Annotated[str, Field(description="The image's source, as the Markdown has it.")]
+    name: Annotated[str, Field(description="Its name in memory, for GET /v1/memory/photos/{name}.")]
+    width: int | None
+    height: int | None
+
+
+class DrawnFrom(Model):
+    """What a chapter drew on, as the server counts it."""
+
+    journal_days: Annotated[int, Field(description="The journal days it links to that exist.")]
+    photos: Annotated[int, Field(description="Different photos on it and on those days.")]
+
+
 class MemoryPage(Model):
     """One page of Kumo's memory: second-person Markdown, with what the server parses."""
 
@@ -27,8 +51,17 @@ class MemoryPage(Model):
     circle: str | None
     began: dt.date | None
     ended: dt.date | None
+    noticed: Annotated[
+        dt.date | None, Field(description="A chapter's: the day Kumo first wrote it.")
+    ]
+    drawn_from: Annotated[DrawnFrom | None, Field(description="A chapter's; null on other pages.")]
     aliases: tuple[str, ...]
-    links: tuple[str, ...]
+    links: Annotated[
+        tuple[MemoryLink, ...], Field(description="The pages it links to that exist, in order.")
+    ]
+    photos: Annotated[
+        tuple[MemoryPhoto, ...], Field(description="The photos it shows from memory, in order.")
+    ]
     changed_at: Moment | None
     version: str | None
     markdown: str
@@ -103,6 +136,7 @@ class Chapter(Model):
     gist: str | None
     began: dt.date | None
     ended: dt.date | None
+    cover: Annotated[MemoryPhoto | None, Field(description="The first photo its page shows.")]
     changed_at: Moment | None
 
 

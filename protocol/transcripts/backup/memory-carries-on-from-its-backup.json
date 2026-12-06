@@ -173,8 +173,11 @@
           "circle": "running club",
           "began": null,
           "ended": null,
+          "noticed": null,
+          "drawn_from": null,
           "aliases": [],
           "links": [],
+          "photos": [],
           "changed_at": "2026-12-01T09:00:00.000Z",
           "version": "3d79a5570bf70759760c20687084c8f3f5ce0c37",
           "markdown": "You run with Leo.\n"

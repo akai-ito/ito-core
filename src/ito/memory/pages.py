@@ -1,6 +1,8 @@
+import posixpath
 import re
 from enum import StrEnum
 from typing import cast
+from urllib.parse import unquote
 
 import yaml
 
@@ -37,6 +39,21 @@ _name = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _day = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _front = re.compile(r"^---\n(?P<yaml>[\s\S]*?)\n---\n?")
 _words = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*|\d+(?:[.,:]\d+)*")
+
+# Why: the photos a page shows live in the media folder beside the shelves, so they go wherever
+# the pages go, into their history and the backup; a page points at one from where it is.
+media_folder = "media"
+media_name = re.compile(r"^[\w-][\w.-]*\.(?:jpe?g|png|gif|webp)$", re.IGNORECASE | re.ASCII)
+media_types = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+}
+_image = re.compile(r'!\[[^\]\n]*\]\((?P<target><[^>\n]*>|[^\s()<>]+)(?:\s+"[^"\n]*")?\)')
+_scheme = re.compile(r"^[a-z][a-z\d+.-]*:", re.IGNORECASE)
+_drive = re.compile(r"^[a-z]:[\\/]", re.IGNORECASE)
 
 
 class AddressError(ValueError): ...
@@ -144,6 +161,25 @@ def render(page: Page) -> str:
     front = yaml.safe_dump(fields, allow_unicode=True, sort_keys=False, width=1_000).strip()
     body = page.markdown.strip("\n")
     return f"---\n{front}\n---\n\n{body}\n"
+
+
+def image_sources(markdown: str) -> list[str]:
+    found = (m.group("target") for m in _image.finditer(markdown))
+    return [t[1:-1] if t.startswith("<") else t for t in found]
+
+
+def media_name_of(page_path: str, source: str) -> str | None:
+    if source.startswith("/") or (_scheme.match(source) and not _drive.match(source)):
+        return None
+    resolved = posixpath.normpath(posixpath.join(posixpath.dirname(page_path), unquote(source)))
+    folder, _, name = resolved.partition("/")
+    if folder != media_folder or "/" in name or not media_name.match(name):
+        return None
+    return name
+
+
+def media_type_of(name: str) -> str:
+    return media_types.get(posixpath.splitext(name)[1].lower(), "image/jpeg")
 
 
 def number_lines(markdown: str) -> str:
