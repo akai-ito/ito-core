@@ -1,0 +1,312 @@
+{
+  "scenario": {
+    "title": "A link you share, with a passage and a note",
+    "summary": "You share a restaurant's page with a line you selected and a note. Your message says only your note; what you shared rides with it, the link as a card with what the page says of itself. Kumo is told all of it."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/changes?after=0"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/event-stream; charset=utf-8"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/shares",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "share-1",
+          "url": "{site}/menu",
+          "text": "Wood-fired, open till late.",
+          "note": "For Saturday?"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 202,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "share-1",
+          "state": "sorting",
+          "at": "2026-12-04T09:00:00.000Z",
+          "thread": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 1,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "share",
+        "op": "put",
+        "key": "share-1",
+        "value": {
+          "id": "share-1",
+          "state": "sorting",
+          "at": "2026-12-04T09:00:00.000Z",
+          "thread": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 2,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "thread",
+        "op": "put",
+        "key": "th_1",
+        "value": {
+          "id": "th_1",
+          "title": "Kiln menu",
+          "state": "open",
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "by": "kumo",
+          "position": 0,
+          "replies": 0,
+          "last_at": "2026-12-04T09:00:00.000Z",
+          "done": null,
+          "picture": null,
+          "page": false,
+          "anchor": null,
+          "result": null,
+          "news": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 3,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "thread",
+        "op": "put",
+        "key": "th_1",
+        "value": {
+          "id": "th_1",
+          "title": "Kiln menu",
+          "state": "open",
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "by": "kumo",
+          "position": 0,
+          "replies": 1,
+          "last_at": "2026-12-04T09:00:00.000Z",
+          "done": null,
+          "picture": null,
+          "page": false,
+          "anchor": null,
+          "result": null,
+          "news": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 4,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "share-1",
+        "value": {
+          "id": "share-1",
+          "thread": "th_1",
+          "turn": "t_1",
+          "role": "you",
+          "kind": null,
+          "text": "For Saturday?",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": {
+            "link": {
+              "url": "{site}/menu",
+              "title": "Kiln, Soho",
+              "description": "Thai grill: small plates, cooked over wood.",
+              "site": "Kiln"
+            },
+            "text": "Wood-fired, open till late."
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 5,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_1",
+        "value": {
+          "id": "t_1",
+          "thread": "th_1",
+          "started_by": "you",
+          "inputs": [
+            "share-1"
+          ],
+          "state": "running",
+          "status": null,
+          "outcome": null,
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 6,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "share",
+        "op": "put",
+        "key": "share-1",
+        "value": {
+          "id": "share-1",
+          "state": "placed",
+          "at": "2026-12-04T09:00:00.000Z",
+          "thread": "th_1"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 7,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_1",
+        "value": {
+          "id": "m_1",
+          "thread": "th_1",
+          "turn": "t_1",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 2,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 8,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "append",
+        "key": "m_1",
+        "offset": 0,
+        "text": "Saturday lunch, then?"
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 9,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_1",
+        "value": {
+          "id": "m_1",
+          "thread": "th_1",
+          "turn": "t_1",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "Saturday lunch, then?",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 2,
+          "outcome": "completed",
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 10,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "thread",
+        "op": "put",
+        "key": "th_1",
+        "value": {
+          "id": "th_1",
+          "title": "Kiln menu",
+          "state": "open",
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "by": "kumo",
+          "position": 0,
+          "replies": 2,
+          "last_at": "2026-12-04T09:00:00.000Z",
+          "done": null,
+          "picture": null,
+          "page": false,
+          "anchor": null,
+          "result": null,
+          "news": {
+            "message": "m_1",
+            "text": "Saturday lunch, then?",
+            "at": "2026-12-04T09:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 11,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_1",
+        "value": {
+          "id": "t_1",
+          "thread": "th_1",
+          "started_by": "you",
+          "inputs": [
+            "share-1"
+          ],
+          "state": "ended",
+          "status": null,
+          "outcome": "completed",
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    }
+  ]
+}

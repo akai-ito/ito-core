@@ -1,3 +1,4 @@
+from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Literal
 
@@ -40,6 +41,23 @@ class Effort(StrEnum):
     ULTRA = "ultra"
 
 
+class AgentAccount(Model):
+    """How the engine is signed in: a ChatGPT plan, an API key, or another provider."""
+
+    kind: Literal["chatgpt", "api_key", "other"]
+    plan: Annotated[str | None, Field(examples=["plus"])]
+    email_domain: Annotated[
+        str | None, Field(description="Only the domain of the account's email address.")
+    ]
+
+
+class AgentAbout(Model):
+    """The model Kumo last ran on, and how its engine is signed in, as of its last session."""
+
+    model: Annotated[str | None, Field(description="Absent until Kumo has run once.")]
+    account: AgentAccount | None
+
+
 class ModelOption(Model):
     """A model the engine can run, with the efforts it supports."""
 
@@ -58,11 +76,15 @@ class TurnContext(Model):
     model: str | None
     effort: Effort | None
     tools: str | None
+    full_access: bool = False
+    compact_limit: int | None = None
+    cli: str | None = None
 
 
 class Input(Model):
     message: str
     text: str
+    images: tuple[str, ...] = ()
 
 
 class TextStarted(Model):
@@ -118,6 +140,8 @@ class Stopped(Model):
 class Failed(Model):
     type: Literal["failed"] = "failed"
     error: str
+    limited: bool = False
+    resets_at: datetime | None = None
 
 
 type EngineEvent = Annotated[

@@ -1,0 +1,197 @@
+{
+  "scenario": {
+    "title": "A correction steps a track back",
+    "summary": "Kumo, trusted at sorting mail, records that it binned a newsletter. You say that was wrong: the track steps back to spot checks, so Kumo shows its calls again for a while."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/changes?after=0"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/event-stream; charset=utf-8"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 1,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "track",
+        "op": "put",
+        "key": "tr_1",
+        "value": {
+          "id": "tr_1",
+          "name": "Sorting mail",
+          "stage": "learning",
+          "since": "2026-12-04T09:00:00.000Z",
+          "note": null,
+          "confirmed": 0,
+          "corrected": 0,
+          "evidence": []
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 2,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "track",
+        "op": "put",
+        "key": "tr_1",
+        "value": {
+          "id": "tr_1",
+          "name": "Sorting mail",
+          "stage": "trusted",
+          "since": "2026-12-04T09:00:00.000Z",
+          "note": null,
+          "confirmed": 0,
+          "corrected": 0,
+          "evidence": [
+            {
+              "at": "2026-12-04T09:00:00.000Z",
+              "kind": "moved",
+              "text": "Weeks without a correction",
+              "stage": "trusted",
+              "done": null,
+              "question": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 3,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "done",
+        "op": "put",
+        "key": "d_1",
+        "value": {
+          "id": "d_1",
+          "at": "2026-12-04T09:00:00.000Z",
+          "text": "Binned the Quillfield newsletter",
+          "reason": null,
+          "quiet": false,
+          "undo": false,
+          "undone_at": null,
+          "wrong_at": null,
+          "mail": null,
+          "event": null,
+          "motion": null,
+          "track": "tr_1",
+          "dream": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/done/d_1/wrong",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "text": "That's my dentist, keep it"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "d_1",
+          "at": "2026-12-04T09:00:00.000Z",
+          "text": "Binned the Quillfield newsletter",
+          "reason": null,
+          "quiet": false,
+          "undo": false,
+          "undone_at": null,
+          "wrong_at": "2026-12-04T09:00:00.000Z",
+          "mail": null,
+          "event": null,
+          "motion": null,
+          "track": "tr_1",
+          "dream": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 4,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "done",
+        "op": "put",
+        "key": "d_1",
+        "value": {
+          "id": "d_1",
+          "at": "2026-12-04T09:00:00.000Z",
+          "text": "Binned the Quillfield newsletter",
+          "reason": null,
+          "quiet": false,
+          "undo": false,
+          "undone_at": null,
+          "wrong_at": "2026-12-04T09:00:00.000Z",
+          "mail": null,
+          "event": null,
+          "motion": null,
+          "track": "tr_1",
+          "dream": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 5,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "track",
+        "op": "put",
+        "key": "tr_1",
+        "value": {
+          "id": "tr_1",
+          "name": "Sorting mail",
+          "stage": "spot_checks",
+          "since": "2026-12-04T09:00:00.000Z",
+          "note": null,
+          "confirmed": 0,
+          "corrected": 1,
+          "evidence": [
+            {
+              "at": "2026-12-04T09:00:00.000Z",
+              "kind": "corrected",
+              "text": "That's my dentist, keep it",
+              "stage": "spot_checks",
+              "done": "d_1",
+              "question": null
+            },
+            {
+              "at": "2026-12-04T09:00:00.000Z",
+              "kind": "moved",
+              "text": "Weeks without a correction",
+              "stage": "trusted",
+              "done": null,
+              "question": null
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

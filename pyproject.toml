@@ -8,13 +8,21 @@ license = "PolyForm-Noncommercial-1.0.0 OR PolyForm-Small-Business-1.0.0"
 license-files = ["LICENSE.md", "LICENSES/*.md"]
 authors = [{ name = "Divy Bramhecha" }]
 dependencies = [
+    "aiosmtplib>=4.0",
     "alembic>=1.16",
     "fastapi>=0.165.1",
+    "fastembed>=0.7",
+    "httpx[http2]>=0.28",
+    "icalendar>=6.1",
+    "inscriptis>=2.5",
     "jinja2>=3.1",
     "mcp>=1.20",
     "openai-codex>=0.174",
+    "pillow>=11.3",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.10",
+    "pyjwt[crypto]>=2.10",
+    "segno>=1.6.6",
     "sqlalchemy>=2.0.40",
     "typer>=0.29.3",
     "uvicorn[standard]>=0.38",
@@ -22,6 +30,11 @@ dependencies = [
 
 [project.scripts]
 ito = "ito.cli:main"
+
+[project.optional-dependencies]
+browser = [
+    "playwright>=1.65,<1.66",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14"]
@@ -67,6 +80,10 @@ ignore = [
   "TC",     # FastAPI and Pydantic read type hints while running, so their imports must be real
   "TRY003", # same: an ItoError carries its title and detail, there's no class per message
   "TD",     # the format of TODO comments; FIX (no TODO left in code at all) stays on
+  # Services take their dependencies, writes the things they store and tools what the model fills
+  # in, each by name and type: counting arguments adds nothing.
+  "PLR0913",
+  "PLR0917",
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -77,8 +94,52 @@ ignore = [
   "S105",    # the tokens in tests are fictional
   "S106",    # ...including where they're passed by name
 ]
+"src/ito/cli/__init__.py" = [
+  "S603", # ito pair asks the tailscale found on the PATH for this machine's address, no input
+]
+"tests/support/github.py" = [
+  "S603", # the stand-in runs git itself, as GitHub does
+  "S607", # ...from the PATH, as the server does
+]
+"src/ito/files/media.py" = [
+  "PLR2004", # image headers are read at the byte offsets their formats fix
+]
 "src/ito/conversation/turns.py" = [
   "BLE001", # any failure of the engine must end the turn as failed, never crash the lane
+  "C901",   # the run loop handles every way an engine can end a turn in one place
+]
+"src/ito/core/clock.py" = [
+  "ASYNC110", # the wall clock can't signal an event; a capped sleep is how it's watched
+]
+"src/ito/desk/desk.py" = [
+  "BLE001", # background follow-up of any kind that fails is written in Done, not lost
+]
+"src/ito/push/notifier.py" = [
+  "FBT001", # listeners are called positionally, with whether Kumo marked it urgent
+]
+"src/ito/memory/pages.py" = [
+  "S506",   # BaseLoader builds no objects, only text and lists: it's the safe loader that keeps "No" a word
+  "RUF001", # curly quotes and dashes are part of what Kumo reads
+]
+"src/ito/store/migrations/versions/*.py" = [
+  "PLR0915", # a migration makes every table it adds, one statement each
+]
+"src/ito/convert.py" = [
+  "S608",    # the old tables are named in this file, never by input
+  "PLC0415", # the store is imported where it's opened, after the old file is checked
+  "C901",    # one carry per kind of thing, each simple
+]
+"src/ito/calendar/dav.py" = [
+  "S314", # the server is their own calendar account; expat 2.4+ limits entity expansion
+]
+"src/ito/memory/vectors.py" = [
+  "PLC0415", # fastembed loads onnxruntime, a second's work, so it's imported when first needed
+]
+"src/ito/**/{tools,server}.py" = [
+  "C901",    # one function registers a group of tools; each tool is simple
+  "PLR0915",
+  "FBT001",
+  "FBT002",
 ]
 "src/ito/engine/codex_events.py" = [
   "PLR0911", # one return per Codex item kind in a match reads better than a lookup table
@@ -95,8 +156,23 @@ ignore = [
 "src/ito/core/problems.py" = [
   "S105", # problem codes named after tokens (token_missing) aren't secrets
 ]
+"src/ito/capabilities/models.py" = [
+  "S105", # a setup field's kind named secret says how it's drawn; it holds no secret
+]
+"tests/convert/test_convert.py" = [
+  "E501", # the old server's rows, written out whole as it kept them
+]
+"tests/support/dav.py" = [
+  "PLR0911", # one answer per WebDAV method and path, as a server's would be
+  "PLR0912",
+  "C901",
+  "E501",    # the XML a CalDAV server answers, kept whole to read
+]
 "tests/support/server.py" = [
   "ASYNC110", # uvicorn only says it has started with a flag, so it's polled
+]
+"tests/capabilities/test_browser.py" = [
+  "ASYNC110", # a real Chromium in another process says nothing to wait on, so the server is polled
 ]
 "tools/**" = [
   "INP001", # scripts run by path, not imported as a package
@@ -124,6 +200,7 @@ pythonpath = ["tests"]
 addopts = ["--import-mode=importlib", "-ra", "--strict-config", "--strict-markers"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+markers = ["new_server: start before getting started is done, as a new install does"]
 xfail_strict = true
 filterwarnings = [
   "error",

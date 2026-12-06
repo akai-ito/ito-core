@@ -1,0 +1,401 @@
+{
+  "scenario": {
+    "title": "You split a place that was really two",
+    "summary": "Your mornings at home and your evenings at the restaurant next door gathered into one place. You split the evenings off as Fig & Ash: those visits move to it, nothing is lost, and the next evening there goes to Fig & Ash by itself."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/location/batches",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "batch": "b1",
+          "visits": [
+            {
+              "arrived_at": "2026-12-04T07:00:00Z",
+              "departed_at": "2026-12-04T08:00:00Z",
+              "latitude": 51.545,
+              "longitude": -0.055,
+              "accuracy": 20,
+              "placemark": {
+                "name": "Kestrel Lane",
+                "locality": "Hackney",
+                "country": "United Kingdom"
+              }
+            },
+            {
+              "arrived_at": "2026-12-04T18:00:00Z",
+              "departed_at": "2026-12-04T19:00:00Z",
+              "latitude": 51.5454,
+              "longitude": -0.0557,
+              "accuracy": 20,
+              "placemark": {
+                "name": "Kestrel Lane",
+                "locality": "Hackney",
+                "country": "United Kingdom"
+              }
+            },
+            {
+              "arrived_at": "2026-12-04T20:00:00Z",
+              "departed_at": "2026-12-04T21:00:00Z",
+              "latitude": 51.5454,
+              "longitude": -0.0557,
+              "accuracy": 20,
+              "placemark": {
+                "name": "Kestrel Lane",
+                "locality": "Hackney",
+                "country": "United Kingdom"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "batch": "b1",
+          "repeated": false,
+          "samples": 0,
+          "visits": 3,
+          "dropped": 0
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/places"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "places": [
+            {
+              "id": "p_1",
+              "name": null,
+              "named_by": null,
+              "apple_name": "Kestrel Lane",
+              "guess": null,
+              "kind": "unknown",
+              "home": false,
+              "latitude": 51.545,
+              "longitude": -0.055,
+              "radius": 75,
+              "hours": 3.0,
+              "visits": 3,
+              "first_visit": "2026-12-04T07:00:00.000Z",
+              "last_visit": "2026-12-04T20:00:00.000Z",
+              "locality": "Hackney",
+              "country": "United Kingdom",
+              "country_code": null
+            }
+          ],
+          "cursor": 6
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/places/p_1"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "place": {
+            "id": "p_1",
+            "name": null,
+            "named_by": null,
+            "apple_name": "Kestrel Lane",
+            "guess": null,
+            "kind": "unknown",
+            "home": false,
+            "latitude": 51.545,
+            "longitude": -0.055,
+            "radius": 75,
+            "hours": 3.0,
+            "visits": 3,
+            "first_visit": "2026-12-04T07:00:00.000Z",
+            "last_visit": "2026-12-04T20:00:00.000Z",
+            "locality": "Hackney",
+            "country": "United Kingdom",
+            "country_code": null
+          },
+          "visits": [
+            {
+              "id": "v_3",
+              "place": "p_1",
+              "candidates": [],
+              "arrived_at": "2026-12-04T20:00:00.000Z",
+              "departed_at": "2026-12-04T21:00:00.000Z",
+              "latitude": 51.5454,
+              "longitude": -0.0557,
+              "accuracy": 20.0
+            },
+            {
+              "id": "v_2",
+              "place": "p_1",
+              "candidates": [],
+              "arrived_at": "2026-12-04T18:00:00.000Z",
+              "departed_at": "2026-12-04T19:00:00.000Z",
+              "latitude": 51.5454,
+              "longitude": -0.0557,
+              "accuracy": 20.0
+            },
+            {
+              "id": "v_1",
+              "place": "p_1",
+              "candidates": [],
+              "arrived_at": "2026-12-04T07:00:00.000Z",
+              "departed_at": "2026-12-04T08:00:00.000Z",
+              "latitude": 51.545,
+              "longitude": -0.055,
+              "accuracy": 20.0
+            }
+          ],
+          "line": null,
+          "companions": [],
+          "moment": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/places/p_1/split",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "visits": [
+            "v_3",
+            "v_2"
+          ],
+          "name": "Fig & Ash",
+          "kind": "restaurant"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "place": {
+            "id": "p_1",
+            "name": null,
+            "named_by": null,
+            "apple_name": "Kestrel Lane",
+            "guess": null,
+            "kind": "unknown",
+            "home": false,
+            "latitude": 51.545,
+            "longitude": -0.055,
+            "radius": 75,
+            "hours": 1.0,
+            "visits": 1,
+            "first_visit": "2026-12-04T07:00:00.000Z",
+            "last_visit": "2026-12-04T07:00:00.000Z",
+            "locality": "Hackney",
+            "country": "United Kingdom",
+            "country_code": null
+          },
+          "split": {
+            "id": "p_4",
+            "name": "Fig & Ash",
+            "named_by": "you",
+            "apple_name": null,
+            "guess": null,
+            "kind": "restaurant",
+            "home": false,
+            "latitude": 51.5454,
+            "longitude": -0.0557,
+            "radius": 75,
+            "hours": 2.0,
+            "visits": 2,
+            "first_visit": "2026-12-04T18:00:00.000Z",
+            "last_visit": "2026-12-04T20:00:00.000Z",
+            "locality": "Hackney",
+            "country": "United Kingdom",
+            "country_code": null
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/places/p_1/split",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "visits": [
+            "v_3",
+            "v_2",
+            "v_1"
+          ]
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 422,
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "body": {
+          "type": "about:blank",
+          "title": "Choose visits that are at this place.",
+          "status": 422,
+          "code": "invalid"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/location/batches",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "batch": "b2",
+          "visits": [
+            {
+              "arrived_at": "2026-12-05T18:00:00Z",
+              "departed_at": "2026-12-05T19:00:00Z",
+              "latitude": 51.5454,
+              "longitude": -0.0557,
+              "accuracy": 20,
+              "placemark": {
+                "name": "Kestrel Lane",
+                "locality": "Hackney",
+                "country": "United Kingdom"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "batch": "b2",
+          "repeated": false,
+          "samples": 0,
+          "visits": 1,
+          "dropped": 0
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/places/p_4"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "place": {
+            "id": "p_4",
+            "name": "Fig & Ash",
+            "named_by": "you",
+            "apple_name": null,
+            "guess": null,
+            "kind": "restaurant",
+            "home": false,
+            "latitude": 51.5454,
+            "longitude": -0.0557,
+            "radius": 75,
+            "hours": 3.0,
+            "visits": 3,
+            "first_visit": "2026-12-04T18:00:00.000Z",
+            "last_visit": "2026-12-05T18:00:00.000Z",
+            "locality": "Hackney",
+            "country": "United Kingdom",
+            "country_code": null
+          },
+          "visits": [
+            {
+              "id": "v_4",
+              "place": "p_4",
+              "candidates": [],
+              "arrived_at": "2026-12-05T18:00:00.000Z",
+              "departed_at": "2026-12-05T19:00:00.000Z",
+              "latitude": 51.5454,
+              "longitude": -0.0557,
+              "accuracy": 20.0
+            },
+            {
+              "id": "v_3",
+              "place": "p_4",
+              "candidates": [],
+              "arrived_at": "2026-12-04T20:00:00.000Z",
+              "departed_at": "2026-12-04T21:00:00.000Z",
+              "latitude": 51.5454,
+              "longitude": -0.0557,
+              "accuracy": 20.0
+            },
+            {
+              "id": "v_2",
+              "place": "p_4",
+              "candidates": [],
+              "arrived_at": "2026-12-04T18:00:00.000Z",
+              "departed_at": "2026-12-04T19:00:00.000Z",
+              "latitude": 51.5454,
+              "longitude": -0.0557,
+              "accuracy": 20.0
+            }
+          ],
+          "line": null,
+          "companions": [],
+          "moment": null
+        }
+      }
+    }
+  ]
+}

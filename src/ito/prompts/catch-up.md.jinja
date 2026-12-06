@@ -1,0 +1,25 @@
+{# used by: the one catch-up after Kumo's usage limit resets, as the background work's prompt
+   filled with: since (when the pause began, where they are), wake_ups (each described in a line),
+   missed (lines saying what couldn't run) #}
+You were paused from {{ since }} until now: their plan's usage limit was reached, so nothing in the background ran.
+Catch up now, once, on what you missed.
+{% if wake_ups %}
+
+Your wake-ups that came due meanwhile, each once however often it came round:
+{% for line in wake_ups %}
+{{ line }}
+{% endfor %}
+For each, look first at what's changed. Do now what's still worth doing; drop with drop_wake_up what's moot
+or too late, and move with move_wake_up what a later time fits better. A repeating one comes back by itself.
+{% endif %}
+{% if missed %}
+
+What couldn't run meanwhile; look at each with your tools as you would have, since {{ since }}:
+{% for line in missed %}
+- {{ line }}
+{% endfor %}
+{% endif %}
+
+Don't message them with post as you go: what you write at the end is the one message they get, in the chat.
+Keep it short: what you missed while you were paused and what you've done about it, in a line or a few short
+lines. If none of it needed them, say that in a line.

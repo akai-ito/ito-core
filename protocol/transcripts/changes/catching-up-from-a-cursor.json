@@ -23,7 +23,20 @@
             "lead_name": "Kumo",
             "time_zone": "UTC",
             "model": null,
-            "effort": null
+            "effort": null,
+            "notifications": {
+              "messages": "normal",
+              "mail_sent": "normal",
+              "asks": "normal",
+              "dream": "normal",
+              "issues": "normal"
+            },
+            "auto_send": false,
+            "compaction": {
+              "allowed": true,
+              "limit": null
+            },
+            "dream_at": "04:00"
           },
           "cursor": 0
         }
@@ -54,7 +67,20 @@
           "lead_name": "Mira",
           "time_zone": "UTC",
           "model": null,
-          "effort": null
+          "effort": null,
+          "notifications": {
+            "messages": "normal",
+            "mail_sent": "normal",
+            "asks": "normal",
+            "dream": "normal",
+            "issues": "normal"
+          },
+          "auto_send": false,
+          "compaction": {
+            "allowed": true,
+            "limit": null
+          },
+          "dream_at": "04:00"
         }
       }
     },
@@ -83,7 +109,20 @@
           "lead_name": "Leo",
           "time_zone": "UTC",
           "model": null,
-          "effort": null
+          "effort": null,
+          "notifications": {
+            "messages": "normal",
+            "mail_sent": "normal",
+            "asks": "normal",
+            "dream": "normal",
+            "issues": "normal"
+          },
+          "auto_send": false,
+          "compaction": {
+            "allowed": true,
+            "limit": null
+          },
+          "dream_at": "04:00"
         }
       }
     },
@@ -115,7 +154,20 @@
           "lead_name": "Mira",
           "time_zone": "UTC",
           "model": null,
-          "effort": null
+          "effort": null,
+          "notifications": {
+            "messages": "normal",
+            "mail_sent": "normal",
+            "asks": "normal",
+            "dream": "normal",
+            "issues": "normal"
+          },
+          "auto_send": false,
+          "compaction": {
+            "allowed": true,
+            "limit": null
+          },
+          "dream_at": "04:00"
         }
       }
     },
@@ -131,7 +183,20 @@
           "lead_name": "Leo",
           "time_zone": "UTC",
           "model": null,
-          "effort": null
+          "effort": null,
+          "notifications": {
+            "messages": "normal",
+            "mail_sent": "normal",
+            "asks": "normal",
+            "dream": "normal",
+            "issues": "normal"
+          },
+          "auto_send": false,
+          "compaction": {
+            "allowed": true,
+            "limit": null
+          },
+          "dream_at": "04:00"
         }
       }
     }

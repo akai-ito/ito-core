@@ -1,0 +1,35 @@
+{# used by: the dream's prompt, as what happened since the last dream
+   filled with: since (spoken), notes (day notes: day, text, whether they're your own words),
+   said (chat lines), done (Kumo's work), extra (other parts' digests, already written) #}
+# Since your last dream ({{ since }})
+
+## Day notes
+{% if notes %}
+{% for day, text, yours in notes %}
+- {{ day }}{% if yours %} (your note){% endif %}: {{ text }}
+{% endfor %}
+{% else %}
+None kept.
+{% endif %}
+
+## The chat
+{% if said %}
+{% for line in said %}
+- {{ line }}
+{% endfor %}
+{% else %}
+Nothing said.
+{% endif %}
+
+## Your work
+{% if done %}
+{% for line in done %}
+- {{ line }}
+{% endfor %}
+{% else %}
+Nothing done in the background.
+{% endif %}
+{% for part in extra %}
+
+{{ part }}
+{% endfor %}

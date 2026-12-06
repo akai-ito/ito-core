@@ -50,7 +50,11 @@
           "text": "Book the dentist",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
@@ -71,7 +75,11 @@
           "text": "Book the dentist",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
@@ -116,7 +124,11 @@
           "text": "",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 2,
-          "outcome": null
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
@@ -149,7 +161,11 @@
           "text": "One question first.",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 2,
-          "outcome": "completed"
+          "outcome": "completed",
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
@@ -167,9 +183,20 @@
           "turn": "t_1",
           "question": "Which day suits you?",
           "options": [
-            "Tuesday",
-            "Wednesday"
+            {
+              "label": "Tuesday",
+              "description": null,
+              "acts": false
+            },
+            {
+              "label": "Wednesday",
+              "description": null,
+              "acts": false
+            }
           ],
+          "preview": null,
+          "attachments": [],
+          "allows_text": true,
           "state": "open",
           "answer": null,
           "at": "2026-12-04T09:00:00.000Z"
@@ -206,7 +233,11 @@
           "text": "Tuesday",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 3,
-          "outcome": null
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
@@ -251,7 +282,11 @@
           "text": "Tuesday",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 3,
-          "outcome": null
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
@@ -272,7 +307,11 @@
           "text": "Tuesday",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 3,
-          "outcome": null
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
@@ -315,9 +354,20 @@
           "turn": "t_1",
           "question": "Which day suits you?",
           "options": [
-            "Tuesday",
-            "Wednesday"
+            {
+              "label": "Tuesday",
+              "description": null,
+              "acts": false
+            },
+            {
+              "label": "Wednesday",
+              "description": null,
+              "acts": false
+            }
           ],
+          "preview": null,
+          "attachments": [],
+          "allows_text": true,
           "state": "answered",
           "answer": "Tuesday",
           "at": "2026-12-04T09:00:00.000Z"
@@ -341,7 +391,11 @@
           "text": "",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 4,
-          "outcome": null
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
@@ -374,7 +428,11 @@
           "text": "Booked for Tuesday.",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 4,
-          "outcome": "completed"
+          "outcome": "completed",
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },

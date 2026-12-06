@@ -1,0 +1,178 @@
+{
+  "scenario": {
+    "title": "The Desk shows the weather where you are",
+    "summary": "The phone says where it roughly is. The server reads the weather there from Open-Meteo, to about 10 km, and the Desk carries it; half an hour later it reads it again. When the phone stops saying where it is, the weather goes."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/changes?after=0"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/event-stream; charset=utf-8"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "PUT",
+        "path": "/v1/devices/phone-1/whereabouts",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "time_zone": "Europe/London",
+          "area": {
+            "latitude": 51.5482,
+            "longitude": -0.0613,
+            "name": "Hackney"
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 204,
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 1,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "settings",
+        "op": "put",
+        "key": "settings",
+        "value": {
+          "lead_name": "Kumo",
+          "time_zone": "Europe/London",
+          "model": null,
+          "effort": null,
+          "notifications": {
+            "messages": "normal",
+            "mail_sent": "normal",
+            "asks": "normal",
+            "dream": "normal",
+            "issues": "normal"
+          },
+          "auto_send": false,
+          "compaction": {
+            "allowed": true,
+            "limit": null
+          },
+          "dream_at": "04:00"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 2,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "ambient",
+        "op": "put",
+        "key": "ambient",
+        "value": {
+          "temperature": 9,
+          "condition": "rain",
+          "is_day": true,
+          "sunset": "2026-12-04T15:53:00.000Z",
+          "place": "Hackney"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/desk"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "line": null,
+          "plans": [],
+          "waiting": [],
+          "handled": 0,
+          "coming_up": [],
+          "ambient": {
+            "temperature": 9,
+            "condition": "rain",
+            "is_day": true,
+            "sunset": "2026-12-04T15:53:00.000Z",
+            "place": "Hackney"
+          },
+          "cursor": 2
+        }
+      }
+    },
+    {
+      "at": 1800000,
+      "event": {
+        "id": 3,
+        "at": "2026-12-04T09:30:00.000Z",
+        "kind": "ambient",
+        "op": "put",
+        "key": "ambient",
+        "value": {
+          "temperature": 12,
+          "condition": "cloudy",
+          "is_day": true,
+          "sunset": "2026-12-04T15:53:00.000Z",
+          "place": "Hackney"
+        }
+      }
+    },
+    {
+      "at": 1800000,
+      "app": {
+        "method": "PUT",
+        "path": "/v1/devices/phone-1/whereabouts",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "time_zone": "Europe/London"
+        }
+      }
+    },
+    {
+      "at": 1800000,
+      "server": {
+        "status": 204,
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      }
+    },
+    {
+      "at": 1800000,
+      "event": {
+        "id": 4,
+        "at": "2026-12-04T09:30:00.000Z",
+        "kind": "ambient",
+        "op": "put",
+        "key": "ambient",
+        "value": null
+      }
+    }
+  ]
+}

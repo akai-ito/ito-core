@@ -1,0 +1,188 @@
+{
+  "scenario": {
+    "title": "You say something Kumo did was wrong",
+    "summary": "Kumo recorded that it archived a mail. You tap That was wrong and say why; Kumo takes it in, in the background, and Done says what it'll do differently."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/changes?after=0"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/event-stream; charset=utf-8"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 1,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "done",
+        "op": "put",
+        "key": "d_1",
+        "value": {
+          "id": "d_1",
+          "at": "2026-12-04T09:00:00.000Z",
+          "text": "Archived Clara Voss's reminder",
+          "reason": "It looked automated",
+          "quiet": false,
+          "undo": false,
+          "undone_at": null,
+          "wrong_at": null,
+          "mail": null,
+          "event": null,
+          "motion": null,
+          "track": null,
+          "dream": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/done/d_1/wrong",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "text": "Clara's mails are never automated"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "d_1",
+          "at": "2026-12-04T09:00:00.000Z",
+          "text": "Archived Clara Voss's reminder",
+          "reason": "It looked automated",
+          "quiet": false,
+          "undo": false,
+          "undone_at": null,
+          "wrong_at": "2026-12-04T09:00:00.000Z",
+          "mail": null,
+          "event": null,
+          "motion": null,
+          "track": null,
+          "dream": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 2,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "done",
+        "op": "put",
+        "key": "d_1",
+        "value": {
+          "id": "d_1",
+          "at": "2026-12-04T09:00:00.000Z",
+          "text": "Archived Clara Voss's reminder",
+          "reason": "It looked automated",
+          "quiet": false,
+          "undo": false,
+          "undone_at": null,
+          "wrong_at": "2026-12-04T09:00:00.000Z",
+          "mail": null,
+          "event": null,
+          "motion": null,
+          "track": null,
+          "dream": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 3,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "done",
+        "op": "put",
+        "key": "d_2",
+        "value": {
+          "id": "d_2",
+          "at": "2026-12-04T09:00:00.000Z",
+          "text": "You said “Archived Clara Voss's reminder” was wrong: Clara's mails are never automated",
+          "reason": "I'll keep mail from Clara Voss in the inbox from now on.",
+          "quiet": false,
+          "undo": false,
+          "undone_at": null,
+          "wrong_at": null,
+          "mail": null,
+          "event": null,
+          "motion": null,
+          "track": null,
+          "dream": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/done?day=2026-12-04"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "day": "2026-12-04",
+          "entries": [
+            {
+              "id": "d_1",
+              "at": "2026-12-04T09:00:00.000Z",
+              "text": "Archived Clara Voss's reminder",
+              "reason": "It looked automated",
+              "quiet": false,
+              "undo": false,
+              "undone_at": null,
+              "wrong_at": "2026-12-04T09:00:00.000Z",
+              "mail": null,
+              "event": null,
+              "motion": null,
+              "track": null,
+              "dream": null
+            },
+            {
+              "id": "d_2",
+              "at": "2026-12-04T09:00:00.000Z",
+              "text": "You said “Archived Clara Voss's reminder” was wrong: Clara's mails are never automated",
+              "reason": "I'll keep mail from Clara Voss in the inbox from now on.",
+              "quiet": false,
+              "undo": false,
+              "undone_at": null,
+              "wrong_at": null,
+              "mail": null,
+              "event": null,
+              "motion": null,
+              "track": null,
+              "dream": null
+            }
+          ],
+          "cursor": 3
+        }
+      }
+    }
+  ]
+}

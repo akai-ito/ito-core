@@ -9,11 +9,15 @@ class ProblemCode(StrEnum):
 
     TOKEN_MISSING = "token_missing"
     TOKEN_REJECTED = "token_rejected"
+    PAIRING_CODE_REJECTED = "pairing_code_rejected"
+    SLOW_DOWN = "slow_down"
     NOT_FOUND = "not_found"
     METHOD_NOT_ALLOWED = "method_not_allowed"
     CONFLICT = "conflict"
     BAD_REQUEST = "bad_request"
     INVALID = "invalid"
+    TOO_LARGE = "too_large"
+    UPSTREAM = "upstream"
     UNAVAILABLE = "unavailable"
     INTERNAL = "internal"
 
@@ -56,6 +60,16 @@ class NotFoundError(ItoError):
     code = ProblemCode.NOT_FOUND
 
 
+class PairingCodeRejectedError(ItoError):
+    status = 401
+    code = ProblemCode.PAIRING_CODE_REJECTED
+
+
+class SlowDownError(ItoError):
+    status = 429
+    code = ProblemCode.SLOW_DOWN
+
+
 class ConflictError(ItoError):
     status = 409
     code = ProblemCode.CONFLICT
@@ -64,6 +78,11 @@ class ConflictError(ItoError):
 class InvalidError(ItoError):
     status = 422
     code = ProblemCode.INVALID
+
+
+class UpstreamError(ItoError):
+    status = 502
+    code = ProblemCode.UPSTREAM
 
 
 class UnavailableError(ItoError):

@@ -1,0 +1,7 @@
+{# used by: their answer to a question, offer or times card on the Desk, as the background work's
+   prompt
+   filled with: card, asked (what the card asked or offered, or none), said (their answer in words) #}
+They answered a card on their Desk: “{{ card.title }}”{% if asked %}: {{ asked }}{% endif %}.
+Their answer: {{ said }}
+Do what follows from it now, with your tools. Message them only if something needs them.
+End with one line for their Done list saying what you did.

@@ -1,0 +1,790 @@
+{
+  "scenario": {
+    "title": "Life's screens read who, what and when",
+    "summary": "With a journal day at Orrin's with Leo, a note about him, a project in motion, a page Kumo made, a word in the chat and Kumo's work today: Orrin's page has Leo as company and the journal's line, Leo's page has his moments and time together, Going on shows the project as a thread with its steps and marks, a search finds the day, the page and the message, and Kumo's work splits what it handled from what it cleared."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/changes?after=0"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/event-stream; charset=utf-8"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-1",
+          "text": "Remember the figs"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 202,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "you",
+          "kind": null,
+          "text": "Remember the figs",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 1,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "page",
+        "op": "put",
+        "key": "memory:people/leo",
+        "value": {
+          "address": "memory:people/leo",
+          "title": "Leo",
+          "gist": "Your running partner",
+          "shelf": "people",
+          "changed_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 2,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "page",
+        "op": "put",
+        "key": "memory:journal/2026-11-27",
+        "value": {
+          "address": "memory:journal/2026-11-27",
+          "title": "2026-11-27",
+          "gist": "Orrin's with Leo",
+          "shelf": "journal",
+          "changed_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 3,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "motion",
+        "op": "put",
+        "key": "mo_1",
+        "value": {
+          "id": "mo_1",
+          "kind": "project",
+          "title": "Kitchen",
+          "summary": "1 of 2 done",
+          "status": "active",
+          "pinned": true,
+          "salience": "normal",
+          "version": 1,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "changed_at": "2026-12-04T09:00:00.000Z",
+          "done_at": null,
+          "outcome": null,
+          "merged_into": null,
+          "position": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 4,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "made",
+        "op": "put",
+        "key": "md_1",
+        "value": {
+          "id": "md_1",
+          "title": "Fig guide",
+          "summary": "Where the figs are",
+          "cover": null,
+          "for_day": null,
+          "version": 1,
+          "made_at": "2026-12-04T09:00:00.000Z",
+          "changed_at": "2026-12-04T09:00:00.000Z",
+          "note": null,
+          "thread": null,
+          "position": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 5,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "done",
+        "op": "put",
+        "key": "d_1",
+        "value": {
+          "id": "d_1",
+          "at": "2026-12-04T09:00:00.000Z",
+          "text": "Archived the Halcyon newsletter",
+          "reason": null,
+          "quiet": true,
+          "undo": false,
+          "undone_at": null,
+          "wrong_at": null,
+          "mail": null,
+          "event": null,
+          "motion": null,
+          "track": null,
+          "dream": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 6,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "done",
+        "op": "put",
+        "key": "d_2",
+        "value": {
+          "id": "d_2",
+          "at": "2026-12-04T09:00:00.000Z",
+          "text": "Moved the dentist to Friday",
+          "reason": null,
+          "quiet": false,
+          "undo": false,
+          "undone_at": null,
+          "wrong_at": null,
+          "mail": null,
+          "event": null,
+          "motion": null,
+          "track": null,
+          "dream": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 7,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "msg-1",
+        "value": {
+          "id": "msg-1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "you",
+          "kind": null,
+          "text": "Remember the figs",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 8,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_1",
+        "value": {
+          "id": "t_1",
+          "thread": "main",
+          "started_by": "you",
+          "inputs": [
+            "msg-1"
+          ],
+          "state": "running",
+          "status": null,
+          "outcome": null,
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 9,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_1",
+        "value": {
+          "id": "m_1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 2,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 10,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "append",
+        "key": "m_1",
+        "offset": 0,
+        "text": "Done."
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 11,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_1",
+        "value": {
+          "id": "m_1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "Done.",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 2,
+          "outcome": "completed",
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 12,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_1",
+        "value": {
+          "id": "t_1",
+          "thread": "main",
+          "started_by": "you",
+          "inputs": [
+            "msg-1"
+          ],
+          "state": "ended",
+          "status": null,
+          "outcome": "completed",
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/location/batches",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "batch": "b1",
+          "time_zone": "Europe/London",
+          "visits": [
+            {
+              "arrived_at": "2026-11-27T19:00:00Z",
+              "departed_at": "2026-11-27T22:00:00Z",
+              "latitude": 51.548,
+              "longitude": -0.061,
+              "accuracy": 20,
+              "placemark": {
+                "name": "Kestrel Lane",
+                "locality": "Hackney",
+                "country": "United Kingdom"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "batch": "b1",
+          "repeated": false,
+          "samples": 0,
+          "visits": 1,
+          "dropped": 0
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/places"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "places": [
+            {
+              "id": "p_1",
+              "name": null,
+              "named_by": null,
+              "apple_name": "Kestrel Lane",
+              "guess": null,
+              "kind": "unknown",
+              "home": false,
+              "latitude": 51.548,
+              "longitude": -0.061,
+              "radius": 75,
+              "hours": 3.0,
+              "visits": 1,
+              "first_visit": "2026-11-27T19:00:00.000Z",
+              "last_visit": "2026-11-27T19:00:00.000Z",
+              "locality": "Hackney",
+              "country": "United Kingdom",
+              "country_code": null
+            }
+          ],
+          "cursor": 14
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "PATCH",
+        "path": "/v1/places/p_1",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "name": "Orrin's",
+          "kind": "restaurant"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "p_1",
+          "name": "Orrin's",
+          "named_by": "you",
+          "apple_name": "Kestrel Lane",
+          "guess": null,
+          "kind": "restaurant",
+          "home": false,
+          "latitude": 51.548,
+          "longitude": -0.061,
+          "radius": 75,
+          "hours": 3.0,
+          "visits": 1,
+          "first_visit": "2026-11-27T19:00:00.000Z",
+          "last_visit": "2026-11-27T19:00:00.000Z",
+          "locality": "Hackney",
+          "country": "United Kingdom",
+          "country_code": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/places/p_1"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "place": {
+            "id": "p_1",
+            "name": "Orrin's",
+            "named_by": "you",
+            "apple_name": "Kestrel Lane",
+            "guess": null,
+            "kind": "restaurant",
+            "home": false,
+            "latitude": 51.548,
+            "longitude": -0.061,
+            "radius": 75,
+            "hours": 3.0,
+            "visits": 1,
+            "first_visit": "2026-11-27T19:00:00.000Z",
+            "last_visit": "2026-11-27T19:00:00.000Z",
+            "locality": "Hackney",
+            "country": "United Kingdom",
+            "country_code": null
+          },
+          "visits": [
+            {
+              "id": "v_1",
+              "place": "p_1",
+              "candidates": [],
+              "arrived_at": "2026-11-27T19:00:00.000Z",
+              "departed_at": "2026-11-27T22:00:00.000Z",
+              "latitude": 51.548,
+              "longitude": -0.061,
+              "accuracy": 20.0
+            }
+          ],
+          "line": null,
+          "companions": [
+            {
+              "person": "memory:people/leo",
+              "name": "Leo",
+              "photo": null,
+              "visits": 1,
+              "last": "2026-11-27",
+              "next": null
+            }
+          ],
+          "moment": {
+            "day": "2026-11-27",
+            "text": "Dinner at Orrin's with Leo. The fig thing.",
+            "journal": "memory:journal/2026-11-27"
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/people/leo"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "person": {
+            "address": "memory:people/leo",
+            "name": "Leo",
+            "gist": "Your running partner",
+            "circle": "running club",
+            "contact": null,
+            "photo": false,
+            "changed_at": "2026-12-04T09:00:00.000Z"
+          },
+          "markdown": "Leo runs.\n",
+          "card": null,
+          "moments": [
+            {
+              "day": "2026-12-04",
+              "text": "Leo booked the Kestrel half marathon",
+              "source": "day_note",
+              "page": null
+            },
+            {
+              "day": "2026-11-27",
+              "text": "Dinner at Orrin's with Leo. The fig thing.",
+              "source": "journal",
+              "page": "memory:journal/2026-11-27"
+            }
+          ],
+          "coming_up": [],
+          "places": [],
+          "together": {
+            "since": "2026-09-05",
+            "days": 2,
+            "hours": 0.0
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/life/going-on"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "things": [
+            {
+              "id": "mo_1",
+              "kind": "project",
+              "title": "Kitchen",
+              "summary": "1 of 2 done",
+              "status": "active",
+              "pinned": true,
+              "salience": "normal",
+              "version": 1,
+              "started_at": "2026-12-04T09:00:00.000Z",
+              "changed_at": "2026-12-04T09:00:00.000Z",
+              "done_at": null,
+              "outcome": null,
+              "merged_into": null,
+              "position": null
+            }
+          ],
+          "threads": [
+            {
+              "id": "motion:mo_1",
+              "group": "projects",
+              "title": "Kitchen",
+              "status": "1 of 2 done",
+              "line": null,
+              "began": "2026-12-04",
+              "ends": null,
+              "marks": [
+                {
+                  "at": "2026-12-04T09:00:00.000Z",
+                  "note": "Started"
+                }
+              ],
+              "steps": [
+                {
+                  "title": "Shelves",
+                  "status": "done"
+                },
+                {
+                  "title": "Desk",
+                  "status": "planned"
+                }
+              ],
+              "next": {
+                "text": "The desk comes",
+                "at": "2026-12-10T09:00"
+              },
+              "working": false,
+              "motion": "mo_1",
+              "kind": "project",
+              "salience": "normal",
+              "page": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/life/search?query=fig"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "query": "fig",
+          "answer": null,
+          "found": "[memory:journal/2026-11-27]\n2026-11-27\n\nDinner at Orrin's with Leo. The fig thing.\n\n[memory:people/leo]\nLeo\n\nLeo runs.\n\n[chat 2026-12-04T09:00] Remember the figs",
+          "places": [],
+          "people": [],
+          "going_on": [],
+          "days": [
+            {
+              "day": "2026-11-27",
+              "gist": "Orrin's with Leo",
+              "journal": "memory:journal/2026-11-27",
+              "excerpt": "Dinner at Orrin's with Leo. The fig thing."
+            }
+          ],
+          "made": [
+            {
+              "id": "md_1",
+              "title": "Fig guide",
+              "summary": "Where the figs are",
+              "cover": null,
+              "for_day": null,
+              "version": 1,
+              "made_at": "2026-12-04T09:00:00.000Z",
+              "changed_at": "2026-12-04T09:00:00.000Z",
+              "note": null,
+              "thread": null,
+              "position": null
+            }
+          ],
+          "messages": [
+            {
+              "message": "msg-1",
+              "thread": "main",
+              "position": 1,
+              "at": "2026-12-04T09:00:00.000Z",
+              "yours": true,
+              "excerpt": "Remember the figs"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/work"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "day": "2026-12-04",
+          "handled": [
+            {
+              "id": "d_2",
+              "at": "2026-12-04T09:00:00.000Z",
+              "text": "Moved the dentist to Friday",
+              "reason": null,
+              "quiet": false,
+              "undo": false,
+              "undone_at": null,
+              "wrong_at": null,
+              "mail": null,
+              "event": null,
+              "motion": null,
+              "track": null,
+              "dream": null
+            }
+          ],
+          "cleared": [
+            {
+              "id": "d_1",
+              "at": "2026-12-04T09:00:00.000Z",
+              "text": "Archived the Halcyon newsletter",
+              "reason": null,
+              "quiet": true,
+              "undo": false,
+              "undone_at": null,
+              "wrong_at": null,
+              "mail": null,
+              "event": null,
+              "motion": null,
+              "track": null,
+              "dream": null
+            }
+          ],
+          "tracks": [],
+          "cursor": 15
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/heat?start=2026-11-27&end=2026-11-27"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "start": "2026-11-27",
+          "end": "2026-11-27",
+          "precision": 3,
+          "full": 3.0,
+          "cells": [
+            {
+              "cell": "51.548,-0.061",
+              "latitude": 51.548,
+              "longitude": -0.061,
+              "hours": 3.0,
+              "glow": 1.0,
+              "south": 51.5475,
+              "west": -0.0615,
+              "north": 51.5485,
+              "east": -0.0605
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{# used by: list_questions, as what the tool answers
+   filled with: questions (in Understanding you, newest first) #}
+{% for q in questions %}
+- {{ q.id }} ({{ q.state }}{% if q.track %}, {{ q.track }}{% endif %}): you understood “{{ q.understood }}”; missing “{{ q.missing }}”; because {{ q.why }}{% if q.answer %}. They answered: {{ q.answer.text or (q.answer.picked | join("; ")) or "none fit" }}{% endif %}{% if q.note %}. Note: {{ q.note }}{% endif %}
+
+{% endfor %}

@@ -1,0 +1,8 @@
+{# used by: what's in mind, every turn and every piece of background work, while any are active
+   filled with: things (the active things in motion) #}
+<motion>
+Things in motion, pinned above their chat; read one with read_motion before you change it:
+{% for thing in things %}
+- {{ thing.id }} {{ thing.kind }} “{{ thing.title }}” ({{ thing.salience }}, version {{ thing.version }}): {{ thing.summary }}
+{% endfor %}
+</motion>

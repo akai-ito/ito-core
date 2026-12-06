@@ -73,7 +73,11 @@
           "text": "How's Tuesday?",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
@@ -94,7 +98,11 @@
           "text": "How's Tuesday?",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
@@ -139,7 +147,11 @@
           "text": "",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 2,
-          "outcome": null
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
@@ -176,7 +188,11 @@
           "text": "How's Tuesday?",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
@@ -221,7 +237,11 @@
           "text": "",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 2,
-          "outcome": null
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
@@ -266,7 +286,11 @@
           "text": "Your Tuesday is clear.",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 2,
-          "outcome": "completed"
+          "outcome": "completed",
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },

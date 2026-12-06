@@ -1,0 +1,581 @@
+{
+  "scenario": {
+    "title": "Kumo plans around your day",
+    "summary": "You connect iCloud. Kumo sees a call at three, plans a run before it on its own calendar, and is refused a guess that overlaps the call. You move the call to four from the app, by its uid, and the Desk shows what's coming up."
+  },
+  "steps": [
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/changes?after=0"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/event-stream; charset=utf-8"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "PUT",
+        "path": "/v1/capabilities/icloud",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "values": {
+            "apple_id": "mira@icloud.example",
+            "app_password": "abcd-efgh-ijkl-mnop"
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "icloud",
+          "kind": "domain",
+          "title": "iCloud",
+          "summary": "Your iCloud mail, calendar and contacts, with an app-specific password.",
+          "symbol": "icloud",
+          "hosts": [
+            "caldav.icloud.com",
+            "contacts.icloud.com",
+            "imap.mail.me.com",
+            "smtp.mail.me.com"
+          ],
+          "folders": [],
+          "state": "on",
+          "signs_in": false,
+          "fields": [
+            {
+              "key": "apple_id",
+              "label": "Apple ID email",
+              "kind": "text",
+              "secret": false,
+              "help": "The email address you sign in to iCloud with.",
+              "placeholder": "you@icloud.com",
+              "optional": false,
+              "options": [],
+              "value": "mira@icloud.example",
+              "set": true
+            },
+            {
+              "key": "app_password",
+              "label": "App-specific password",
+              "kind": "secret",
+              "secret": true,
+              "help": "Apple has no sign-in for other apps, so Kumo uses an app-specific password.\n1. Open Apple Account and sign in.\n2. In Sign-In and Security, choose App-Specific Passwords.\n3. Add one called Ito, and paste it here.\n\nIt stays on your server. One password covers Mail, Calendar and Contacts.",
+              "placeholder": "abcd-efgh-ijkl-mnop",
+              "optional": false,
+              "options": [],
+              "value": null,
+              "set": true
+            },
+            {
+              "key": "name",
+              "label": "Your name on mail",
+              "kind": "text",
+              "secret": false,
+              "help": "The name your mail goes out under.",
+              "placeholder": "Mira Kestrel",
+              "optional": true,
+              "options": [],
+              "value": null,
+              "set": false
+            }
+          ],
+          "detail": null,
+          "since": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-1",
+          "text": "Plan today"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 202,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "msg-1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "you",
+          "kind": null,
+          "text": "Plan today",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 1,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "capability",
+        "op": "put",
+        "key": "icloud",
+        "value": {
+          "id": "icloud",
+          "kind": "domain",
+          "title": "iCloud",
+          "summary": "Your iCloud mail, calendar and contacts, with an app-specific password.",
+          "symbol": "icloud",
+          "hosts": [
+            "caldav.icloud.com",
+            "contacts.icloud.com",
+            "imap.mail.me.com",
+            "smtp.mail.me.com"
+          ],
+          "folders": [],
+          "state": "on",
+          "signs_in": false,
+          "fields": [
+            {
+              "key": "apple_id",
+              "label": "Apple ID email",
+              "kind": "text",
+              "secret": false,
+              "help": "The email address you sign in to iCloud with.",
+              "placeholder": "you@icloud.com",
+              "optional": false,
+              "options": [],
+              "value": "mira@icloud.example",
+              "set": true
+            },
+            {
+              "key": "app_password",
+              "label": "App-specific password",
+              "kind": "secret",
+              "secret": true,
+              "help": "Apple has no sign-in for other apps, so Kumo uses an app-specific password.\n1. Open Apple Account and sign in.\n2. In Sign-In and Security, choose App-Specific Passwords.\n3. Add one called Ito, and paste it here.\n\nIt stays on your server. One password covers Mail, Calendar and Contacts.",
+              "placeholder": "abcd-efgh-ijkl-mnop",
+              "optional": false,
+              "options": [],
+              "value": null,
+              "set": true
+            },
+            {
+              "key": "name",
+              "label": "Your name on mail",
+              "kind": "text",
+              "secret": false,
+              "help": "The name your mail goes out under.",
+              "placeholder": "Mira Kestrel",
+              "optional": true,
+              "options": [],
+              "value": null,
+              "set": false
+            }
+          ],
+          "detail": null,
+          "since": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 2,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "msg-1",
+        "value": {
+          "id": "msg-1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "you",
+          "kind": null,
+          "text": "Plan today",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 1,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 3,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_1",
+        "value": {
+          "id": "t_1",
+          "thread": "main",
+          "started_by": "you",
+          "inputs": [
+            "msg-1"
+          ],
+          "state": "running",
+          "status": null,
+          "outcome": null,
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 4,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_1",
+        "value": {
+          "id": "s_1",
+          "thread": "main",
+          "turn": "t_1",
+          "kind": "tool",
+          "title": "plan_block",
+          "detail": null,
+          "facts": {
+            "tool": "plan_block",
+            "arguments": {
+              "kind": "plan",
+              "title": "Easy run",
+              "start": "2026-12-04T12:00:00Z",
+              "end": "2026-12-04T12:45:00Z",
+              "activity": "training",
+              "why": "The training block has a run today"
+            }
+          },
+          "state": "running",
+          "position": 2,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 5,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "calendar",
+        "op": "put",
+        "key": "calendar",
+        "value": "ev_1@ito"
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 6,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_2",
+        "value": {
+          "id": "s_2",
+          "thread": "main",
+          "turn": "t_1",
+          "kind": "tool",
+          "title": "plan_block",
+          "detail": null,
+          "facts": {
+            "tool": "plan_block",
+            "arguments": {
+              "kind": "guess",
+              "title": "Working",
+              "start": "2026-12-04T14:00:00Z",
+              "end": "2026-12-04T16:00:00Z",
+              "activity": "working"
+            }
+          },
+          "state": "running",
+          "position": 3,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 7,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_1",
+        "value": {
+          "id": "m_1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 4,
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 8,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "append",
+        "key": "m_1",
+        "offset": 0,
+        "text": "I've put a run in before your call."
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 9,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "message",
+        "op": "put",
+        "key": "m_1",
+        "value": {
+          "id": "m_1",
+          "thread": "main",
+          "turn": "t_1",
+          "role": "kumo",
+          "kind": "reply",
+          "text": "I've put a run in before your call.",
+          "at": "2026-12-04T09:00:00.000Z",
+          "position": 4,
+          "outcome": "completed",
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 10,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_1",
+        "value": {
+          "id": "s_1",
+          "thread": "main",
+          "turn": "t_1",
+          "kind": "tool",
+          "title": "plan_block",
+          "detail": null,
+          "facts": {
+            "tool": "plan_block",
+            "arguments": {
+              "kind": "plan",
+              "title": "Easy run",
+              "start": "2026-12-04T12:00:00Z",
+              "end": "2026-12-04T12:45:00Z",
+              "activity": "training",
+              "why": "The training block has a run today"
+            }
+          },
+          "state": "done",
+          "position": 2,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 11,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "step",
+        "op": "put",
+        "key": "s_2",
+        "value": {
+          "id": "s_2",
+          "thread": "main",
+          "turn": "t_1",
+          "kind": "tool",
+          "title": "plan_block",
+          "detail": null,
+          "facts": {
+            "tool": "plan_block",
+            "arguments": {
+              "kind": "guess",
+              "title": "Working",
+              "start": "2026-12-04T14:00:00Z",
+              "end": "2026-12-04T16:00:00Z",
+              "activity": "working"
+            }
+          },
+          "state": "done",
+          "position": 3,
+          "at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 12,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "turn",
+        "op": "put",
+        "key": "t_1",
+        "value": {
+          "id": "t_1",
+          "thread": "main",
+          "started_by": "you",
+          "inputs": [
+            "msg-1"
+          ],
+          "state": "ended",
+          "status": null,
+          "outcome": "completed",
+          "error": null,
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "ended_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "PATCH",
+        "path": "/v1/calendar/events/standup-1@example.com",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "start": "2026-12-04T16:00:00Z",
+          "end": "2026-12-04T16:30:00Z"
+        }
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "uid": "standup-1@example.com",
+          "title": "Halcyon call",
+          "start": "2026-12-04T16:00:00.000Z",
+          "end": "2026-12-04T16:30:00.000Z",
+          "all_day": false,
+          "location": null,
+          "calendar": {
+            "name": "Home",
+            "color": null,
+            "kumo": false
+          },
+          "block": null,
+          "guess": null,
+          "motion": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "app": {
+        "method": "GET",
+        "path": "/v1/desk"
+      }
+    },
+    {
+      "at": 0,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "line": null,
+          "plans": [],
+          "waiting": [],
+          "handled": 0,
+          "coming_up": [
+            {
+              "uid": "ev_1@ito",
+              "title": "Easy run",
+              "start": "2026-12-04T12:00:00.000Z",
+              "end": "2026-12-04T12:45:00.000Z",
+              "all_day": false,
+              "location": null,
+              "calendar": {
+                "name": "Kumo",
+                "color": null,
+                "kumo": true
+              },
+              "block": "plan",
+              "guess": {
+                "activity": "training",
+                "why": "The training block has a run today"
+              },
+              "motion": null
+            },
+            {
+              "uid": "standup-1@example.com",
+              "title": "Halcyon call",
+              "start": "2026-12-04T16:00:00.000Z",
+              "end": "2026-12-04T16:30:00.000Z",
+              "all_day": false,
+              "location": null,
+              "calendar": {
+                "name": "Home",
+                "color": null,
+                "kumo": false
+              },
+              "block": null,
+              "guess": null,
+              "motion": null
+            }
+          ],
+          "ambient": null,
+          "cursor": 13
+        }
+      }
+    }
+  ]
+}

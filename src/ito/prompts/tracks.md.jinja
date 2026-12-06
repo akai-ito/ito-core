@@ -1,0 +1,10 @@
+{# used by: what's in mind, every turn and every piece of background work, while any are open
+   filled with: tracks (the learning tracks) #}
+<tracks>
+Your learning tracks: at learning, show your calls and ask when unsure; at spot_checks, act and let
+them check now and then; at trusted, just act. Name the track when you record a call in it.
+{% for track in tracks %}
+- {{ track.id }} “{{ track.name }}”: {{ track.stage }} ({{ track.confirmed }} confirmed, {{ track.corrected }} corrected){% if track.evidence %}; latest: {{ track.evidence[0].kind }}, “{{ track.evidence[0].text }}”{% endif %}
+
+{% endfor %}
+</tracks>

@@ -1,0 +1,351 @@
+{
+  "scenario": {
+    "title": "You back memory up to GitHub",
+    "summary": "You connect GitHub in Settings: the phone shows a code and you approve it on GitHub. There's no ito-thread yet, so the server makes it, private, and asks for Ito Memory to be installed on just that repository. Once you install it, memory is pushed there, and again soon after Kumo changes a page. An hour on, the app's token is renewed by itself before the push. You disconnect: the backup stops and the repository stays."
+  },
+  "steps": [
+    {
+      "at": 10000,
+      "app": {
+        "method": "GET",
+        "path": "/v1/changes?after=0"
+      }
+    },
+    {
+      "at": 10000,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/event-stream; charset=utf-8"
+        }
+      }
+    },
+    {
+      "at": 10000,
+      "app": {
+        "method": "POST",
+        "path": "/v1/memory/backup"
+      }
+    },
+    {
+      "at": 10000,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "state": "connecting",
+          "code": "WDJB-MJHT",
+          "url": "https://github.example/login/device",
+          "expires_at": "2026-12-04T09:15:10.000Z",
+          "repository": null,
+          "repository_url": null,
+          "created": false,
+          "install_url": null,
+          "repository_chosen": false,
+          "new_repository_url": null,
+          "remote": null,
+          "pushed_at": null,
+          "problem": null
+        }
+      }
+    },
+    {
+      "at": 11000,
+      "event": {
+        "id": 1,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "page",
+        "op": "put",
+        "key": "memory:now",
+        "value": {
+          "address": "memory:now",
+          "title": "Now",
+          "gist": null,
+          "shelf": "now",
+          "changed_at": "2026-12-04T09:00:00.000Z"
+        }
+      }
+    },
+    {
+      "at": 11000,
+      "event": {
+        "id": 2,
+        "at": "2026-12-04T09:00:10.000Z",
+        "kind": "backup",
+        "op": "put",
+        "key": "backup",
+        "value": {
+          "state": "connecting",
+          "code": "WDJB-MJHT",
+          "url": "https://github.example/login/device",
+          "expires_at": "2026-12-04T09:15:10.000Z",
+          "repository": null,
+          "repository_url": null,
+          "created": false,
+          "install_url": null,
+          "repository_chosen": false,
+          "new_repository_url": null,
+          "remote": null,
+          "pushed_at": null,
+          "problem": null
+        }
+      }
+    },
+    {
+      "at": 11000,
+      "event": {
+        "id": 3,
+        "at": "2026-12-04T09:00:11.000Z",
+        "kind": "backup",
+        "op": "put",
+        "key": "backup",
+        "value": {
+          "state": "installing",
+          "code": null,
+          "url": null,
+          "expires_at": null,
+          "repository": "octo-person/ito-thread",
+          "repository_url": "https://github.com/octo-person/ito-thread",
+          "created": false,
+          "install_url": "https://github.com/apps/ito-memory/installations/new/permissions?suggested_target_id=4242",
+          "repository_chosen": false,
+          "new_repository_url": null,
+          "remote": null,
+          "pushed_at": null,
+          "problem": null
+        }
+      }
+    },
+    {
+      "at": 41000,
+      "event": {
+        "id": 4,
+        "at": "2026-12-04T09:00:11.000Z",
+        "kind": "backup",
+        "op": "put",
+        "key": "backup",
+        "value": {
+          "state": "installing",
+          "code": null,
+          "url": null,
+          "expires_at": null,
+          "repository": "octo-person/ito-thread",
+          "repository_url": "https://github.com/octo-person/ito-thread",
+          "created": true,
+          "install_url": "https://github.com/apps/ito-memory/installations/new/permissions?suggested_target_id=4242&repository_ids[]=9000",
+          "repository_chosen": true,
+          "new_repository_url": null,
+          "remote": null,
+          "pushed_at": null,
+          "problem": null
+        }
+      }
+    },
+    {
+      "at": 41000,
+      "event": {
+        "id": 5,
+        "at": "2026-12-04T09:00:41.000Z",
+        "kind": "backup",
+        "op": "put",
+        "key": "backup",
+        "value": {
+          "state": "on",
+          "code": null,
+          "url": null,
+          "expires_at": null,
+          "repository": "octo-person/ito-thread",
+          "repository_url": "https://github.com/octo-person/ito-thread",
+          "created": true,
+          "install_url": null,
+          "repository_chosen": false,
+          "new_repository_url": null,
+          "remote": null,
+          "pushed_at": null,
+          "problem": null
+        }
+      }
+    },
+    {
+      "at": 41000,
+      "event": {
+        "id": 6,
+        "at": "2026-12-04T09:00:41.000Z",
+        "kind": "backup",
+        "op": "put",
+        "key": "backup",
+        "value": {
+          "state": "on",
+          "code": null,
+          "url": null,
+          "expires_at": null,
+          "repository": "octo-person/ito-thread",
+          "repository_url": "https://github.com/octo-person/ito-thread",
+          "created": true,
+          "install_url": null,
+          "repository_chosen": false,
+          "new_repository_url": null,
+          "remote": null,
+          "pushed_at": "2026-12-04T09:00:41.000Z",
+          "problem": null
+        }
+      }
+    },
+    {
+      "at": 51000,
+      "event": {
+        "id": 7,
+        "at": "2026-12-04T09:00:41.000Z",
+        "kind": "page",
+        "op": "put",
+        "key": "memory:people/leo",
+        "value": {
+          "address": "memory:people/leo",
+          "title": "Leo",
+          "gist": null,
+          "shelf": "people",
+          "changed_at": "2026-12-04T09:00:41.000Z"
+        }
+      }
+    },
+    {
+      "at": 51000,
+      "event": {
+        "id": 8,
+        "at": "2026-12-04T09:00:51.000Z",
+        "kind": "backup",
+        "op": "put",
+        "key": "backup",
+        "value": {
+          "state": "on",
+          "code": null,
+          "url": null,
+          "expires_at": null,
+          "repository": "octo-person/ito-thread",
+          "repository_url": "https://github.com/octo-person/ito-thread",
+          "created": true,
+          "install_url": null,
+          "repository_chosen": false,
+          "new_repository_url": null,
+          "remote": null,
+          "pushed_at": "2026-12-04T09:00:51.000Z",
+          "problem": null
+        }
+      }
+    },
+    {
+      "at": 3651000,
+      "event": {
+        "id": 9,
+        "at": "2026-12-04T10:00:51.000Z",
+        "kind": "backup",
+        "op": "put",
+        "key": "backup",
+        "value": {
+          "state": "on",
+          "code": null,
+          "url": null,
+          "expires_at": null,
+          "repository": "octo-person/ito-thread",
+          "repository_url": "https://github.com/octo-person/ito-thread",
+          "created": true,
+          "install_url": null,
+          "repository_chosen": false,
+          "new_repository_url": null,
+          "remote": null,
+          "pushed_at": "2026-12-04T10:00:51.000Z",
+          "problem": null
+        }
+      }
+    },
+    {
+      "at": 3651000,
+      "app": {
+        "method": "GET",
+        "path": "/v1/memory/backup"
+      }
+    },
+    {
+      "at": 3651000,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "state": "on",
+          "code": null,
+          "url": null,
+          "expires_at": null,
+          "repository": "octo-person/ito-thread",
+          "repository_url": "https://github.com/octo-person/ito-thread",
+          "created": true,
+          "install_url": null,
+          "repository_chosen": false,
+          "new_repository_url": null,
+          "remote": null,
+          "pushed_at": "2026-12-04T10:00:51.000Z",
+          "problem": null
+        }
+      }
+    },
+    {
+      "at": 3651000,
+      "app": {
+        "method": "DELETE",
+        "path": "/v1/memory/backup"
+      }
+    },
+    {
+      "at": 3651000,
+      "server": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "state": "off",
+          "code": null,
+          "url": null,
+          "expires_at": null,
+          "repository": null,
+          "repository_url": null,
+          "created": false,
+          "install_url": null,
+          "repository_chosen": false,
+          "new_repository_url": null,
+          "remote": null,
+          "pushed_at": null,
+          "problem": null
+        }
+      }
+    },
+    {
+      "at": 3651000,
+      "event": {
+        "id": 10,
+        "at": "2026-12-04T10:00:51.000Z",
+        "kind": "backup",
+        "op": "put",
+        "key": "backup",
+        "value": {
+          "state": "off",
+          "code": null,
+          "url": null,
+          "expires_at": null,
+          "repository": null,
+          "repository_url": null,
+          "created": false,
+          "install_url": null,
+          "repository_chosen": false,
+          "new_repository_url": null,
+          "remote": null,
+          "pushed_at": null,
+          "problem": null
+        }
+      }
+    }
+  ]
+}

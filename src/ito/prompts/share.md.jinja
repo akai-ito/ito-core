@@ -1,0 +1,22 @@
+{# used by: placing something they shared from their phone, as the background work's prompt
+   filled with: said (what they shared, with the link's title when there is one), threads (their
+   open side threads) #}
+They shared this from their phone, and it needs a home: one of their open side threads when it
+clearly belongs to that thread's subject (such as the job ad for the role a thread is about), or
+else a new thread of its own.
+{% if threads %}
+
+Their open threads:
+{% for thread in threads %}
+- {{ thread.id }}: “{{ thread.title }}”
+{% endfor %}
+{% else %}
+
+They have no open threads.
+{% endif %}
+
+What they shared:
+{{ said }}
+
+Answer with one line only: the thread's id, or a title for a new thread in one to five plain
+words naming what it's about, such as Kiln menu or Halcyon offer. Do nothing else.

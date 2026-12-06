@@ -1,0 +1,19 @@
+{# used by: background work, in what's in mind, since it doesn't see the chat
+   filled with: lines (today's chat in the main thread, each with when, who and text), done (what
+   Kumo did today, each with when and text) #}
+<today>
+{% if lines %}
+Today in your chat so far:
+{% for line in lines %}
+- {{ line.when }} {{ line.who }}: {{ line.text }}
+{% endfor %}
+{% else %}
+Nothing said in your chat yet today.
+{% endif %}
+{% if done %}
+What you've done today, newest first:
+{% for entry in done %}
+- {{ entry.when }}: {{ entry.text }}
+{% endfor %}
+{% endif %}
+</today>

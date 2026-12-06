@@ -1,0 +1,19 @@
+{# used by: their answer to a question in Understanding you, as the background work's prompt
+   filled with: question (with its answer) #}
+They answered a question in Understanding you.
+What you understood: {{ question.understood }}
+What was missing: {{ question.missing }}
+{% if question.answer.picked %}
+They picked: {{ question.answer.picked | join("; ") }}
+{% endif %}
+{% if question.answer.text %}
+They said: {{ question.answer.text }}
+{% endif %}
+{% if question.answer.none_fit %}
+None of your options fit.
+{% endif %}
+{% if question.answer.not_sure %}
+They're not sure.
+{% endif %}
+File what you learnt where it belongs in memory, in the memory style, and act on it if it changes
+anything you're doing. End with one line saying where you filed it.

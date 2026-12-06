@@ -50,7 +50,11 @@
           "text": "Compare my two offers",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
@@ -71,7 +75,11 @@
           "text": "Compare my two offers",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
@@ -111,7 +119,17 @@
           "id": "th_1",
           "title": "Job offers",
           "state": "open",
-          "started_at": "2026-12-04T09:00:00.000Z"
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "by": "kumo",
+          "position": 1,
+          "replies": 0,
+          "last_at": "2026-12-04T09:00:00.000Z",
+          "done": null,
+          "picture": null,
+          "page": false,
+          "anchor": null,
+          "result": null,
+          "news": null
         }
       }
     },
@@ -132,7 +150,11 @@
           "text": "Compare my two offers",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
@@ -148,7 +170,17 @@
           "id": "th_1",
           "title": "Job offers",
           "state": "open",
-          "started_at": "2026-12-04T09:00:00.000Z"
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "by": "kumo",
+          "position": 1,
+          "replies": 1,
+          "last_at": "2026-12-04T09:00:00.000Z",
+          "done": null,
+          "picture": null,
+          "page": false,
+          "anchor": null,
+          "result": null,
+          "news": null
         }
       }
     },
@@ -156,6 +188,32 @@
       "at": 0,
       "event": {
         "id": 6,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "thread",
+        "op": "put",
+        "key": "th_1",
+        "value": {
+          "id": "th_1",
+          "title": "Job offers",
+          "state": "open",
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "by": "kumo",
+          "position": 1,
+          "replies": 1,
+          "last_at": "2026-12-04T09:00:00.000Z",
+          "done": null,
+          "picture": null,
+          "page": false,
+          "anchor": null,
+          "result": null,
+          "news": null
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 7,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "message",
         "op": "put",
@@ -169,14 +227,18 @@
           "text": "Compare my two offers",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 1,
-          "outcome": null
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
     {
       "at": 0,
       "event": {
-        "id": 7,
+        "id": 8,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "turn",
         "op": "put",
@@ -200,7 +262,7 @@
     {
       "at": 0,
       "event": {
-        "id": 8,
+        "id": 9,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "turn",
         "op": "put",
@@ -224,7 +286,7 @@
     {
       "at": 0,
       "event": {
-        "id": 9,
+        "id": 10,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "message",
         "op": "put",
@@ -238,14 +300,18 @@
           "text": "",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 2,
-          "outcome": null
+          "outcome": null,
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
     {
       "at": 0,
       "event": {
-        "id": 10,
+        "id": 11,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "message",
         "op": "append",
@@ -257,7 +323,7 @@
     {
       "at": 0,
       "event": {
-        "id": 11,
+        "id": 12,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "message",
         "op": "put",
@@ -271,14 +337,48 @@
           "text": "Here's how the two offers compare.",
           "at": "2026-12-04T09:00:00.000Z",
           "position": 2,
-          "outcome": "completed"
+          "outcome": "completed",
+          "attachments": [],
+          "quotes": null,
+          "done": null,
+          "share": null
         }
       }
     },
     {
       "at": 0,
       "event": {
-        "id": 12,
+        "id": 13,
+        "at": "2026-12-04T09:00:00.000Z",
+        "kind": "thread",
+        "op": "put",
+        "key": "th_1",
+        "value": {
+          "id": "th_1",
+          "title": "Job offers",
+          "state": "open",
+          "started_at": "2026-12-04T09:00:00.000Z",
+          "by": "kumo",
+          "position": 1,
+          "replies": 2,
+          "last_at": "2026-12-04T09:00:00.000Z",
+          "done": null,
+          "picture": null,
+          "page": false,
+          "anchor": null,
+          "result": null,
+          "news": {
+            "message": "m_1",
+            "text": "Here's how the two offers compare.",
+            "at": "2026-12-04T09:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "at": 0,
+      "event": {
+        "id": 14,
         "at": "2026-12-04T09:00:00.000Z",
         "kind": "turn",
         "op": "put",

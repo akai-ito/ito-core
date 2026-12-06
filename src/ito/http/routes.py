@@ -1,11 +1,13 @@
 import asyncio
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Request
+from pydantic import Field
 
 from ito import __version__
 from ito.core.models import Model
 from ito.core.problems import UnavailableError
+from ito.engine.events import AgentAbout
 from ito.http.auth import Authorized
 from ito.http.deps import StoreDep
 from ito.http.problems import problems
@@ -21,10 +23,19 @@ class Discovery(Model):
     protocol: list[str]
 
 
+class ServerSetup(Model):
+    """What's set up on the server, so Settings can say what isn't yet."""
+
+    notifications: Annotated[bool, Field(description="Whether it has an Apple push key.")]
+    memory_backup: Annotated[bool, Field(description="Whether memory is backed up now.")]
+
+
 class ServerInfo(Model):
     name: str
     version: str
     protocol: str
+    agent: AgentAbout
+    setup: ServerSetup
 
 
 class Live(Model):
@@ -46,9 +57,19 @@ async def discover() -> Discovery:
 
 
 @router.get("/v1/server", tags=["connect"], dependencies=[Authorized], responses=problems(401))
-async def server(request: Request) -> ServerInfo:
-    """Say what this server is: its name, Ito's version and the protocol it speaks."""
-    return ServerInfo(name=request.app.state.config.name, version=__version__, protocol=protocol)
+async def read_server(request: Request) -> ServerInfo:
+    """Say what this server is: its name, Ito's version, its protocol, Kumo's model and setup."""
+    kumo = request.app.state.kumo
+    setup = ServerSetup(
+        notifications=kumo.notifier.configured, memory_backup=await kumo.backups.is_on()
+    )
+    return ServerInfo(
+        name=request.app.state.config.name,
+        version=__version__,
+        protocol=protocol,
+        agent=request.app.state.engine.about(),
+        setup=setup,
+    )
 
 
 @router.get("/v1/health/live", tags=["health"])
